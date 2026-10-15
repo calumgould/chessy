@@ -1,0 +1,8 @@
+node_modules/
+.yarn/
+.expo/
+dist/
+ios/
+android/
+.pi/subagents/
+yarn.lock
