@@ -6,6 +6,7 @@ import { analyzePosition } from '@/services/stockfish'
 import type { AnalysisResult, AnalysisState } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
 import type { AnalysisProfile } from '@/types/settings'
+import * as explanations from '@/utils/chess/explanations'
 import { positionKey } from '@/utils/chess/position'
 
 let mockFocused = true
@@ -95,6 +96,120 @@ test('cancels the exact position, blur, background and unmount requests and resu
   expect(new Set(analyze.mock.calls.map(([identity]) => identity.requestId)).size).toBe(5)
   await remounted.unmount()
 })
+
+test('keeps completed analysis visible through inactive, background and focus changes without another search', async () => {
+  const finished = pending()
+  const rendered: AnalysisState[] = []
+  const { result, rerender } = await renderHook(() => {
+    const analysis = useBoardAnalysis(board, false, 'standard')
+
+    rendered.push(analysis.snapshot)
+
+    return analysis
+  })
+
+  await act(() => finished.resolve(answer(0)))
+
+  const snapshot = result.current.snapshot
+  const explanation = result.current.explanation
+
+  expect(snapshot.status).toBe('ready')
+  expect(explanation?.bestMove).toBe('e2e4')
+  rendered.length = 0
+
+  for (let cycle = 0; cycle < 2; cycle++) {
+    for (const state of ['inactive', 'background', 'active'] as const) {
+      await act(() => changeAppState(state))
+      expect(result.current.snapshot).toBe(snapshot)
+      expect(result.current.explanation).toBe(explanation)
+    }
+  }
+
+  for (const focused of [false, true]) {
+    mockFocused = focused
+    await rerender({})
+    expect(result.current.snapshot).toBe(snapshot)
+    expect(result.current.explanation).toBe(explanation)
+  }
+
+  expect(rendered.every(current => current === snapshot)).toBe(true)
+  expect(analyze).toHaveBeenCalledTimes(1)
+})
+
+test('does not replay analysis continuations when local interaction rerenders the board', async () => {
+  const explain = jest.spyOn(explanations, 'explainAnalysis')
+  const finished = pending()
+  const { result, rerender } = await renderHook(() => useBoardAnalysis(board, false, 'standard'))
+
+  await act(() => finished.resolve(answer(0)))
+
+  const explanation = result.current.explanation
+
+  expect(explain).toHaveBeenCalledTimes(1)
+  await rerender({})
+  await rerender({})
+  expect(explain).toHaveBeenCalledTimes(1)
+  expect(result.current.explanation).toBe(explanation)
+})
+
+test.each(['position', 'cursor', 'board', 'profile', 'retry'] as const)(
+  'replaces completed analysis after a %s change while backgrounded',
+  async change => {
+    const finished = pending()
+    const current = { ...board, moves: ['e2e4', 'e7e5'], cursor: 0 }
+    const { result, rerender } = await renderHook(
+      ({ current, profile }: { current: BoardRecord; profile: AnalysisProfile }) =>
+        useBoardAnalysis(current, false, profile),
+      { initialProps: { current, profile: 'standard' as AnalysisProfile } }
+    )
+
+    await act(() => finished.resolve(answer(0)))
+    await act(() => changeAppState('background'))
+    await rerender({
+      current:
+        change === 'position'
+          ? { ...current, moves: ['d2d4'], cursor: 1 }
+          : change === 'cursor'
+            ? { ...current, cursor: 1 }
+            : change === 'board'
+              ? { ...current, id: 'second' }
+              : current,
+      profile: change === 'profile' ? 'deep' : 'standard',
+    })
+
+    if (change === 'retry') {
+      await act(() => result.current.retry())
+    }
+
+    expect(analyze).toHaveBeenCalledTimes(1)
+    expect(result.current.snapshot.status).toBe('idle')
+    expect(result.current.explanation).toBeNull()
+    await act(() => changeAppState('active'))
+    expect(analyze).toHaveBeenCalledTimes(2)
+    expect(result.current.snapshot.status).toBe('analyzing')
+    expect(result.current.snapshot.analysis).toBeNull()
+    expect(analyze.mock.calls[1][0].requestId).not.toBe(answer(0).requestId)
+  }
+)
+
+test.each(['empty', 'error'] as const)(
+  'retries an %s result after returning to the app',
+  async kind => {
+    if (kind === 'empty') {
+      analyze.mockResolvedValueOnce(null)
+    } else {
+      analyze.mockRejectedValueOnce(new Error('engine unavailable'))
+    }
+
+    const { result } = await renderHook(() => useBoardAnalysis(board, false, 'standard'))
+
+    expect(result.current.snapshot.status).toBe(kind === 'empty' ? 'idle' : 'error')
+    await act(() => changeAppState('background'))
+    await act(() => changeAppState('active'))
+    expect(analyze).toHaveBeenCalledTimes(2)
+    expect(result.current.snapshot.status).toBe('analyzing')
+  }
+)
 
 test('ignores late success and rejection after replacement, and completion does not restart', async () => {
   const oldSuccess = pending()

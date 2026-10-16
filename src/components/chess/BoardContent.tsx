@@ -5,6 +5,7 @@ import { IconButton, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AnalysisPanel } from '@/components/chess/AnalysisPanel'
+import { CheckmateBadges } from '@/components/chess/CheckmateBadges'
 import { HistoryControls } from '@/components/chess/HistoryControls'
 import { MoveHistory } from '@/components/chess/MoveHistory'
 import { stauntyPieceRenderers } from '@/components/chess/StauntyPieces'
@@ -51,9 +52,19 @@ export const BoardContent = ({
     type: 'square',
     square,
     shape: 'dot',
-    layer: 'abovePieces',
-    color: colors.onBoardDark,
+    layer: 'belowPieces',
+    color: colors.boardLegalMove,
   }))
+
+  if (selected) {
+    annotations.unshift({
+      id: 'selected-piece',
+      type: 'square',
+      square: selected,
+      color: colors.boardHighlight,
+      layer: 'belowPieces',
+    })
+  }
 
   if (bestMove) {
     annotations.push({
@@ -155,10 +166,11 @@ export const BoardContent = ({
                     selectedSquare: {
                       borderWidth: 0,
                       boxShadow: [],
-                      backgroundColor: colors.boardHighlight,
                     },
                   }}
                 />
+
+                <CheckmateBadges position={position} orientation={board.orientation} />
               </View>
 
               <HistoryControls
@@ -199,12 +211,7 @@ export const BoardContent = ({
             </View>
 
             <View style={[{ gap: Dimens.spacing.medium, minWidth: 0 }, wide && { flex: 1 }]}>
-              <AnalysisPanel
-                {...analysis}
-                noLegalMoves={position.noLegalMoves}
-                turn={position.turn}
-                onPlayMove={playSuggestedMove}
-              />
+              <AnalysisPanel {...analysis} position={position} onPlayMove={playSuggestedMove} />
             </View>
           </View>
         </View>

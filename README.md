@@ -3,6 +3,18 @@
 Offline chess analysis for iPhone and iPad, with multiple saved boards, move
 history and up to three ranked Stockfish suggestions.
 
+Completed suggestions stay visible when you switch apps and return, as long as
+the same board stays open with an unchanged position and analysis profile.
+Interrupted searches restart on return. Changing the position or profile, or
+retrying analysis, starts a new search.
+
+The board list groups games into “In progress” and “Completed” based on the latest
+saved move, even when viewing earlier history. Completed games include checkmate,
+stalemate and insufficient material. Claimable draws stay in progress.
+
+Checkmate shows badges on both kings and the winner in the analysis panel.
+Stalemate shows a draw result. Browse back through history to review either game.
+
 ## Tech
 
 - React Native, Expo and TypeScript

@@ -116,6 +116,26 @@ test('cursor preserves redo and branching truncates only the selected board with
   })
 })
 
+test('completion follows the saved history end through cursor changes and branching', () => {
+  const id = commands.createBoard('Finished')
+
+  for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
+    move(uci)
+  }
+
+  expect(readBoardSummaries(database.db)[0]).toMatchObject({ id, completed: true })
+  commands.setCursor(id, 0)
+  expect(readBoardSummaries(database.db)[0]).toMatchObject({
+    id,
+    currentFen: DEFAULT_POSITION,
+    completed: true,
+  })
+
+  move('e2e4')
+  expect(readBoardSummaries(database.db)[0]).toMatchObject({ id, completed: false })
+  expect(active().moves).toEqual(['e2e4'])
+})
+
 test('moves reject stale visible history, stale cursor, inactive boards and illegal promotion', () => {
   const id = commands.createBoard('Main')
   const initial = active()

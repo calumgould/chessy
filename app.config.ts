@@ -25,6 +25,7 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.calumgould.chessy',
+    appleTeamId: 'F3URQP79K7',
   },
 }
 

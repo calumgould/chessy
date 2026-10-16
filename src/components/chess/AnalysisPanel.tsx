@@ -6,11 +6,11 @@ import { VectorIcon } from '@/components/common/VectorIcon'
 import type { useBoardAnalysis } from '@/hooks/chess/useBoardAnalysis'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
 import { Dimens } from '@/theme/dimens'
+import type { BoardPosition } from '@/types/boards'
 import { formatWhiteScore } from '@/utils/chess/formatScore'
 
 type Props = ReturnType<typeof useBoardAnalysis> & {
-  noLegalMoves: boolean
-  turn: 'white' | 'black'
+  position: BoardPosition
   onPlayMove: (uci: string) => void
 }
 
@@ -19,8 +19,7 @@ export const AnalysisPanel = ({
   explanation,
   rejected,
   retry,
-  noLegalMoves,
-  turn,
+  position,
   onPlayMove,
 }: Props) => {
   const { colors } = useAppTheme()
@@ -39,14 +38,47 @@ export const AnalysisPanel = ({
         gap: Dimens.spacing.medium,
       }}
     >
-      <Text variant='titleMedium' style={{ fontWeight: '700', color: colors.onSurfaceVariant }}>
-        Suggested moves
-      </Text>
-
-      {noLegalMoves ? (
-        <Text testID='analysis-status' style={{ color: colors.onSurfaceVariant }}>
-          No legal moves.
+      {!position.noLegalMoves && (
+        <Text variant='titleMedium' style={{ fontWeight: '700', color: colors.onSurfaceVariant }}>
+          Suggested moves
         </Text>
+      )}
+
+      {position.noLegalMoves ? (
+        <View
+          style={{
+            alignItems: 'center',
+            gap: Dimens.spacing.small,
+            paddingVertical: Dimens.spacing.medium,
+          }}
+        >
+          <VectorIcon
+            name={position.checkmate ? 'crown' : 'handshake'}
+            size={48}
+            color={position.checkmate ? colors.primary : colors.onSurfaceVariant}
+          />
+
+          <Text testID='analysis-status' accessibilityRole='header' variant='headlineSmall'>
+            {position.checkmate ? 'Checkmate' : 'Stalemate'}
+          </Text>
+
+          <Text variant='titleMedium'>
+            {position.checkmate ? `${position.turn === 'white' ? 'Black' : 'White'} wins` : 'Draw'}
+          </Text>
+
+          <Text
+            variant='bodyMedium'
+            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+          >
+            {position.checkmate
+              ? 'The king is in check with no legal escape.'
+              : 'The side to move is not in check, but has no legal moves.'}
+          </Text>
+
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
+            Browse back through the moves to review the game.
+          </Text>
+        </View>
       ) : snapshot.status === 'error' || rejected ? (
         <>
           <Text testID='analysis-status' style={{ color: colors.onSurfaceVariant }}>
@@ -93,7 +125,7 @@ export const AnalysisPanel = ({
                 <Text
                   testID={line.rank === 1 ? 'analysis-score' : undefined}
                   variant='labelMedium'
-                  accessibilityLabel={`Engine evaluation: ${formatWhiteScore(line.score, turn)} · White POV`}
+                  accessibilityLabel={`Engine evaluation: ${formatWhiteScore(line.score, position.turn)} · White POV`}
                   style={{
                     flexShrink: 1,
                     color: colors.onEvaluation,
@@ -103,7 +135,7 @@ export const AnalysisPanel = ({
                     paddingVertical: Dimens.spacing.small / 2,
                   }}
                 >
-                  {formatWhiteScore(line.score, turn)}
+                  {formatWhiteScore(line.score, position.turn)}
                 </Text>
               </View>
 

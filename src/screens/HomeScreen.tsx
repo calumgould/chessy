@@ -1,4 +1,4 @@
-import { LegendList } from '@legendapp/list/react-native'
+import { SectionList } from '@legendapp/list/section-list'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button, Dialog, Portal, Text } from 'react-native-paper'
@@ -45,6 +45,16 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
     )
   }
 
+  const boards = summaries.data.map((board, index) => ({ board, index }))
+  const sections = [
+    {
+      key: 'in-progress',
+      title: 'In progress',
+      data: boards.filter(item => !item.board.completed),
+    },
+    { key: 'completed', title: 'Completed', data: boards.filter(item => item.board.completed) },
+  ].filter(section => section.data.length > 0)
+
   const confirmDelete = (board: BoardSummary) => {
     mutation.clearError()
     setEdit(board)
@@ -68,12 +78,27 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <LegendList
-        data={summaries.data}
-        renderItem={({ item, index }) => (
-          <BoardListItem board={item} index={index} onOpen={openBoard} onDelete={confirmDelete} />
+      <SectionList
+        sections={sections}
+        renderSectionHeader={({ section }) => (
+          <Text
+            accessibilityRole='header'
+            variant='titleMedium'
+            style={{ color: colors.onSurfaceVariant, paddingVertical: Dimens.spacing.small }}
+          >
+            {section.title}
+          </Text>
         )}
-        keyExtractor={board => board.id}
+        renderItem={({ item }) => (
+          <BoardListItem
+            board={item.board}
+            index={item.index}
+            onOpen={openBoard}
+            onDelete={confirmDelete}
+          />
+        )}
+        keyExtractor={item => item.board.id}
+        stickySectionHeadersEnabled={false}
         recycleItems={false}
         contentInsetAdjustmentBehavior='automatic'
         keyboardShouldPersistTaps='handled'

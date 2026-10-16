@@ -2,6 +2,18 @@ import { Chess } from 'chess.js'
 
 import type { BoardPosition } from '@/types/boards'
 
+import { playUci } from './position'
+
+export const isCompletedGame = (currentFen: string, remainingMoves: readonly string[]): boolean => {
+  const latest = new Chess(currentFen)
+
+  for (const move of remainingMoves) {
+    playUci(latest, move)
+  }
+
+  return latest.isCheckmate() || latest.isStalemate() || latest.isInsufficientMaterial()
+}
+
 export const getBoardStatus = (position: BoardPosition): string => {
   let status = `${position.turn === 'white' ? 'White' : 'Black'} to move`
 

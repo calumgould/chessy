@@ -12,8 +12,9 @@ Start with [position replay](../../../src/utils/chess/position.ts) and
   FEN loses repetition history. chess.js owns legal replay from the standard start;
   claimable draws are notices, not forced game endings.
 - Keep one request lifecycle in `useBoardAnalysis`. Cancel its exact request on
-  position change, blur or background; request the current line on focus/foreground.
-  Rename, flip and completion must not restart searches.
+  position change, blur or background. Reuse completed analysis for the unchanged
+  owner on focus/foreground; restart interrupted work. Position, profile and retry
+  changes replace ownership. Rename, flip and completion must not restart searches.
 - Match board ID, visible-history/cursor key and request ID before using a result.
   Two boards can have the same FEN without sharing an analysis request. Apply
   suggestions with the analyzed identity, not a freshly computed current key.

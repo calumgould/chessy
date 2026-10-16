@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native'
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
 import { analysisProfiles } from '@/constants/settings'
@@ -23,6 +23,7 @@ export const useBoardAnalysis = (
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   const [retryVersion, setRetryVersion] = useState(0)
   const [owned, setOwned] = useState<{ ownerKey: string; snapshot: AnalysisState } | null>(null)
+  const completedOwner = useRef<string | null>(null)
 
   const boardId = board?.id
   const key = board ? positionKey(board) : null
@@ -40,9 +41,11 @@ export const useBoardAnalysis = (
   }, [])
 
   useLayoutEffect(() => {
-    if (!enabled || !boardId || !key) {
+    if (!enabled || !boardId || !key || completedOwner.current === ownerKey) {
       return
     }
+
+    completedOwner.current = null
 
     const identity = { boardId, positionKey: key, requestId: `analysis-${++requestSequence}` }
     const controller = new AbortController()
@@ -75,6 +78,10 @@ export const useBoardAnalysis = (
         const analysis = await analyzePosition(identity, moves, nodes, controller.signal)
 
         if (!controller.signal.aborted) {
+          if (analysis?.complete) {
+            completedOwner.current = ownerKey
+          }
+
           setOwned({
             ownerKey,
             snapshot: { ...pending, status: analysis ? 'ready' : 'idle', analysis },
@@ -98,17 +105,22 @@ export const useBoardAnalysis = (
 
     return () => {
       controller.abort()
-      setOwned(null)
     }
   }, [enabled, boardId, key, moveLine, nodes, ownerKey])
 
-  const snapshot = enabled && owned?.ownerKey === ownerKey ? owned.snapshot : idle
-  const explanation =
-    board && snapshot.analysis && snapshot.identity
-      ? explainAnalysis(board, snapshot.analysis, snapshot.identity)
-      : null
+  const current = owned?.ownerKey === ownerKey ? owned.snapshot : idle
+  const explanation = useMemo(
+    () =>
+      board && current.analysis && current.identity
+        ? explainAnalysis(board, current.analysis, current.identity)
+        : null,
+    [board, current.analysis, current.identity]
+  )
+  const visible =
+    enabled || (!noLegalMoves && current.status === 'ready' && current.analysis?.complete === true)
+  const snapshot = visible ? current : idle
   const rejected = Boolean(snapshot.analysis && !explanation)
   const retry = useCallback(() => setRetryVersion(version => version + 1), [])
 
-  return { snapshot, explanation, rejected, retry }
+  return { snapshot, explanation: visible ? explanation : null, rejected, retry }
 }

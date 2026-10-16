@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { BoardRecord } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { Preferences } from '@/types/settings'
+import { isCompletedGame } from '@/utils/chess/status'
 
 import { boards, settings } from './schema'
 
@@ -69,18 +70,25 @@ export const readActiveBoard = (db: ChessDatabase): BoardRecord | null => {
   return row.activeBoard ? toBoardRecord(row.activeBoard) : null
 }
 
-export const readBoardSummaries = (db: ChessDatabase) =>
-  db
-    .select({
-      id: boards.id,
-      name: boards.name,
-      cursor: boards.cursor,
-      orientation: boards.orientation,
-      createdAt: boards.createdAt,
-      updatedAt: boards.updatedAt,
-      currentFen: boards.currentFen,
-      lastMoveSan: boards.lastMoveSan,
+export const readBoardSummaries = (db: ChessDatabase) => {
+  const rows = db.query.boards
+    .findMany({
+      orderBy: [asc(boards.createdAt), asc(boards.id)],
+      with: {
+        moves: {
+          columns: { ply: true, uci: true },
+          orderBy: (moves, { asc }) => [asc(moves.ply)],
+        },
+      },
     })
-    .from(boards)
-    .orderBy(asc(boards.createdAt), asc(boards.id))
-    .all()
+    .sync()
+
+  return rows.map(({ moves, ...summary }) => {
+    const board = toBoardRecord({ ...summary, moves })
+
+    return {
+      ...summary,
+      completed: isCompletedGame(summary.currentFen, board.moves.slice(board.cursor)),
+    }
+  })
+}
