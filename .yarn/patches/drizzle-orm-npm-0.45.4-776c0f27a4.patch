@@ -1,0 +1,346 @@
+diff --git a/expo-sqlite/session.cjs b/expo-sqlite/session.cjs
+index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..0900cef09be2e236c2e92dbb68e5d6df54a6ea88 100644
+--- a/expo-sqlite/session.cjs
++++ b/expo-sqlite/session.cjs
+@@ -50,6 +50,18 @@ class ExpoSQLiteSession extends import_session.SQLiteSession {
+       customResultMapper
+     );
+   }
++  prepareOneTimeQuery(query, fields, executeMethod, isResponseInArrayMode, customResultMapper) {
++    return new ExpoSQLitePreparedQuery(
++      this.client.prepareSync(query.sql),
++      query,
++      this.logger,
++      fields,
++      executeMethod,
++      isResponseInArrayMode,
++      customResultMapper,
++      true
++    );
++  }
+   transaction(transaction, config = {}) {
+     const tx = new ExpoSQLiteTransaction("sync", this.dialect, this, this.schema);
+     this.run(import_sql.sql.raw(`begin${config?.behavior ? " " + config.behavior : ""}`));
+@@ -80,55 +92,74 @@ class ExpoSQLiteTransaction extends import_sqlite_core.SQLiteTransaction {
+   }
+ }
+ class ExpoSQLitePreparedQuery extends import_session.SQLitePreparedQuery {
+-  constructor(stmt, query, logger, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
++  constructor(stmt, query, logger, fields, executeMethod, _isResponseInArrayMode, customResultMapper, isOneTimeQuery = false) {
+     super("sync", executeMethod, query);
+     this.stmt = stmt;
+     this.logger = logger;
+     this.fields = fields;
+     this._isResponseInArrayMode = _isResponseInArrayMode;
+     this.customResultMapper = customResultMapper;
++    this.isOneTimeQuery = isOneTimeQuery;
+   }
+   static [import_entity.entityKind] = "ExpoSQLitePreparedQuery";
++  executeQuery(callback) {
++    try {
++      return callback();
++    } finally {
++      if (this.isOneTimeQuery) {
++        this.stmt.finalizeSync();
++      }
++    }
++  }
+   run(placeholderValues) {
+-    const params = (0, import_sql.fillPlaceholders)(this.query.params, placeholderValues ?? {});
+-    this.logger.logQuery(this.query.sql, params);
+-    const { changes, lastInsertRowId } = this.stmt.executeSync(params);
+-    return {
+-      changes,
+-      lastInsertRowId
+-    };
++    return this.executeQuery(() => {
++      const params = (0, import_sql.fillPlaceholders)(this.query.params, placeholderValues ?? {});
++      this.logger.logQuery(this.query.sql, params);
++      const { changes, lastInsertRowId } = this.stmt.executeSync(params);
++      return {
++        changes,
++        lastInsertRowId
++      };
++    });
+   }
+   all(placeholderValues) {
+-    const { fields, joinsNotNullableMap, query, logger, stmt, customResultMapper } = this;
+-    if (!fields && !customResultMapper) {
+-      const params = (0, import_sql.fillPlaceholders)(query.params, placeholderValues ?? {});
+-      logger.logQuery(query.sql, params);
+-      return stmt.executeSync(params).getAllSync();
+-    }
+-    const rows = this.values(placeholderValues);
+-    if (customResultMapper) {
+-      return customResultMapper(rows);
+-    }
+-    return rows.map((row) => (0, import_utils.mapResultRow)(fields, row, joinsNotNullableMap));
++    return this.executeQuery(() => {
++      const { fields, joinsNotNullableMap, query, logger, stmt, customResultMapper } = this;
++      if (!fields && !customResultMapper) {
++        const params = (0, import_sql.fillPlaceholders)(query.params, placeholderValues ?? {});
++        logger.logQuery(query.sql, params);
++        return stmt.executeSync(params).getAllSync();
++      }
++      const rows = this.getValues(placeholderValues);
++      if (customResultMapper) {
++        return customResultMapper(rows);
++      }
++      return rows.map((row) => (0, import_utils.mapResultRow)(fields, row, joinsNotNullableMap));
++    });
+   }
+   get(placeholderValues) {
+-    const params = (0, import_sql.fillPlaceholders)(this.query.params, placeholderValues ?? {});
+-    this.logger.logQuery(this.query.sql, params);
+-    const { fields, stmt, joinsNotNullableMap, customResultMapper } = this;
+-    if (!fields && !customResultMapper) {
+-      return stmt.executeSync(params).getFirstSync();
+-    }
+-    const rows = this.values(placeholderValues);
+-    const row = rows[0];
+-    if (!row) {
+-      return void 0;
+-    }
+-    if (customResultMapper) {
+-      return customResultMapper(rows);
+-    }
+-    return (0, import_utils.mapResultRow)(fields, row, joinsNotNullableMap);
++    return this.executeQuery(() => {
++      const params = (0, import_sql.fillPlaceholders)(this.query.params, placeholderValues ?? {});
++      this.logger.logQuery(this.query.sql, params);
++      const { fields, stmt, joinsNotNullableMap, customResultMapper } = this;
++      if (!fields && !customResultMapper) {
++        return stmt.executeSync(params).getFirstSync();
++      }
++      const rows = this.getValues(placeholderValues);
++      const row = rows[0];
++      if (!row) {
++        return void 0;
++      }
++      if (customResultMapper) {
++        return customResultMapper(rows);
++      }
++      return (0, import_utils.mapResultRow)(fields, row, joinsNotNullableMap);
++    });
+   }
+   values(placeholderValues) {
++    return this.executeQuery(() => this.getValues(placeholderValues));
++  }
++  getValues(placeholderValues) {
+     const params = (0, import_sql.fillPlaceholders)(this.query.params, placeholderValues ?? {});
+     this.logger.logQuery(this.query.sql, params);
+     return this.stmt.executeForRawResultSync(params).getAllSync();
+diff --git a/expo-sqlite/session.d.cts b/expo-sqlite/session.d.cts
+index 800145df4d886254c7978e7bf5db42f635fa140d..032eb3cfaeb0f8ad93de27c2ed7b35b6325c11c7 100644
+--- a/expo-sqlite/session.d.cts
++++ b/expo-sqlite/session.d.cts
+@@ -18,6 +18,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
+     private logger;
+     constructor(client: SQLiteDatabase, dialect: SQLiteSyncDialect, schema: RelationalSchemaConfig<TSchema> | undefined, options?: ExpoSQLiteSessionOptions);
+     prepareQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
++    prepareOneTimeQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
+     transaction<T>(transaction: (tx: ExpoSQLiteTransaction<TFullSchema, TSchema>) => T, config?: SQLiteTransactionConfig): T;
+ }
+ export declare class ExpoSQLiteTransaction<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SQLiteTransaction<'sync', SQLiteRunResult, TFullSchema, TSchema> {
+@@ -37,8 +38,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
+     private fields;
+     private _isResponseInArrayMode;
+     private customResultMapper?;
++    private isOneTimeQuery;
++    private executeQuery;
++    private getValues;
+     static readonly [entityKind]: string;
+-    constructor(stmt: SQLiteStatement, query: Query, logger: Logger, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, _isResponseInArrayMode: boolean, customResultMapper?: ((rows: unknown[][]) => unknown) | undefined);
++    constructor(stmt: SQLiteStatement, query: Query, logger: Logger, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, _isResponseInArrayMode: boolean, customResultMapper?: ((rows: unknown[][]) => unknown) | undefined, isOneTimeQuery?: boolean);
+     run(placeholderValues?: Record<string, unknown>): SQLiteRunResult;
+     all(placeholderValues?: Record<string, unknown>): T['all'];
+     get(placeholderValues?: Record<string, unknown>): T['get'];
+diff --git a/expo-sqlite/session.d.ts b/expo-sqlite/session.d.ts
+index 830f45cfe3cf6704617714258111aada434ed16f..d08737a666fff72c73f1267d8007a8f5ca9e9c08 100644
+--- a/expo-sqlite/session.d.ts
++++ b/expo-sqlite/session.d.ts
+@@ -18,6 +18,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
+     private logger;
+     constructor(client: SQLiteDatabase, dialect: SQLiteSyncDialect, schema: RelationalSchemaConfig<TSchema> | undefined, options?: ExpoSQLiteSessionOptions);
+     prepareQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
++    prepareOneTimeQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
+     transaction<T>(transaction: (tx: ExpoSQLiteTransaction<TFullSchema, TSchema>) => T, config?: SQLiteTransactionConfig): T;
+ }
+ export declare class ExpoSQLiteTransaction<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SQLiteTransaction<'sync', SQLiteRunResult, TFullSchema, TSchema> {
+@@ -37,8 +38,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
+     private fields;
+     private _isResponseInArrayMode;
+     private customResultMapper?;
++    private isOneTimeQuery;
++    private executeQuery;
++    private getValues;
+     static readonly [entityKind]: string;
+-    constructor(stmt: SQLiteStatement, query: Query, logger: Logger, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, _isResponseInArrayMode: boolean, customResultMapper?: ((rows: unknown[][]) => unknown) | undefined);
++    constructor(stmt: SQLiteStatement, query: Query, logger: Logger, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, _isResponseInArrayMode: boolean, customResultMapper?: ((rows: unknown[][]) => unknown) | undefined, isOneTimeQuery?: boolean);
+     run(placeholderValues?: Record<string, unknown>): SQLiteRunResult;
+     all(placeholderValues?: Record<string, unknown>): T['all'];
+     get(placeholderValues?: Record<string, unknown>): T['get'];
+diff --git a/expo-sqlite/session.js b/expo-sqlite/session.js
+index 23dcc2a7448137b64d7e54887ce5a003a413aff4..0ea6d19f830836a2dd8f6adbdd7799480ac7e6c3 100644
+--- a/expo-sqlite/session.js
++++ b/expo-sqlite/session.js
+@@ -28,6 +28,18 @@ class ExpoSQLiteSession extends SQLiteSession {
+       customResultMapper
+     );
+   }
++  prepareOneTimeQuery(query, fields, executeMethod, isResponseInArrayMode, customResultMapper) {
++    return new ExpoSQLitePreparedQuery(
++      this.client.prepareSync(query.sql),
++      query,
++      this.logger,
++      fields,
++      executeMethod,
++      isResponseInArrayMode,
++      customResultMapper,
++      true
++    );
++  }
+   transaction(transaction, config = {}) {
+     const tx = new ExpoSQLiteTransaction("sync", this.dialect, this, this.schema);
+     this.run(sql.raw(`begin${config?.behavior ? " " + config.behavior : ""}`));
+@@ -58,55 +70,74 @@ class ExpoSQLiteTransaction extends SQLiteTransaction {
+   }
+ }
+ class ExpoSQLitePreparedQuery extends SQLitePreparedQuery {
+-  constructor(stmt, query, logger, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
++  constructor(stmt, query, logger, fields, executeMethod, _isResponseInArrayMode, customResultMapper, isOneTimeQuery = false) {
+     super("sync", executeMethod, query);
+     this.stmt = stmt;
+     this.logger = logger;
+     this.fields = fields;
+     this._isResponseInArrayMode = _isResponseInArrayMode;
+     this.customResultMapper = customResultMapper;
++    this.isOneTimeQuery = isOneTimeQuery;
+   }
+   static [entityKind] = "ExpoSQLitePreparedQuery";
++  executeQuery(callback) {
++    try {
++      return callback();
++    } finally {
++      if (this.isOneTimeQuery) {
++        this.stmt.finalizeSync();
++      }
++    }
++  }
+   run(placeholderValues) {
+-    const params = fillPlaceholders(this.query.params, placeholderValues ?? {});
+-    this.logger.logQuery(this.query.sql, params);
+-    const { changes, lastInsertRowId } = this.stmt.executeSync(params);
+-    return {
+-      changes,
+-      lastInsertRowId
+-    };
++    return this.executeQuery(() => {
++      const params = fillPlaceholders(this.query.params, placeholderValues ?? {});
++      this.logger.logQuery(this.query.sql, params);
++      const { changes, lastInsertRowId } = this.stmt.executeSync(params);
++      return {
++        changes,
++        lastInsertRowId
++      };
++    });
+   }
+   all(placeholderValues) {
+-    const { fields, joinsNotNullableMap, query, logger, stmt, customResultMapper } = this;
+-    if (!fields && !customResultMapper) {
+-      const params = fillPlaceholders(query.params, placeholderValues ?? {});
+-      logger.logQuery(query.sql, params);
+-      return stmt.executeSync(params).getAllSync();
+-    }
+-    const rows = this.values(placeholderValues);
+-    if (customResultMapper) {
+-      return customResultMapper(rows);
+-    }
+-    return rows.map((row) => mapResultRow(fields, row, joinsNotNullableMap));
++    return this.executeQuery(() => {
++      const { fields, joinsNotNullableMap, query, logger, stmt, customResultMapper } = this;
++      if (!fields && !customResultMapper) {
++        const params = fillPlaceholders(query.params, placeholderValues ?? {});
++        logger.logQuery(query.sql, params);
++        return stmt.executeSync(params).getAllSync();
++      }
++      const rows = this.getValues(placeholderValues);
++      if (customResultMapper) {
++        return customResultMapper(rows);
++      }
++      return rows.map((row) => mapResultRow(fields, row, joinsNotNullableMap));
++    });
+   }
+   get(placeholderValues) {
+-    const params = fillPlaceholders(this.query.params, placeholderValues ?? {});
+-    this.logger.logQuery(this.query.sql, params);
+-    const { fields, stmt, joinsNotNullableMap, customResultMapper } = this;
+-    if (!fields && !customResultMapper) {
+-      return stmt.executeSync(params).getFirstSync();
+-    }
+-    const rows = this.values(placeholderValues);
+-    const row = rows[0];
+-    if (!row) {
+-      return void 0;
+-    }
+-    if (customResultMapper) {
+-      return customResultMapper(rows);
+-    }
+-    return mapResultRow(fields, row, joinsNotNullableMap);
++    return this.executeQuery(() => {
++      const params = fillPlaceholders(this.query.params, placeholderValues ?? {});
++      this.logger.logQuery(this.query.sql, params);
++      const { fields, stmt, joinsNotNullableMap, customResultMapper } = this;
++      if (!fields && !customResultMapper) {
++        return stmt.executeSync(params).getFirstSync();
++      }
++      const rows = this.getValues(placeholderValues);
++      const row = rows[0];
++      if (!row) {
++        return void 0;
++      }
++      if (customResultMapper) {
++        return customResultMapper(rows);
++      }
++      return mapResultRow(fields, row, joinsNotNullableMap);
++    });
+   }
+   values(placeholderValues) {
++    return this.executeQuery(() => this.getValues(placeholderValues));
++  }
++  getValues(placeholderValues) {
+     const params = fillPlaceholders(this.query.params, placeholderValues ?? {});
+     this.logger.logQuery(this.query.sql, params);
+     return this.stmt.executeForRawResultSync(params).getAllSync();
+diff --git a/sqlite-core/query-builders/query.cjs b/sqlite-core/query-builders/query.cjs
+index 44d66f1a227b67d75af0d507f77756528ce8a719..492a56c899c3f6f952390938a537c33d7a3d4b0a 100644
+--- a/sqlite-core/query-builders/query.cjs
++++ b/sqlite-core/query-builders/query.cjs
+@@ -154,9 +154,9 @@ class SQLiteRelationalQuery extends import_query_promise.QueryPromise {
+   /** @internal */
+   executeRaw() {
+     if (this.mode === "first") {
+-      return this._prepare(false).get();
++      return this._prepare(true).get();
+     }
+-    return this._prepare(false).all();
++    return this._prepare(true).all();
+   }
+   async execute() {
+     return this.executeRaw();
+diff --git a/sqlite-core/query-builders/query.js b/sqlite-core/query-builders/query.js
+index d62dce791f2e96db7b3b65b37d2b55f17c8bc9aa..ee96566722b93a8af05813fbd5585c7fb4e96e4f 100644
+--- a/sqlite-core/query-builders/query.js
++++ b/sqlite-core/query-builders/query.js
+@@ -131,9 +131,9 @@ class SQLiteRelationalQuery extends QueryPromise {
+   /** @internal */
+   executeRaw() {
+     if (this.mode === "first") {
+-      return this._prepare(false).get();
++      return this._prepare(true).get();
+     }
+-    return this._prepare(false).all();
++    return this._prepare(true).all();
+   }
+   async execute() {
+     return this.executeRaw();

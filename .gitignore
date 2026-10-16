@@ -5,6 +5,7 @@ dist/
 /android/
 .yarn/*
 !.yarn/releases/
+!.yarn/patches/
 .pi/*
 !.pi/skills/
 .DS_Store

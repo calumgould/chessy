@@ -21,3 +21,22 @@ nvm use
 yarn install
 yarn ios
 ```
+
+## Database checks
+
+```sh
+yarn test:domain --runInBand
+yarn db:check
+yarn install --immutable
+```
+
+Startup uses SQLite's `main.file` identity to match native change events, including
+paths resolved through iOS symlinks. Query refreshes wait until synchronous writes
+finish and still filter by database and table.
+
+The Yarn patch for Drizzle 0.45.4 finalizes one-time Expo SQLite statements, including
+relational snapshots, on success and failure. Explicit prepared queries stay reusable.
+It covers ESM and CommonJS; adapter tests run the installed package against Node SQLite.
+Recheck the patch when upgrading Drizzle and remove it once
+[upstream statement cleanup](https://github.com/drizzle-team/drizzle-orm/issues/4519)
+and relational one-time preparation are fixed. No saved-data reset is needed.

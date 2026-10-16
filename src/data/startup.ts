@@ -16,6 +16,14 @@ export const openChessDatabase = async (): Promise<ChessConnection> => {
   })
 
   try {
+    const main = sqlite
+      .getAllSync<{ name: string; file: string }>('PRAGMA database_list')
+      .find(database => database.name === 'main')
+
+    if (!main?.file?.trim()) {
+      throw new Error('Database file identity is missing')
+    }
+
     sqlite.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
 
     const db = drizzle(sqlite, { schema })
@@ -23,7 +31,7 @@ export const openChessDatabase = async (): Promise<ChessConnection> => {
     await migrate(db, migrations)
     readSettingsRow(db)
 
-    return { db, databasePath: sqlite.databasePath, close: () => sqlite.closeSync() }
+    return { db, databasePath: main.file, close: () => sqlite.closeSync() }
   } catch (error) {
     sqlite.closeSync()
     throw error

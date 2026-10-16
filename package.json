@@ -31,7 +31,7 @@
     "@react-navigation/native-stack": "^7.21.0",
     "@vibechess/chessboard-native": "0.1.1",
     "chess.js": "1.4.0",
-    "drizzle-orm": "0.45.4",
+    "drizzle-orm": "patch:drizzle-orm@npm%3A0.45.4#~/.yarn/patches/drizzle-orm-npm-0.45.4-776c0f27a4.patch",
     "expo": "~57.0.30",
     "expo-build-properties": "~57.0.22",
     "expo-dev-client": "~57.0.20",

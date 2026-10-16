@@ -7,6 +7,7 @@ import { DatabaseProvider } from '@/contexts/DatabaseContext'
 import { useActiveBoard } from '@/hooks/data/useActiveBoard'
 import { useBoardSummaries } from '@/hooks/data/useBoardSummaries'
 import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
+import { useDatabaseQuery } from '@/hooks/data/useDatabaseQuery'
 import { useDatabaseStartup } from '@/hooks/data/useDatabaseStartup'
 import { useSettings } from '@/hooks/data/useSettings'
 import type { ChessConnection } from '@/types/database'
@@ -14,6 +15,7 @@ import { positionKey } from '@/utils/chess/position'
 
 import migrations from '../../../drizzle/migrations'
 import { createCommands } from '../commands'
+import { readActiveBoard } from '../queries'
 import { openChessDatabase } from '../startup'
 
 import { createNodeDatabase } from './nodeDatabase'
@@ -39,7 +41,11 @@ beforeEach(async () => {
   database = createNodeDatabase()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
-  connection = { db: database.db, databasePath: ':memory:', close: () => database.native.close() }
+  connection = {
+    db: database.db,
+    databasePath: '/private/var/mobile/SQLite/chessy-relational.db',
+    close: () => database.native.close(),
+  }
 })
 
 afterEach(async () => {
@@ -52,7 +58,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <DatabaseProvider connection={connection}>{children}</DatabaseProvider>
 )
 
-const notify = (tableName: string, databaseFilePath = ':memory:') => {
+const notify = (tableName: string, databaseFilePath = connection.databasePath) => {
   for (const listener of mockListeners) {
     listener({ tableName, databaseFilePath, databaseName: 'main', rowId: 1 })
   }
@@ -125,11 +131,94 @@ test('summaries ignore unrelated tables and databases, but settings follow their
   await act(() => {
     commands.setAnalysisProfile('deep')
     notify('settings')
-    notify('boards', 'old-kv.db')
+    notify('boards', '/private/var/mobile/other/SQLite/chessy-relational.db')
   })
 
   expect(result.current.settings.data?.analysisProfile).toBe('deep')
   expect(result.current.summaries.data).toBe(original)
+})
+
+test('mounted snapshots follow moves, cursor changes and inactive, active and final deletion', async () => {
+  const first = commands.createBoard('First')
+  const inactive = commands.createBoard('Inactive')
+  const active = commands.createBoard('Active')
+  const { result } = await renderHook(
+    () => ({ board: useActiveBoard(), summaries: useBoardSummaries() }),
+    { wrapper }
+  )
+
+  await act(() => {
+    commands.playMove({
+      boardId: active,
+      positionKey: positionKey(result.current.board.data!),
+      uci: 'e2e4',
+    })
+
+    notify('moves')
+    notify('boards')
+  })
+
+  expect(result.current.board.data).toMatchObject({ id: active, cursor: 1, moves: ['e2e4'] })
+  expect(result.current.summaries.data?.find(board => board.id === active)?.cursor).toBe(1)
+
+  await act(() => {
+    commands.setCursor(active, 0)
+    notify('boards')
+  })
+
+  expect(result.current.board.data?.cursor).toBe(0)
+  expect(result.current.summaries.data?.find(board => board.id === active)?.cursor).toBe(0)
+
+  await act(() => {
+    commands.deleteBoard(inactive)
+    notify('boards')
+  })
+
+  expect(result.current.board.data?.id).toBe(active)
+  expect(result.current.summaries.data?.map(board => board.id)).not.toContain(inactive)
+
+  await act(() => {
+    commands.deleteBoard(active)
+    notify('settings')
+    notify('moves')
+    notify('boards')
+  })
+
+  expect(result.current.board.data).toMatchObject({ id: first, cursor: 0, moves: [] })
+  expect(result.current.summaries.data?.map(board => board.id)).toEqual([first])
+
+  await act(() => {
+    commands.deleteBoard(first)
+    notify('settings')
+    notify('boards')
+  })
+
+  expect(result.current.board.data).toBeNull()
+  expect(result.current.summaries.data).toEqual([])
+})
+
+test('bursts coalesce after the write, and listeners stop after unmount', async () => {
+  const id = commands.createBoard('First')
+  const read = jest.fn(readActiveBoard)
+  const tables = ['settings', 'boards', 'moves']
+  const { result, unmount } = await renderHook(() => useDatabaseQuery(read, tables), { wrapper })
+
+  expect(read).toHaveBeenCalledTimes(1)
+  await act(() => {
+    commands.renameBoard(id, 'Renamed')
+    notify('settings')
+    notify('boards')
+    notify('moves')
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  expect(read).toHaveBeenCalledTimes(2)
+  expect(result.current.data?.name).toBe('Renamed')
+
+  await unmount()
+  await act(() => notify('boards'))
+  expect(mockListeners.size).toBe(0)
+  expect(read).toHaveBeenCalledTimes(2)
 })
 
 test('a query failure is not empty data, and explicit retry clears the failure', async () => {
