@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792146102853,
+      "tag": "0000_curly_blackheart",
+      "breakpoints": true
+    }
+  ]
+}

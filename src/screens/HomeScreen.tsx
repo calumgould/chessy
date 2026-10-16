@@ -1,53 +1,139 @@
-import { ScrollView, StyleSheet, View } from 'react-native'
-import { Surface, Text, useTheme } from 'react-native-paper'
+import { LegendList } from '@legendapp/list/react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Button, Dialog, Portal, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { layout, spacing } from '@/theme/theme'
+import { BoardListItem } from '@/components/boards/BoardListItem'
+import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
+import { EmptyView } from '@/components/common/EmptyView'
+import { useBoardCommands } from '@/hooks/data/useBoardCommands'
+import { useBoardSummaries } from '@/hooks/data/useBoardSummaries'
+import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
+import { useAppTheme } from '@/hooks/theme/useAppTheme'
+import { Dimens } from '@/theme/dimens'
+import type { BoardSummary } from '@/types/boards'
+import type { BoardsScreenProps } from '@/types/navigation'
 
-export const HomeScreen = () => {
-  const { colors } = useTheme()
+export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
+  const { colors } = useAppTheme()
+
+  const summaries = useBoardSummaries()
+  const commands = useBoardCommands()
+  const mutation = useDatabaseMutation()
+
+  const [edit, setEdit] = useState<BoardSummary | null>(null)
+
+  if (summaries.status !== 'ready') {
+    return (
+      <SafeAreaView
+        edges={['left', 'right']}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
+        <DatabaseReadStatus
+          status={summaries.status}
+          retry={summaries.retry}
+          subject='your boards'
+        />
+
+        {edit && (
+          <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
+            Cancel editing
+          </Button>
+        )}
+      </SafeAreaView>
+    )
+  }
+
+  const confirmDelete = (board: BoardSummary) => {
+    mutation.clearError()
+    setEdit(board)
+  }
+
+  const openBoard = (board: BoardSummary) => {
+    if (mutation.run(() => commands.activateBoard(board.id)).ok) {
+      navigation.navigate('AnalysisBoard', undefined, { pop: true })
+    }
+  }
+
+  const deleteBoard = () => {
+    if (!edit) {
+      return
+    }
+
+    if (mutation.run(() => commands.deleteBoard(edit.id)).ok) {
+      setEdit(null)
+    }
+  }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.content}>
-          <Text variant='labelLarge' style={{ color: colors.primary }}>
-            A quiet space for chess
-          </Text>
-          <Text accessibilityRole='header' variant='displayMedium' style={styles.title}>
-            Chessy
-          </Text>
-          <Text variant='bodyLarge' style={{ color: colors.onSurfaceVariant }}>
-            A personal place to explore positions and understand the moves behind them.
-          </Text>
-          <Surface elevation={1} style={styles.note}>
-            <Text accessibilityRole='header' variant='titleMedium'>
-              The foundation is ready
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <LegendList
+        data={summaries.data}
+        renderItem={({ item, index }) => (
+          <BoardListItem board={item} index={index} onOpen={openBoard} onDelete={confirmDelete} />
+        )}
+        keyExtractor={board => board.id}
+        recycleItems={false}
+        contentInsetAdjustmentBehavior='automatic'
+        keyboardShouldPersistTaps='handled'
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: Dimens.layout.contentWidth,
+          alignSelf: 'center',
+        }}
+        contentContainerStyle={{ padding: Dimens.spacing.medium }}
+        ItemSeparatorComponent={() => (
+          <View style={{ height: 1, backgroundColor: colors.outlineVariant }} />
+        )}
+        ListEmptyComponent={
+          <EmptyView title='No boards yet' description='Use + to create a board.' />
+        }
+        ListFooterComponent={
+          <View style={{ marginTop: Dimens.spacing.medium }}>
+            {mutation.error && !edit && (
+              <Text accessibilityRole='alert' style={{ color: colors.error }}>
+                {mutation.error}
+              </Text>
+            )}
+          </View>
+        }
+      />
+
+      <Portal>
+        <Dialog visible={edit !== null} onDismiss={() => setEdit(null)} testID='board-dialog'>
+          <Dialog.Title>Delete this board?</Dialog.Title>
+
+          <Dialog.Content>
+            {mutation.error && (
+              <Text accessibilityRole='alert' style={{ color: colors.error }}>
+                {mutation.error}
+              </Text>
+            )}
+
+            <Text variant='bodyLarge'>
+              “{edit?.name}” and its whole move history will be removed from this device. This
+              cannot be undone.
             </Text>
-            <Text variant='bodyLarge' style={{ color: colors.onSurfaceVariant }}>
-              Boards and analysis are not implemented yet. The plan is offline analysis, clear
-              explanations, and multiple saved boards on this device.
-            </Text>
-          </Surface>
-          <Text variant='bodyMedium' style={[styles.footer, { color: colors.onSurfaceVariant }]}>
-            No account. No cloud service.
-          </Text>
-        </View>
-      </ScrollView>
+          </Dialog.Content>
+
+          <Dialog.Actions>
+            <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
+              Cancel
+            </Button>
+
+            <Button
+              testID='confirm-delete'
+              mode='text'
+              textColor={colors.error}
+              onPress={deleteBoard}
+            >
+              Delete board
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.large },
-  content: { width: '100%', maxWidth: layout.contentWidth, alignSelf: 'center' },
-  title: { marginTop: spacing.small, marginBottom: spacing.medium },
-  note: {
-    marginTop: spacing.extraLarge,
-    padding: spacing.large,
-    gap: spacing.medium,
-    borderRadius: layout.cornerRadius,
-  },
-  footer: { marginTop: spacing.large },
-})

@@ -3,7 +3,9 @@ const expoConfig = require('eslint-config-expo/flat')
 const prettierRecommended = require('eslint-plugin-prettier/recommended')
 
 module.exports = defineConfig([
-  { ignores: ['dist/**', '.yarn/**', '.expo/**', '.pi/subagents/**', 'ios/**', 'android/**'] },
+  {
+    ignores: ['dist/**', '.yarn/**', '.expo/**', '.pi/subagents/**', 'ios/**', 'android/**'],
+  },
   expoConfig,
   {
     rules: {
@@ -41,4 +43,31 @@ module.exports = defineConfig([
     },
   },
   prettierRecommended,
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      'padding-line-between-statements': [
+        'error',
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['const', 'let', 'var', 'export', 'function', 'class'],
+        },
+        {
+          blankLine: 'always',
+          prev: ['const', 'let', 'var', 'export', 'function', 'class'],
+          next: '*',
+        },
+        { blankLine: 'always', prev: 'block-like', next: '*' },
+        { blankLine: 'always', prev: 'multiline-expression', next: '*' },
+        {
+          blankLine: 'any',
+          prev: ['const', 'let', 'var'],
+          next: ['const', 'let', 'var'],
+        },
+        { blankLine: 'any', prev: 'cjs-import', next: 'cjs-import' },
+      ],
+      'react/jsx-newline': ['error', { prevent: false }],
+    },
+  },
 ])

@@ -6,3 +6,4 @@ ios/
 android/
 .pi/subagents/
 yarn.lock
+modules/chessy-stockfish/vendor/

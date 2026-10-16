@@ -1,0 +1,8 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["ChessyStockfishModule"],
+    "podspecPath": ["ios/ChessyStockfish.podspec", "ChessyStockfishEngine.podspec"],
+    "swiftModuleName": "ChessyStockfish"
+  }
+}
