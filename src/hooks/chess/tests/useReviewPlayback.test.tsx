@@ -1,0 +1,157 @@
+import { act, cleanup, renderHook } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
+
+import { useReviewPlayback } from '@/hooks/chess/useReviewPlayback'
+
+let mockFocused = true
+let changeAppState: (state: AppStateStatus) => void
+
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }))
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  jest.spyOn(global, 'setInterval')
+  jest.spyOn(global, 'clearInterval')
+  mockFocused = true
+  AppState.currentState = 'active'
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+    changeAppState = listener
+
+    return { remove: jest.fn() }
+  })
+})
+
+afterEach(async () => {
+  await cleanup()
+  jest.restoreAllMocks()
+  jest.useRealTimers()
+})
+
+it('starts only on demand, steps every 500 ms and pauses at the last move', async () => {
+  const { result } = await renderHook(() => useReviewPlayback('game', 2))
+
+  await act(() => jest.advanceTimersByTime(3000))
+  expect(result.current.ply).toBe(0)
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(499))
+  expect(result.current.ply).toBe(0)
+  await act(() => jest.advanceTimersByTime(1))
+  expect(result.current.ply).toBe(1)
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current).toMatchObject({ ply: 2, playing: false })
+  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  await act(() => result.current.toggle())
+  expect(result.current).toMatchObject({ ply: 0, playing: true })
+})
+
+it('manual selection and explicit pause stop playback, and clamp source steps', async () => {
+  const { result } = await renderHook(() => useReviewPlayback('game', 4))
+
+  await act(() => result.current.toggle())
+  await act(() => result.current.select(3))
+  await act(() => jest.advanceTimersByTime(3000))
+  expect(result.current).toMatchObject({ ply: 3, playing: false })
+  await act(() => result.current.toggle())
+  await act(() => result.current.pause())
+  expect(result.current.playing).toBe(false)
+  await act(() => result.current.select(99))
+  expect(result.current.ply).toBe(4)
+  await act(() => result.current.select(-1))
+  expect(result.current.ply).toBe(0)
+})
+
+it.each(['blur', 'background', 'inactive'] as const)(
+  'pauses on %s and does not resume on return',
+  async cause => {
+    const { result, rerender } = await renderHook(() => useReviewPlayback('game', 4))
+
+    await act(() => result.current.toggle())
+    await act(() => jest.advanceTimersByTime(500))
+
+    if (cause === 'blur') {
+      mockFocused = false
+      await rerender({})
+    } else {
+      await act(() => changeAppState(cause))
+    }
+
+    expect(result.current).toMatchObject({ ply: 1, playing: false })
+    await act(() => result.current.toggle())
+    await act(() => jest.advanceTimersByTime(3000))
+    expect(result.current).toMatchObject({ ply: 1, playing: false })
+    mockFocused = true
+    await act(() => changeAppState('active'))
+    await rerender({})
+    await act(() => jest.advanceTimersByTime(3000))
+    expect(result.current).toMatchObject({ ply: 1, playing: false })
+    expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  }
+)
+
+it('stays paused after batched inactive and active events until explicitly played', async () => {
+  const { result } = await renderHook(() => useReviewPlayback('game', 4))
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  await act(() => {
+    changeAppState('inactive')
+    changeAppState('active')
+  })
+
+  expect(result.current).toMatchObject({ ply: 1, playing: false })
+  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  await act(() => jest.advanceTimersByTime(3000))
+  expect(result.current).toMatchObject({ ply: 1, playing: false })
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current).toMatchObject({ ply: 2, playing: true })
+})
+
+it('pauses while a summary covers the board and never resumes when it closes', async () => {
+  const { result, rerender } = await renderHook(
+    ({ blocked }: { blocked: boolean }) => useReviewPlayback('game', 4, blocked),
+    { initialProps: { blocked: false } }
+  )
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  await rerender({ blocked: true })
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(1500))
+  expect(result.current).toMatchObject({ ply: 1, playing: false })
+  await rerender({ blocked: false })
+  await act(() => jest.advanceTimersByTime(1500))
+  expect(result.current).toMatchObject({ ply: 1, playing: false })
+})
+
+it('starts a finished timeline at its saved cursor but keeps later browsing local', async () => {
+  const { result, rerender } = await renderHook(
+    ({ cursor }: { cursor: number }) => useReviewPlayback('finished', 4, false, cursor),
+    { initialProps: { cursor: 4 } }
+  )
+
+  expect(result.current).toMatchObject({ ply: 4, playing: false })
+  await act(() => result.current.select(1))
+  await rerender({ cursor: 4 })
+  expect(result.current.ply).toBe(1)
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current.ply).toBe(2)
+})
+
+it('discards playback on source replacement and clears timers on unmount', async () => {
+  const { result, rerender, unmount } = await renderHook(
+    ({ source }: { source: string }) => useReviewPlayback(source, 4),
+    { initialProps: { source: 'one' } }
+  )
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  await rerender({ source: 'two' })
+  expect(result.current).toMatchObject({ ply: 0, playing: false })
+  await act(() => jest.advanceTimersByTime(3000))
+  expect(result.current.ply).toBe(0)
+  await act(() => result.current.toggle())
+  await unmount()
+  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+})

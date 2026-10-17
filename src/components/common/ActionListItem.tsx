@@ -1,8 +1,11 @@
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
+import { RectButton } from 'react-native-gesture-handler'
 import { Divider, RadioButton, Switch, Text } from 'react-native-paper'
 
+import { VectorIcon } from '@/components/common/VectorIcon'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
 import { Dimens } from '@/theme/dimens'
+import type { VectorIconName } from '@/types/icons'
 
 type ActionListItemProps = {
   label: string
@@ -11,6 +14,7 @@ type ActionListItemProps = {
   testID?: string
   showDivider?: boolean
   rightItem:
+    | { type: 'action'; icon: VectorIconName; onPress: () => void }
     | {
         type: 'radio'
         value: string
@@ -35,6 +39,43 @@ export const ActionListItem = ({
 }: ActionListItemProps) => {
   const { colors } = useAppTheme()
 
+  if (rightItem.type === 'action') {
+    return (
+      <View>
+        <RectButton testID={testID} enabled={!disabled} onPress={rightItem.onPress}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: Dimens.spacing.medium,
+              paddingVertical: Dimens.spacing.medium,
+            }}
+          >
+            <VectorIcon
+              name={rightItem.icon}
+              color={disabled ? colors.onSurfaceDisabled : colors.primary}
+            />
+
+            <View style={{ flex: 1, gap: Dimens.spacing.small / 2 }}>
+              <Text
+                variant='titleMedium'
+                style={{ color: disabled ? colors.onSurfaceDisabled : colors.onSurface }}
+              >
+                {label}
+              </Text>
+
+              {subtitle ? <Text variant='bodySmall'>{subtitle}</Text> : null}
+            </View>
+
+            <VectorIcon name='chevron-right' color={colors.onSurfaceVariant} />
+          </View>
+        </RectButton>
+
+        {showDivider ? <Divider /> : null}
+      </View>
+    )
+  }
+
   const handlePress = () => {
     if (rightItem.type === 'radio') {
       rightItem.onPress()
@@ -46,9 +87,9 @@ export const ActionListItem = ({
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Pressable
+        <RectButton
           testID={testID}
-          disabled={disabled}
+          enabled={!disabled}
           onPress={handlePress}
           style={{
             flex: 1,
@@ -63,7 +104,7 @@ export const ActionListItem = ({
             {label}
           </Text>
 
-          {subtitle && (
+          {subtitle ? (
             <Text
               variant='labelSmall'
               style={{
@@ -73,8 +114,8 @@ export const ActionListItem = ({
             >
               {subtitle}
             </Text>
-          )}
-        </Pressable>
+          ) : null}
+        </RectButton>
 
         {rightItem.type === 'radio' ? (
           <RadioButton
@@ -95,7 +136,7 @@ export const ActionListItem = ({
         )}
       </View>
 
-      {showDivider && <Divider />}
+      {showDivider ? <Divider /> : null}
     </View>
   )
 }

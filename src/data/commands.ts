@@ -1,24 +1,28 @@
 import { DEFAULT_POSITION } from 'chess.js'
 import { and, asc, eq, gt, sql } from 'drizzle-orm'
+import { z } from 'zod'
 
-import { analysisProfiles } from '@/constants/settings'
 import type { MoveInput, BoardOrientation } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
+import type { GameReview } from '@/types/games'
 import type { AnalysisProfile } from '@/types/settings'
+import { analysisProfileSchema } from '@/utils/chess/analysisSchemas'
+import { parsePgn } from '@/utils/chess/pgn'
 import { playUci, positionKey, replayMoves, visibleMoves } from '@/utils/chess/position'
+import { validateGameReview } from '@/utils/chess/review'
 import { CommandError } from '@/utils/data/CommandError'
 
 import { readBoard, readSettingsRow } from './queries'
-import { boards, moves, settings } from './schema'
+import { boards, gameMetadata, gameReviews, moves, settings } from './schema'
 
 const validName = (name: string) => {
-  const trimmed = name.trim()
+  const parsed = z.string().trim().min(1).safeParse(name)
 
-  if (!trimmed) {
+  if (!parsed.success) {
     throw new CommandError('invalid', 'Enter a board name.')
   }
 
-  return trimmed
+  return parsed.data
 }
 
 const requireBoardRow = (db: ChessDatabase, id: string) => {
@@ -34,6 +38,93 @@ const requireBoardRow = (db: ChessDatabase, id: string) => {
 const updatedAt = (previous: number) => Math.max(Date.now(), previous + 1)
 
 export const createCommands = (db: ChessDatabase) => ({
+  importPgn(pgn: string, name?: string): string {
+    const parsed = parsePgn(pgn)
+    const trimmed = validName(name ?? parsed.suggestedName)
+    const chess = replayMoves(parsed.moves)
+
+    return db.transaction(
+      tx => {
+        readSettingsRow(tx)
+
+        const at = Date.now()
+        const board = tx
+          .insert(boards)
+          .values({
+            id: sql`lower(hex(randomblob(16)))`,
+            name: trimmed,
+            cursor: parsed.moves.length,
+            createdAt: at,
+            updatedAt: at,
+            currentFen: chess.fen(),
+            lastMoveSan: chess.history().at(-1),
+          })
+          .returning({ id: boards.id })
+          .get()
+
+        for (const [index, uci] of parsed.moves.entries()) {
+          tx.insert(moves)
+            .values({ boardId: board.id, ply: index + 1, uci })
+            .run()
+        }
+
+        tx.insert(gameMetadata)
+          .values({
+            boardId: board.id,
+            importedAt: at,
+            headersJson: JSON.stringify(parsed.headers),
+          })
+          .run()
+
+        tx.update(settings).set({ activeBoardId: board.id }).where(eq(settings.id, 1)).run()
+
+        return board.id
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
+  saveGameReview(id: string, value: GameReview): boolean {
+    let review: GameReview
+
+    try {
+      review = validateGameReview(value)
+    } catch {
+      throw new CommandError('invalid', 'This review is incomplete or unsupported. Run it again.')
+    }
+
+    const reviewJson = JSON.stringify(review)
+
+    return db.transaction(
+      tx => {
+        const board = readBoard(tx, id)
+
+        if (!board) {
+          throw new CommandError('missing', 'This board is no longer available.')
+        }
+
+        if (JSON.stringify(board.moves) !== JSON.stringify(review.sourceMoves)) {
+          throw new CommandError('stale', 'The game changed. Run a new review of the saved moves.')
+        }
+
+        const previous = tx.select().from(gameReviews).where(eq(gameReviews.boardId, id)).get()
+
+        if (previous?.reviewJson === reviewJson) {
+          return false
+        }
+
+        if (previous) {
+          throw new CommandError('invalid', 'This game already has a completed review.')
+        }
+
+        tx.insert(gameReviews).values({ boardId: id, reviewJson }).run()
+
+        return true
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
   createBoard(name: string): string {
     const trimmed = validName(name)
 
@@ -135,7 +226,7 @@ export const createCommands = (db: ChessDatabase) => ({
   },
 
   setOrientation(id: string, orientation: BoardOrientation): boolean {
-    if (orientation !== 'white' && orientation !== 'black') {
+    if (!z.enum(['white', 'black']).safeParse(orientation).success) {
       throw new CommandError('invalid', 'Choose a valid board orientation.')
     }
 
@@ -167,7 +258,10 @@ export const createCommands = (db: ChessDatabase) => ({
           throw new CommandError('missing', 'This board is no longer available.')
         }
 
-        if (!Number.isInteger(cursor) || cursor < 0 || cursor > board.moves.length) {
+        if (
+          !z.number().nonnegative().refine(Number.isInteger).safeParse(cursor).success ||
+          cursor > board.moves.length
+        ) {
           throw new CommandError('invalid', 'Choose a valid history position.')
         }
 
@@ -209,12 +303,26 @@ export const createCommands = (db: ChessDatabase) => ({
           )
         }
 
+        if (board.gameStatus.finished) {
+          throw new CommandError(
+            'invalid',
+            'This game is finished. Browse its saved moves instead.'
+          )
+        }
+
         const chess = replayMoves(visibleMoves(board))
 
         try {
           playUci(chess, input.uci)
         } catch {
           throw new CommandError('invalid', 'This move is not legal in the current position.')
+        }
+
+        const sourceChanged =
+          board.cursor + 1 !== board.moves.length || board.moves[board.cursor] !== input.uci
+
+        if (sourceChanged) {
+          tx.delete(gameReviews).where(eq(gameReviews.boardId, board.id)).run()
         }
 
         tx.delete(moves)
@@ -240,7 +348,7 @@ export const createCommands = (db: ChessDatabase) => ({
   },
 
   setAnalysisProfile(profile: AnalysisProfile): boolean {
-    if (!Object.hasOwn(analysisProfiles, profile)) {
+    if (!analysisProfileSchema.safeParse(profile).success) {
       throw new CommandError('invalid', 'Choose a valid analysis profile.')
     }
 
@@ -259,7 +367,7 @@ export const createCommands = (db: ChessDatabase) => ({
   },
 
   setShowSuggestionArrow(show: boolean): boolean {
-    if (typeof show !== 'boolean') {
+    if (!z.boolean().safeParse(show).success) {
       throw new CommandError('invalid', 'Choose a valid arrow setting.')
     }
 

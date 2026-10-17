@@ -19,13 +19,11 @@ export const PromotionDialog = ({ visible, error, onPromote, onCancel }: Props) 
       <Dialog visible={visible} onDismiss={onCancel} testID='promotion-dialog'>
         <Dialog.Title>Choose a promotion</Dialog.Title>
 
-        {error && (
+        {error ? (
           <Dialog.Content>
-            <Text accessibilityRole='alert' style={{ color: colors.error }}>
-              {error}
-            </Text>
+            <Text style={{ color: colors.error }}>{error}</Text>
           </Dialog.Content>
-        )}
+        ) : null}
 
         <Dialog.ScrollArea>
           <ScrollView>

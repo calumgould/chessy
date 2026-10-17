@@ -45,11 +45,7 @@ export const HistoryScreen = () => {
           <EmptyView title='No active board' description='Create or open a board in Boards.' />
         )}
 
-        {mutation.error && (
-          <Text accessibilityRole='alert' style={{ color: colors.error }}>
-            {mutation.error}
-          </Text>
-        )}
+        {mutation.error ? <Text style={{ color: colors.error }}>{mutation.error}</Text> : null}
       </ScrollView>
     </SafeAreaView>
   )

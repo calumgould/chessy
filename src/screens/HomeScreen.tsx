@@ -36,11 +36,11 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
           subject='your boards'
         />
 
-        {edit && (
+        {edit ? (
           <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
             Cancel editing
           </Button>
-        )}
+        ) : null}
       </SafeAreaView>
     )
   }
@@ -82,7 +82,6 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
         sections={sections}
         renderSectionHeader={({ section }) => (
           <Text
-            accessibilityRole='header'
             variant='titleMedium'
             style={{ color: colors.onSurfaceVariant, paddingVertical: Dimens.spacing.small }}
           >
@@ -113,15 +112,13 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
           <View style={{ height: 1, backgroundColor: colors.outlineVariant }} />
         )}
         ListEmptyComponent={
-          <EmptyView title='No boards yet' description='Use + to create a board.' />
+          <EmptyView title='No boards yet' description='Import a PGN or use + to create a board.' />
         }
         ListFooterComponent={
           <View style={{ marginTop: Dimens.spacing.medium }}>
-            {mutation.error && !edit && (
-              <Text accessibilityRole='alert' style={{ color: colors.error }}>
-                {mutation.error}
-              </Text>
-            )}
+            {mutation.error && !edit ? (
+              <Text style={{ color: colors.error }}>{mutation.error}</Text>
+            ) : null}
           </View>
         }
       />
@@ -131,11 +128,7 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
           <Dialog.Title>Delete this board?</Dialog.Title>
 
           <Dialog.Content>
-            {mutation.error && (
-              <Text accessibilityRole='alert' style={{ color: colors.error }}>
-                {mutation.error}
-              </Text>
-            )}
+            {mutation.error ? <Text style={{ color: colors.error }}>{mutation.error}</Text> : null}
 
             <Text variant='bodyLarge'>
               “{edit?.name}” and its whole move history will be removed from this device. This

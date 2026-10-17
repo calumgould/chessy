@@ -5,6 +5,7 @@ import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
 import type { BoardRecord } from '@/types/boards'
 import type { Preferences } from '@/types/settings'
 import { getBoardPosition } from '@/utils/chess/position'
+import { isFinishedBoard } from '@/utils/chess/status'
 
 import { useBoardAnalysis } from './useBoardAnalysis'
 import { useBoardInteraction } from './useBoardInteraction'
@@ -13,6 +14,7 @@ export const useBoardController = (board: BoardRecord, settings: Preferences) =>
   const commands = useBoardCommands()
   const mutation = useDatabaseMutation()
   const position = useMemo(() => getBoardPosition(board), [board])
+  const readOnly = useMemo(() => isFinishedBoard(board), [board])
   const analysis = useBoardAnalysis(board, position.noLegalMoves, settings.analysisProfile)
   const interaction = useBoardInteraction(board, position)
   const { playMove } = interaction
@@ -39,7 +41,8 @@ export const useBoardController = (board: BoardRecord, settings: Preferences) =>
       result?.boardId !== identity.boardId ||
       result?.positionKey !== identity.positionKey ||
       result?.requestId !== identity.requestId ||
-      position.noLegalMoves
+      position.noLegalMoves ||
+      readOnly
     ) {
       return
     }
@@ -47,5 +50,14 @@ export const useBoardController = (board: BoardRecord, settings: Preferences) =>
     playMove(uci, identity)
   }
 
-  return { position, analysis, interaction, mutation, changeCursor, flipBoard, playSuggestedMove }
+  return {
+    position,
+    readOnly,
+    analysis,
+    interaction,
+    mutation,
+    changeCursor,
+    flipBoard,
+    playSuggestedMove,
+  }
 }

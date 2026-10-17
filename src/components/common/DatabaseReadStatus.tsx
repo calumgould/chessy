@@ -15,10 +15,10 @@ export const DatabaseReadStatus = ({
 }) => (
   <View style={{ padding: Dimens.spacing.medium, gap: Dimens.spacing.medium }}>
     {status === 'loading' ? (
-      <LoadingView label={`Loading ${subject}`} />
+      <LoadingView />
     ) : (
       <>
-        <Text accessibilityRole='alert'>Could not load {subject}.</Text>
+        <Text>Could not load {subject}.</Text>
 
         <Button onPress={retry}>Retry</Button>
       </>

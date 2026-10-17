@@ -20,7 +20,9 @@ and [startup](../../../src/data/startup.ts) before changing durable state.
   are derived caches, not analysis input or history authority.
 - Query snapshots must keep active selection and ordered history coherent. Native
   change events can precede commit; do not publish uncommitted or rolled-back rows.
-- No-op commands must not write. Keep analysis results and interaction drafts transient.
+- No-op commands must not write. Interactive analysis and interaction drafts stay
+  transient. Completed game-review evidence may persist through `saveGameReview`;
+  the full saved move line owns its identity, and move edits invalidate it.
 
 Use [command tests](../../../src/data/tests/commands.test.ts) for rollback and
 no-op paths and [query tests](../../../src/data/tests/queries.test.tsx) for startup,

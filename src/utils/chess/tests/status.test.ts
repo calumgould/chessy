@@ -1,6 +1,35 @@
 import { DEFAULT_POSITION } from 'chess.js'
 
-import { isCompletedGame } from '@/utils/chess/status'
+import { getGameStatus, isCompletedGame } from '@/utils/chess/status'
+
+test.each(['1-0', '0-1', '1/2-1/2'] as const)(
+  'declared result %s finishes without claiming mate',
+  result => {
+    expect(getGameStatus(['e2e4'], { result })).toEqual({
+      finished: true,
+      result,
+      reason: 'declared',
+    })
+  }
+)
+
+test('legal final outcome overrides a conflicting header, while claimable repetition stays ongoing', () => {
+  expect(getGameStatus(['f2f3', 'e7e5', 'g2g4', 'd8h4'], { Result: '1-0' })).toEqual({
+    finished: true,
+    result: '0-1',
+    reason: 'checkmate',
+  })
+
+  expect(
+    getGameStatus(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8'], { Result: '*' })
+  ).toEqual({
+    finished: false,
+    result: '*',
+    reason: null,
+  })
+
+  expect(getGameStatus(['e2e4'], { Result: '*' }).finished).toBe(false)
+})
 
 test.each([
   ['checkmate', 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', true],

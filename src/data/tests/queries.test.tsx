@@ -5,10 +5,15 @@ import type { ReactNode } from 'react'
 
 import { DatabaseProvider } from '@/contexts/DatabaseContext'
 import { useActiveBoard } from '@/hooks/data/useActiveBoard'
+import { useBoard } from '@/hooks/data/useBoard'
 import { useBoardSummaries } from '@/hooks/data/useBoardSummaries'
 import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
 import { useDatabaseQuery } from '@/hooks/data/useDatabaseQuery'
 import { useDatabaseStartup } from '@/hooks/data/useDatabaseStartup'
+import { useGameMetadata } from '@/hooks/data/useGameMetadata'
+import { useGameReview } from '@/hooks/data/useGameReview'
+import { useReviewGames } from '@/hooks/data/useReviewGames'
+import { useSelectedReviewData } from '@/hooks/data/useSelectedReviewData'
 import { useSettings } from '@/hooks/data/useSettings'
 import type { ChessConnection } from '@/types/database'
 import { positionKey } from '@/utils/chess/position'
@@ -195,6 +200,313 @@ test('mounted snapshots follow moves, cursor changes and inactive, active and fi
 
   expect(result.current.board.data).toBeNull()
   expect(result.current.summaries.data).toEqual([])
+})
+
+test('board-scoped metadata never publishes the previous board after its ID changes', async () => {
+  const first = commands.importPgn('[White "First"]\n1. e4 *')
+  const second = commands.importPgn('[White "Second"]\n1. d4 *')
+  const seen: { requested: string; loaded: string | undefined }[] = []
+  const { result, rerender } = await renderHook(
+    ({ boardId }: { boardId: string }) => {
+      const metadata = useGameMetadata(boardId)
+
+      seen.push({ requested: boardId, loaded: metadata.data?.boardId })
+      return metadata
+    },
+    { wrapper, initialProps: { boardId: first } }
+  )
+
+  expect(result.current.data?.headers.White).toBe('First')
+  await rerender({ boardId: second })
+  expect(result.current.data?.headers.White).toBe('Second')
+  expect(seen.some(snapshot => snapshot.requested === second && snapshot.loaded === first)).toBe(
+    false
+  )
+
+  await act(() => {
+    commands.deleteBoard(second)
+    notify('game_metadata')
+  })
+
+  expect(result.current.data).toBeNull()
+})
+
+test('board-by-ID snapshots gate identity, ignore active selection, and surface read errors and deletion', async () => {
+  const first = commands.importPgn('1. e4 *')
+  const second = commands.importPgn('1. d4 d5 *')
+  const seen: { requested: string; loaded: string | undefined }[] = []
+  const { result, rerender } = await renderHook(
+    ({ boardId }: { boardId: string }) => {
+      const board = useBoard(boardId)
+
+      seen.push({ requested: boardId, loaded: board.data?.id })
+      return board
+    },
+    { wrapper, initialProps: { boardId: first } }
+  )
+
+  expect(result.current.data).toMatchObject({ id: first, moves: ['e2e4'] })
+  expect(readActiveBoard(database.db)?.id).toBe(second)
+  await rerender({ boardId: second })
+  expect(result.current.data).toMatchObject({ id: second, moves: ['d2d4', 'd7d5'] })
+  expect(seen.some(snapshot => snapshot.requested === second && snapshot.loaded === first)).toBe(
+    false
+  )
+
+  const original = result.current.data
+
+  await act(() => {
+    commands.activateBoard(first)
+    notify('settings')
+  })
+
+  expect(result.current.data).toBe(original)
+
+  await act(() => {
+    database.native.prepare('DELETE FROM moves WHERE board_id = ? AND ply = 1').run(second)
+    notify('moves')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  await act(() => {
+    database.native.prepare('INSERT INTO moves VALUES (?, 1, ?)').run(second, 'd2d4')
+    result.current.retry()
+  })
+
+  expect(result.current.data?.id).toBe(second)
+
+  await act(() => {
+    commands.setCursor(second, 0)
+    notify('boards')
+  })
+
+  expect(result.current.data?.cursor).toBe(0)
+  await act(() => {
+    commands.deleteBoard(second)
+    notify('boards')
+  })
+
+  expect(result.current.data).toBeNull()
+  expect(readActiveBoard(database.db)?.id).toBe(first)
+})
+
+test('review games observe only their database and all four owning tables, with read retry', async () => {
+  const id = commands.importPgn('1. e4 *')
+  const { result } = await renderHook(() => useReviewGames(), { wrapper })
+  const original = result.current.data
+
+  expect(original?.map(game => game.id)).toEqual([id])
+  await act(() => {
+    commands.setAnalysisProfile('deep')
+    notify('settings')
+    notify('boards', '/other/database')
+  })
+
+  expect(result.current.data).toBe(original)
+
+  await act(() => {
+    commands.renameBoard(id, 'Renamed')
+    notify('boards')
+  })
+
+  expect(result.current.data?.[0].name).toBe('Renamed')
+  await act(() => {
+    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(id, '{')
+    notify('game_reviews')
+  })
+
+  expect(result.current.data?.[0].hasReview).toBe(true)
+  await act(() => {
+    commands.playMove({
+      boardId: id,
+      positionKey: positionKey(readActiveBoard(database.db)!),
+      uci: 'e7e5',
+    })
+
+    notify('moves')
+  })
+
+  expect(result.current.data?.[0]).toMatchObject({ moveCount: 2, hasReview: false })
+  await act(() => {
+    database.native.exec('DELETE FROM game_metadata')
+    notify('game_metadata')
+  })
+
+  expect(result.current.data).toEqual([])
+  await act(() => {
+    database.native.prepare('INSERT INTO moves VALUES (?, 4, ?)').run(id, 'g1f3')
+    notify('moves')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  await act(() => {
+    database.native.prepare('DELETE FROM moves WHERE board_id = ? AND ply = 4').run(id)
+    result.current.retry()
+  })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data).toEqual([])
+})
+
+test('review read errors surface through query state and explicit retry restores absence', async () => {
+  const id = commands.importPgn('1. e4 *')
+  const { result } = await renderHook(() => useGameReview(id), { wrapper })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data).toBeNull()
+  await act(() => {
+    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(id, '{"version":2}')
+    notify('game_reviews')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  expect(result.current.error?.message).toContain('version')
+  await act(() => {
+    database.native.exec('DELETE FROM game_reviews')
+    result.current.retry()
+  })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data).toBeNull()
+})
+
+test('one selected review snapshot gates board identity, watches every resource and keeps errors distinct from absence', async () => {
+  const first = commands.importPgn('[White "First"]\n1. e4 1-0')
+  const second = commands.importPgn('[White "Second"]\n1. d4 *')
+  const seen: { requested: string; loaded: string | undefined }[] = []
+  const { result, rerender } = await renderHook(
+    ({ boardId }: { boardId: string }) => {
+      const resource = useSelectedReviewData(boardId)
+
+      seen.push({ requested: boardId, loaded: resource.data?.board?.id })
+      return resource
+    },
+    { wrapper, initialProps: { boardId: first } }
+  )
+
+  expect(result.current.data).toMatchObject({
+    boardId: first,
+    board: { id: first, gameStatus: { finished: true } },
+    metadata: { headers: { White: 'First' } },
+    review: null,
+  })
+
+  await rerender({ boardId: second })
+  expect(seen.some(item => item.requested === second && item.loaded === first)).toBe(false)
+
+  const snapshot = result.current.data
+
+  await rerender({ boardId: second })
+  expect(result.current.data).toBe(snapshot)
+  await act(() => {
+    commands.activateBoard(first)
+    commands.setAnalysisProfile('deep')
+    notify('settings')
+  })
+
+  expect(result.current.data).toMatchObject({
+    boardId: second,
+    board: { id: second },
+    settings: { analysisProfile: 'deep' },
+  })
+
+  await act(() => {
+    commands.renameBoard(second, 'Renamed')
+    notify('boards')
+  })
+
+  expect(result.current.data?.board?.name).toBe('Renamed')
+  await act(() => {
+    commands.activateBoard(second)
+    commands.playMove({
+      boardId: second,
+      positionKey: positionKey(result.current.data!.board!),
+      uci: 'd7d5',
+    })
+
+    notify('moves')
+  })
+
+  expect(result.current.data?.board?.moves).toEqual(['d2d4', 'd7d5'])
+  await act(() => {
+    database.native
+      .prepare('UPDATE game_metadata SET headers_json = ? WHERE board_id = ?')
+      .run('{', second)
+
+    notify('game_metadata')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  await act(() => {
+    database.native
+      .prepare('UPDATE game_metadata SET headers_json = ? WHERE board_id = ?')
+      .run('{}', second)
+
+    result.current.retry()
+  })
+
+  expect(result.current.status).toBe('ready')
+  await act(() => {
+    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(second, '{')
+    notify('game_reviews')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  await act(() => {
+    commands.deleteBoard(second)
+    notify('boards')
+  })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data).toMatchObject({
+    boardId: second,
+    board: null,
+    metadata: null,
+    review: null,
+  })
+
+  expect(readActiveBoard(database.db)?.id).toBe(first)
+})
+
+test('active board and summaries react to committed result metadata and fail closed on malformed metadata', async () => {
+  const id = commands.importPgn('1. e4 *')
+  const { result } = await renderHook(
+    () => ({ active: useActiveBoard(), summaries: useBoardSummaries() }),
+    { wrapper }
+  )
+
+  expect(result.current.active.data?.gameStatus.finished).toBe(false)
+  await act(() => {
+    database.native
+      .prepare('UPDATE game_metadata SET headers_json = ? WHERE board_id = ?')
+      .run('{"Result":"1-0"}', id)
+
+    notify('game_metadata')
+  })
+
+  expect(result.current.active.data?.gameStatus).toEqual({
+    finished: true,
+    result: '1-0',
+    reason: 'declared',
+  })
+
+  expect(result.current.summaries.data?.[0].completed).toBe(true)
+  await act(() => {
+    database.native
+      .prepare('UPDATE game_metadata SET headers_json = ? WHERE board_id = ?')
+      .run('[]', id)
+
+    notify('game_metadata')
+  })
+
+  expect(result.current.active.status).toBe('error')
+  expect(result.current.active.data).toBeUndefined()
+  expect(result.current.summaries.status).toBe('error')
 })
 
 test('bursts coalesce after the write, and listeners stop after unmount', async () => {

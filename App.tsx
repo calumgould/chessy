@@ -1,3 +1,4 @@
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { NavigationContainer } from '@react-navigation/native'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
@@ -34,13 +35,15 @@ const App = () => {
       <SafeAreaProvider>
         <PaperProvider theme={paperDarkTheme}>
           <NavigationContainer theme={navigationDarkTheme}>
-            {startup.status === 'ready' && (
+            {startup.status === 'ready' ? (
               <DatabaseProvider connection={startup.data}>
-                <RootStack />
+                <BottomSheetModalProvider>
+                  <RootStack />
+                </BottomSheetModalProvider>
               </DatabaseProvider>
-            )}
+            ) : null}
 
-            {startup.status === 'error' && (
+            {startup.status === 'error' ? (
               <SafeAreaView
                 style={{
                   flex: 1,
@@ -55,7 +58,7 @@ const App = () => {
                   Retry loading
                 </Button>
               </SafeAreaView>
-            )}
+            ) : null}
 
             <StatusBar style='light' />
           </NavigationContainer>

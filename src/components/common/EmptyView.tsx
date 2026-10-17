@@ -21,11 +21,11 @@ export const EmptyView = ({ title, description }: Props) => {
         {title}
       </Text>
 
-      {description && (
+      {description ? (
         <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
           {description}
         </Text>
-      )}
+      ) : null}
     </View>
   )
 }

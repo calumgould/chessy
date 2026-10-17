@@ -1,7 +1,16 @@
+import { Chess } from 'chess.js'
+
 import type { AnalysisResult } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
+import { validateAnalysisEvidence } from '@/utils/chess/analysisEvidence'
 import { explainAnalysis } from '@/utils/chess/explanations'
-import { getBoardHistory, getBoardPosition, positionKey } from '@/utils/chess/position'
+import {
+  getBoardHistory,
+  getBoardPosition,
+  playUci,
+  positionKey,
+  replayMoves,
+} from '@/utils/chess/position'
 
 const board = (moves: string[] = []): BoardRecord => ({
   id: 'one',
@@ -32,6 +41,42 @@ const result = (record: BoardRecord): AnalysisResult => ({
 const expected = { requestId: '7' }
 
 describe('domain', () => {
+  it.each([
+    { uci: 'e2e4q' },
+    { uci: 'g1f3q' },
+    { uci: 'a1a8q', fen: '4k3/8/8/8/8/8/8/R3K3 w Q - 0 1' },
+  ])('rejects a promotion suffix on a non-promotion: $uci', ({ uci, fen }) => {
+    const chess = new Chess(fen)
+    const before = chess.fen()
+
+    expect(() => playUci(chess, uci)).toThrow(`Illegal move: ${uci}`)
+    expect(chess.fen()).toBe(before)
+    expect(chess.history()).toEqual([])
+  })
+
+  it('requires a promotion piece and preserves legal underpromotion move details', () => {
+    const chess = replayMoves(['a2a4', 'h7h5', 'a4a5', 'h5h4', 'a5a6', 'h4h3', 'a6b7', 'h3g2'])
+    const before = chess.fen()
+    const history = chess.history()
+
+    expect(() => playUci(chess, 'b7a8')).toThrow('Illegal move: b7a8')
+    expect(chess.fen()).toBe(before)
+    expect(chess.history()).toEqual(history)
+
+    const move = playUci(chess, 'b7a8n')
+
+    expect(move).toMatchObject({
+      lan: 'b7a8n',
+      san: 'bxa8=N',
+      promotion: 'n',
+      captured: 'r',
+      before,
+      after: chess.fen(),
+    })
+
+    expect(chess.get('a8')?.type).toBe('n')
+  })
+
   it('visible identity excludes redo but preserves repetition context', () => {
     const repeated = board(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8'])
 
@@ -183,9 +228,45 @@ describe('domain', () => {
       [top, { ...top, rank: 2 as const, pv: [] }],
       [top, { ...top, rank: 2 as const, pv: ['e7e5'] }],
       [top, { ...top, rank: 2 as const, pv: ['d2d4'], score: { ...top.score, value: NaN } }],
+      Array(1),
+      [{ ...top, pv: Array(1) }],
+      [{ ...top, depth: -1 }],
+      [{ ...top, score: { ...top.score, value: Infinity } }],
     ]) {
       expect(explainAnalysis(record, { ...analysis, lines }, expected)).toBeNull()
     }
+  })
+
+  it('validates continuations without mutating a history-aware root or caller evidence', () => {
+    const record = board(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8'])
+    const root = replayMoves(record.moves)
+    const analysis = result(record)
+    const before = JSON.stringify(analysis)
+    const history = root.history()
+    const identity = { boardId: record.id, positionKey: positionKey(record), ...expected }
+    const evidence = validateAnalysisEvidence(root, analysis, identity)!
+
+    expect(evidence.lines[0].moves.map(move => move.san)).toEqual(['e4', 'e5', 'Nf3'])
+    expect(root.history()).toEqual(history)
+    expect(root.isThreefoldRepetition()).toBe(true)
+    expect(JSON.stringify(analysis)).toBe(before)
+    evidence.lines[0].score.value = 99
+    expect(JSON.stringify(analysis)).toBe(before)
+    analysis.lines[0].pv.push('a1a8')
+    expect(validateAnalysisEvidence(root, analysis, identity)).toBeNull()
+    expect(root.history()).toEqual(history)
+  })
+
+  it('live explanations accept finite fractional scores and zero depth', () => {
+    const record = board()
+    const analysis = result(record)
+
+    analysis.lines[0].depth = 0
+    analysis.lines[0].score.value = 0.5
+    expect(explainAnalysis(record, analysis, expected)?.lines[0]).toMatchObject({
+      depth: 0,
+      score: { value: 0.5 },
+    })
   })
 
   it('explanations reject stale owners, illegal PVs and terminal bestmove mismatch', () => {

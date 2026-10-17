@@ -39,6 +39,21 @@ export const moves = sqliteTable(
   ]
 )
 
+export const gameMetadata = sqliteTable('game_metadata', {
+  boardId: text('board_id')
+    .primaryKey()
+    .references(() => boards.id, { onDelete: 'cascade' }),
+  importedAt: integer('imported_at').notNull(),
+  headersJson: text('headers_json').notNull(),
+})
+
+export const gameReviews = sqliteTable('game_reviews', {
+  boardId: text('board_id')
+    .primaryKey()
+    .references(() => boards.id, { onDelete: 'cascade' }),
+  reviewJson: text('review_json').notNull(),
+})
+
 export const settings = sqliteTable(
   'settings',
   {
@@ -58,7 +73,19 @@ export const settings = sqliteTable(
   ]
 )
 
-export const boardsRelations = relations(boards, ({ many }) => ({ moves: many(moves) }))
+export const boardsRelations = relations(boards, ({ many, one }) => ({
+  moves: many(moves),
+  gameReview: one(gameReviews),
+  gameMetadata: one(gameMetadata),
+}))
+
+export const gameMetadataRelations = relations(gameMetadata, ({ one }) => ({
+  board: one(boards, { fields: [gameMetadata.boardId], references: [boards.id] }),
+}))
+
+export const gameReviewsRelations = relations(gameReviews, ({ one }) => ({
+  board: one(boards, { fields: [gameReviews.boardId], references: [boards.id] }),
+}))
 
 export const movesRelations = relations(moves, ({ one }) => ({
   board: one(boards, { fields: [moves.boardId], references: [boards.id] }),

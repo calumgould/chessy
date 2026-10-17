@@ -3,7 +3,8 @@ import { Chess, type Move } from 'chess.js'
 import type { AnalysisResult, EngineScore } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
 
-import { playUci, positionKey, replayMoves, visibleMoves } from './position'
+import { validateAnalysisEvidence } from './analysisEvidence'
+import { positionKey, replayMoves, visibleMoves } from './position'
 
 const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
@@ -82,44 +83,19 @@ export const explainAnalysis = (
 
   const root = replayMoves(rootMoves)
 
-  if (root.moves().length === 0) {
+  const evidence = validateAnalysisEvidence(root, analysis, {
+    boardId: board.id,
+    positionKey: positionKey(board),
+    ...expected,
+  })
+
+  if (!evidence) {
     return null
   }
 
   try {
-    const ranked = [...analysis.lines].sort((a, b) => a.rank - b.rank)
-
-    if (
-      ranked.length === 0 ||
-      ranked.length > 3 ||
-      ranked.some((line, index) => line.rank !== index + 1) ||
-      new Set(ranked.map(line => line.pv[0])).size !== ranked.length
-    ) {
-      return null
-    }
-
-    const top = ranked[0]
-
-    if (!top || (analysis.complete && analysis.bestMove !== top.pv[0])) {
-      return null
-    }
-
-    const lines = ranked.map(line => {
-      if (
-        line.pv.length === 0 ||
-        !Number.isInteger(line.depth) ||
-        line.depth < 0 ||
-        !['cp', 'mate'].includes(line.score.unit) ||
-        !Number.isFinite(line.score.value) ||
-        !['exact', 'lower', 'upper'].includes(line.score.bound)
-      ) {
-        throw new Error('Invalid principal variation')
-      }
-
-      const chess = replayMoves(rootMoves)
-
-      const moves = line.pv.map(uci => playUci(chess, uci))
-
+    const lines = evidence.lines.map(line => {
+      const { moves } = line
       const firstMove = moves[0]
 
       const pieceName = pieceNames[firstMove.piece]
@@ -139,7 +115,7 @@ export const explainAnalysis = (
     const first = lines.find(line => line.rank === 1)!
 
     return {
-      bestMove: top.pv[0],
+      bestMove: evidence.bestMove,
       bestMoveSan: first.san[0],
       summary: `The engine ranks ${first.san[0]} first at depth ${first.depth}${analysis.complete ? ' after this bounded search' : ' so far'}. This is analysis, not a guarantee of best play.`,
       lines,

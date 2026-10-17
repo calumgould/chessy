@@ -1,8 +1,46 @@
 import { Chess } from 'chess.js'
 
-import type { BoardPosition } from '@/types/boards'
+import type { BoardPosition, BoardRecord } from '@/types/boards'
+import type { GameStatus } from '@/types/games'
 
-import { playUci } from './position'
+import { playUci, replayMoves } from './position'
+
+const legalGameStatus = (chess: Chess): GameStatus => {
+  if (chess.isCheckmate()) {
+    return { finished: true, result: chess.turn() === 'w' ? '0-1' : '1-0', reason: 'checkmate' }
+  }
+
+  if (chess.isStalemate()) {
+    return { finished: true, result: '1/2-1/2', reason: 'stalemate' }
+  }
+
+  if (chess.isInsufficientMaterial()) {
+    return { finished: true, result: '1/2-1/2', reason: 'insufficient-material' }
+  }
+
+  return { finished: false, result: '*', reason: null }
+}
+
+/** Only the full saved line and declared result can finish the owning game. */
+export const getGameStatus = (
+  sourceMoves: readonly string[],
+  headers?: Readonly<Record<string, string>>
+): GameStatus => {
+  const legal = legalGameStatus(replayMoves(sourceMoves))
+
+  if (legal.finished) {
+    return legal
+  }
+
+  const result = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === 'result')?.[1]
+
+  return result === '1-0' || result === '0-1' || result === '1/2-1/2'
+    ? { finished: true, result, reason: 'declared' }
+    : legal
+}
+
+export const isFinishedBoard = (board: BoardRecord): boolean =>
+  (board.gameStatus ?? getGameStatus(board.moves)).finished
 
 export const isCompletedGame = (currentFen: string, remainingMoves: readonly string[]): boolean => {
   const latest = new Chess(currentFen)
@@ -11,7 +49,7 @@ export const isCompletedGame = (currentFen: string, remainingMoves: readonly str
     playUci(latest, move)
   }
 
-  return latest.isCheckmate() || latest.isStalemate() || latest.isInsufficientMaterial()
+  return legalGameStatus(latest).finished
 }
 
 export const getBoardStatus = (position: BoardPosition): string => {

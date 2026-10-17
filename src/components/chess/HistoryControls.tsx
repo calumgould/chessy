@@ -4,6 +4,7 @@ import { IconButton, Text } from 'react-native-paper'
 import { VectorIcon } from '@/components/common/VectorIcon'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
 import { Dimens } from '@/theme/dimens'
+import { raisedPrimaryPlayStyle } from '@/theme/recipes'
 import type { VectorIconName } from '@/types/icons'
 
 type HistoryControl = {
@@ -22,6 +23,8 @@ type Props = {
   onFlip: () => void
   canPlaySuggestedMove: boolean
   onPlaySuggestedMove: () => void
+  onTogglePlayback?: () => void
+  playing?: boolean
 }
 
 export const HistoryControls = ({
@@ -32,8 +35,11 @@ export const HistoryControls = ({
   onFlip,
   canPlaySuggestedMove,
   onPlaySuggestedMove,
+  onTogglePlayback,
+  playing = false,
 }: Props) => {
-  const { colors } = useAppTheme()
+  const theme = useAppTheme()
+  const { colors } = theme
 
   const controls: HistoryControl[] = [
     {
@@ -49,10 +55,10 @@ export const HistoryControls = ({
       onPress: () => onCursor(cursor - 1),
     },
     {
-      icon: 'play',
+      icon: playing ? 'pause' : 'play',
       id: 'play-suggested-move',
-      disabled: !canPlaySuggestedMove,
-      onPress: onPlaySuggestedMove,
+      disabled: onTogglePlayback ? length === 0 : !canPlaySuggestedMove,
+      onPress: onTogglePlayback ?? onPlaySuggestedMove,
       iconColor: colors.onPrimary,
     },
     {
@@ -79,7 +85,8 @@ export const HistoryControls = ({
         flexWrap: 'wrap',
         columnGap: Dimens.spacing.small,
         rowGap: Dimens.spacing.small,
-        paddingVertical: Dimens.spacing.small,
+        paddingTop: Dimens.spacing.small,
+        paddingBottom: Dimens.spacing.large,
       }}
     >
       <Text
@@ -102,24 +109,8 @@ export const HistoryControls = ({
             containerColor={control.id === 'play-suggested-move' ? colors.primary : undefined}
             style={[
               { margin: 0 },
-              control.id === 'play-suggested-move' && {
-                borderRadius: Dimens.layout.cornerRadius / 2,
-                marginHorizontal: Dimens.spacing.small / 2,
-                borderTopWidth: control.disabled ? 0 : 1,
-                borderTopColor: colors.onPrimaryContainer,
-                borderBottomWidth: control.disabled ? 0 : 3,
-                borderBottomColor: colors.primaryEdge,
-                boxShadow: control.disabled
-                  ? []
-                  : [
-                      {
-                        offsetX: 0,
-                        offsetY: 3,
-                        blurRadius: 4,
-                        color: colors.surfaceInset,
-                      },
-                    ],
-              },
+              control.id === 'play-suggested-move' &&
+                raisedPrimaryPlayStyle(theme, control.disabled),
             ]}
             icon={({ size, color }) => <VectorIcon name={control.icon} size={size} color={color} />}
           />

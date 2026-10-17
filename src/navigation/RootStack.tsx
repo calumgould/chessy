@@ -1,10 +1,13 @@
+import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable'
 import { type NavigationContainerRef, useNavigation } from '@react-navigation/native'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
-import { CreateBoardDialog } from '@/components/boards/CreateBoardDialog'
+import { AddSheet } from '@/components/boards/AddSheet'
+import { ImportPgnSheet } from '@/components/boards/ImportPgnSheet'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
 import { BoardsStack } from '@/navigation/stacks/BoardsStack'
+import { ReviewStack } from '@/navigation/stacks/ReviewStack'
 import { SettingsStack } from '@/navigation/stacks/SettingsStack'
 import type { HomeTabsParamList } from '@/types/navigation'
 
@@ -17,41 +20,29 @@ export const RootStack = () => {
 
   const navigation = useNavigation<NavigationContainerRef<HomeTabsParamList>>()
 
-  const [creating, setCreating] = useState(false)
-
+  const sheet = useRef<BottomSheetModal>(null)
+  const importSheet = useRef<BottomSheetModal>(null)
   const boardsVisible = useRef(false)
-  const openBoardAfterAppear = useRef(false)
+  const selected = useRef<'board' | 'import' | null>(null)
+  const afterAppear = useRef<'board' | null>(null)
 
-  const openCreateDialog = () => {
-    openBoardAfterAppear.current = false
-    setCreating(true)
-  }
-
-  const closeCreateDialog = () => {
-    openBoardAfterAppear.current = false
-    setCreating(false)
-  }
-
-  const showCreatedBoard = () => {
-    openBoardAfterAppear.current = false
+  const showDestination = () => {
+    afterAppear.current = null
     navigation.navigate('Boards', { screen: 'AnalysisBoard', initial: false, pop: true })
   }
 
-  const openCreatedBoard = () => {
-    openBoardAfterAppear.current = false
-    setCreating(false)
-
+  const openBoard = () => {
     const state = navigation.getRootState()
     const onBoards = state?.routes[state.index]?.name === 'Boards'
 
     if (boardsVisible.current && onBoards) {
-      showCreatedBoard()
+      showDestination()
 
       return
     }
 
     // Change the native stack only after its tab has appeared.
-    openBoardAfterAppear.current = true
+    afterAppear.current = 'board'
     navigation.navigate('Boards')
   }
 
@@ -74,7 +65,7 @@ export const RootStack = () => {
             },
             blur: () => {
               boardsVisible.current = false
-              openBoardAfterAppear.current = false
+              afterAppear.current = null
             },
             transitionEnd: ({ data }) => {
               if (data.closing) {
@@ -89,11 +80,17 @@ export const RootStack = () => {
 
               boardsVisible.current = true
 
-              if (openBoardAfterAppear.current) {
-                showCreatedBoard()
+              if (afterAppear.current) {
+                showDestination()
               }
             },
           }}
+        />
+
+        <Tabs.Screen
+          name='Review'
+          component={ReviewStack}
+          options={{ tabBarIcon: { type: 'sfSymbol', name: 'checkmark.seal' } }}
         />
 
         <Tabs.Screen
@@ -113,11 +110,34 @@ export const RootStack = () => {
             tabBarRole: 'prominent',
             tabBarSelectionEnabled: false,
           }}
-          listeners={{ tabPress: openCreateDialog }}
+          listeners={{ tabPress: () => sheet.current?.present() }}
         />
       </Tabs.Navigator>
 
-      {creating && <CreateBoardDialog onDismiss={closeCreateDialog} onCreated={openCreatedBoard} />}
+      <AddSheet
+        ref={sheet}
+        onSelected={destination => {
+          selected.current = destination
+          sheet.current?.dismiss()
+        }}
+        onDismiss={() => {
+          const destination = selected.current
+
+          selected.current = null
+
+          if (destination === 'import') {
+            importSheet.current?.present()
+          } else if (destination === 'board') {
+            openBoard()
+          }
+        }}
+      />
+
+      <ImportPgnSheet
+        ref={importSheet}
+        onClose={() => importSheet.current?.dismiss()}
+        onImported={openBoard}
+      />
     </>
   )
 }

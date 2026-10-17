@@ -185,29 +185,23 @@ export const BoardContent = ({
                 }}
               />
 
-              {position.insufficientMaterial && (
+              {position.insufficientMaterial ? (
                 <Text variant='bodyMedium'>Draw · Insufficient material for checkmate.</Text>
-              )}
+              ) : null}
 
-              {position.threefoldClaimAvailable && (
+              {position.threefoldClaimAvailable ? (
                 <Text variant='bodyMedium'>Threefold repetition · A draw can be claimed.</Text>
-              )}
+              ) : null}
 
-              {position.fiftyMoveClaimAvailable && (
+              {position.fiftyMoveClaimAvailable ? (
                 <Text variant='bodyMedium'>Fifty-move rule · A draw can be claimed.</Text>
-              )}
+              ) : null}
 
-              {mutation.error && (
-                <Text accessibilityRole='alert' style={{ color: colors.error }}>
-                  {mutation.error}
-                </Text>
-              )}
+              {mutation.error ? (
+                <Text style={{ color: colors.error }}>{mutation.error}</Text>
+              ) : null}
 
-              {moveError && (
-                <Text accessibilityRole='alert' style={{ color: colors.error }}>
-                  {moveError}
-                </Text>
-              )}
+              {moveError ? <Text style={{ color: colors.error }}>{moveError}</Text> : null}
             </View>
 
             <View style={[{ gap: Dimens.spacing.medium, minWidth: 0 }, wide && { flex: 1 }]}>

@@ -13,6 +13,7 @@ export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: read
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{
     connection: ChessConnection
+    read: (db: ChessDatabase) => T
     attempt: number
     state: LoadState<T>
   }>()
@@ -31,10 +32,11 @@ export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: read
       try {
         const data = read(connection.db)
 
-        setResult({ connection, attempt, state: { status: 'ready', data, error: null } })
+        setResult({ connection, read, attempt, state: { status: 'ready', data, error: null } })
       } catch (error) {
         setResult({
           connection,
+          read,
           attempt,
           state: { status: 'error', data: undefined, error: asError(error) },
         })
@@ -65,7 +67,7 @@ export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: read
   }, [connection, read, tables, attempt])
 
   const state: LoadState<T> =
-    result?.connection === connection && result.attempt === attempt
+    result?.connection === connection && result.read === read && result.attempt === attempt
       ? result.state
       : { status: 'loading', data: undefined, error: null }
 

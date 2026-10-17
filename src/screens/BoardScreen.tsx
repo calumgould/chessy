@@ -2,6 +2,7 @@ import { ScrollView } from 'react-native-gesture-handler'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { BoardContent } from '@/components/chess/BoardContent'
+import { FinishedGameTimeline } from '@/components/chess/FinishedGameTimeline'
 import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
 import { EmptyView } from '@/components/common/EmptyView'
 import { useActiveBoard } from '@/hooks/data/useActiveBoard'
@@ -51,6 +52,10 @@ export const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
         </ScrollView>
       </SafeAreaView>
     )
+  }
+
+  if (active.data.gameStatus.finished) {
+    return <FinishedGameTimeline key={active.data.id} navigation={navigation} board={active.data} />
   }
 
   return (

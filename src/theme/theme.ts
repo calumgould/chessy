@@ -37,6 +37,8 @@ export const paperDarkTheme = {
     boardLegalMove: '#0000004D',
     onBoardHighlight: '#263318',
     boardArrow: '#F4BE48',
+    reviewMistake: '#ED9443',
+    reviewBlunder: '#E65B55',
     onBoardArrow: '#332709',
     elevation: {
       level0: 'transparent',

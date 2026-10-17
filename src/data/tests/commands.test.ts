@@ -116,7 +116,7 @@ test('cursor preserves redo and branching truncates only the selected board with
   })
 })
 
-test('completion follows the saved history end through cursor changes and branching', () => {
+test('completion follows the saved history end and prevents branching from earlier history', () => {
   const id = commands.createBoard('Finished')
 
   for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
@@ -131,9 +131,13 @@ test('completion follows the saved history end through cursor changes and branch
     completed: true,
   })
 
-  move('e2e4')
-  expect(readBoardSummaries(database.db)[0]).toMatchObject({ id, completed: false })
-  expect(active().moves).toEqual(['e2e4'])
+  const before = active()
+  const writes = database.native.prepare('SELECT total_changes() AS count').get()
+
+  expect(() => move('e2e4')).toThrow('This game is finished')
+  expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(writes)
+  expect(active()).toEqual(before)
+  expect(active().moves).toEqual(['f2f3', 'e7e5', 'g2g4', 'd8h4'])
 })
 
 test('moves reject stale visible history, stale cursor, inactive boards and illegal promotion', () => {

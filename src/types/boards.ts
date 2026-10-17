@@ -2,6 +2,7 @@ import type { PieceSymbol, Square } from 'chess.js'
 
 import type { createCommands } from '@/data/commands'
 import type { readBoardSummaries } from '@/data/queries'
+import type { GameStatus } from '@/types/games'
 
 export type BoardOrientation = 'white' | 'black'
 
@@ -52,7 +53,10 @@ export type BoardRecord = {
   orientation: BoardOrientation
   createdAt: number
   updatedAt: number
+  gameStatus?: GameStatus
 }
+
+export type SavedBoardRecord = BoardRecord & { gameStatus: GameStatus }
 
 export type MoveInput = { boardId: string; positionKey: string; uci: string }
 

@@ -7,10 +7,20 @@ export type BoardsStackParamList = {
   MoveHistory: undefined
 }
 
+export type ReviewStackParamList = {
+  ReviewGames: undefined
+  GameReview: { boardId: string; entryIntent?: string }
+}
+
+export type ReviewGamesScreenProps = NativeStackScreenProps<ReviewStackParamList, 'ReviewGames'>
+
+export type GameReviewScreenProps = NativeStackScreenProps<ReviewStackParamList, 'GameReview'>
+
 export type SettingsStackParamList = { Preferences: undefined }
 
 export type HomeTabsParamList = {
   Boards: NavigatorScreenParams<BoardsStackParamList> | undefined
+  Review: NavigatorScreenParams<ReviewStackParamList> | undefined
   Settings: NavigatorScreenParams<SettingsStackParamList> | undefined
   NewBoard: undefined
 }

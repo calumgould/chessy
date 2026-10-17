@@ -1,29 +1,21 @@
+import type { z } from 'zod'
+
+import type {
+  analysisResultSchema,
+  engineLineSchema,
+  engineScoreSchema,
+} from '@/utils/chess/analysisSchemas'
+
 export type EngineIdentity = {
   boardId: string
   positionKey: string
 }
 
-export type EngineScore = {
-  /** Scores use the root side-to-move perspective, not White's perspective. */
-  unit: 'cp' | 'mate'
-  value: number
-  bound: 'exact' | 'lower' | 'upper'
-}
+export type EngineScore = z.infer<typeof engineScoreSchema>
 
-export type EngineLine = {
-  rank: 1 | 2 | 3
-  depth: number
-  score: EngineScore
-  pv: string[]
-  nodes?: number
-}
+export type EngineLine = z.infer<typeof engineLineSchema>
 
-export type AnalysisResult = EngineIdentity & {
-  requestId: string
-  lines: EngineLine[]
-  bestMove: string | null
-  complete: boolean
-}
+export type AnalysisResult = z.infer<typeof analysisResultSchema>
 
 export type AnalysisInput = EngineIdentity & { moves: string[]; nodes: number }
 

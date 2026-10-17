@@ -100,6 +100,30 @@ test('failed promotion keeps the dialog and piece draft until that move commits'
   expect(readBoard(database.db, boardId)!.moves.at(-1)).toBe('b7a8n')
 })
 
+test.each(['declared', 'checkmate'] as const)(
+  'finished %s history blocks selections and suggestions while rewound',
+  async kind => {
+    boardId = commands.importPgn(kind === 'declared' ? '1. e4 e5 1-0' : '1. f3 e5 2. g4 Qh4# *')
+    commands.setCursor(boardId, 0)
+
+    const board = readBoard(database.db, boardId)!
+    const before = database.native.prepare('SELECT total_changes() AS count').get()
+    const { result } = await renderHook(() => useBoardInteraction(board, getBoardPosition(board)), {
+      wrapper,
+    })
+
+    await act(() => result.current.activateSquare(activate('e2')))
+    await act(() => result.current.activateSquare(activate('e4')))
+    await act(() => result.current.playMove('e2e4', { boardId, positionKey: positionKey(board) }))
+    expect(result.current.selected).toBeNull()
+    expect(result.current.targets).toEqual([])
+    expect(result.current.promotionVisible).toBe(false)
+    expect(result.current.error).toBeNull()
+    expect(readBoard(database.db, boardId)).toEqual(board)
+    expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(before)
+  }
+)
+
 test('suggestion commands retain their analyzed key rather than using the current legal position', async () => {
   const analyzedIdentity = { boardId, positionKey: positionKey(readBoard(database.db, boardId)!) }
 

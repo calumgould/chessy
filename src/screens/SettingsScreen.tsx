@@ -97,16 +97,11 @@ export const SettingsScreen = () => {
           <Text variant='bodyMedium'>Single thread · Full NNUE · 64 MiB hash</Text>
         </Surface>
 
-        {mutation.error && (
-          <Text
-            accessibilityRole='alert'
-            testID='settings-save-status'
-            variant='bodySmall'
-            style={{ color: colors.error }}
-          >
+        {mutation.error ? (
+          <Text testID='settings-save-status' variant='bodySmall' style={{ color: colors.error }}>
             {mutation.error} Choose the setting again to retry.
           </Text>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   )

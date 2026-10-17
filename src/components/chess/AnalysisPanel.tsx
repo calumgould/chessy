@@ -6,8 +6,11 @@ import { VectorIcon } from '@/components/common/VectorIcon'
 import type { useBoardAnalysis } from '@/hooks/chess/useBoardAnalysis'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
 import { Dimens } from '@/theme/dimens'
+import { raisedPanelStyle, raisedPrimaryPlayStyle } from '@/theme/recipes'
 import type { BoardPosition } from '@/types/boards'
 import { formatWhiteScore } from '@/utils/chess/formatScore'
+
+import { GameResultCard } from './GameResultCard'
 
 type Props = ReturnType<typeof useBoardAnalysis> & {
   position: BoardPosition
@@ -22,64 +25,43 @@ export const AnalysisPanel = ({
   position,
   onPlayMove,
 }: Props) => {
-  const { colors } = useAppTheme()
+  const theme = useAppTheme()
+  const { colors } = theme
+
+  if (position.noLegalMoves) {
+    return (
+      <GameResultCard
+        title={position.checkmate ? 'Checkmate' : 'Stalemate'}
+        winner={
+          position.checkmate ? `${position.turn === 'white' ? 'Black' : 'White'} wins` : 'Draw'
+        }
+        description={
+          position.checkmate
+            ? 'The king is in check with no legal escape.'
+            : 'The side to move is not in check, but has no legal moves.'
+        }
+        crowned={position.checkmate}
+        statusTestID='analysis-status'
+      />
+    )
+  }
 
   return (
     <Surface
       elevation={2}
-      style={{
-        padding: Dimens.spacing.medium,
-        backgroundColor: colors.elevation.level2,
-        borderTopWidth: 1,
-        borderTopColor: colors.outlineVariant,
-        borderBottomWidth: 3,
-        borderBottomColor: colors.surfaceInset,
-        borderRadius: Dimens.layout.cornerRadius,
-        gap: Dimens.spacing.medium,
-      }}
+      style={[
+        raisedPanelStyle(theme),
+        {
+          padding: Dimens.spacing.medium,
+          gap: Dimens.spacing.medium,
+        },
+      ]}
     >
-      {!position.noLegalMoves && (
-        <Text variant='titleMedium' style={{ fontWeight: '700', color: colors.onSurfaceVariant }}>
-          Suggested moves
-        </Text>
-      )}
+      <Text variant='titleMedium' style={{ fontWeight: '700', color: colors.onSurfaceVariant }}>
+        Suggested moves
+      </Text>
 
-      {position.noLegalMoves ? (
-        <View
-          style={{
-            alignItems: 'center',
-            gap: Dimens.spacing.small,
-            paddingVertical: Dimens.spacing.medium,
-          }}
-        >
-          <VectorIcon
-            name={position.checkmate ? 'crown' : 'handshake'}
-            size={48}
-            color={position.checkmate ? colors.primary : colors.onSurfaceVariant}
-          />
-
-          <Text testID='analysis-status' accessibilityRole='header' variant='headlineSmall'>
-            {position.checkmate ? 'Checkmate' : 'Stalemate'}
-          </Text>
-
-          <Text variant='titleMedium'>
-            {position.checkmate ? `${position.turn === 'white' ? 'Black' : 'White'} wins` : 'Draw'}
-          </Text>
-
-          <Text
-            variant='bodyMedium'
-            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
-          >
-            {position.checkmate
-              ? 'The king is in check with no legal escape.'
-              : 'The side to move is not in check, but has no legal moves.'}
-          </Text>
-
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
-            Browse back through the moves to review the game.
-          </Text>
-        </View>
-      ) : snapshot.status === 'error' || rejected ? (
+      {snapshot.status === 'error' || rejected ? (
         <>
           <Text testID='analysis-status' style={{ color: colors.onSurfaceVariant }}>
             Analysis unavailable
@@ -125,7 +107,6 @@ export const AnalysisPanel = ({
                 <Text
                   testID={line.rank === 1 ? 'analysis-score' : undefined}
                   variant='labelMedium'
-                  accessibilityLabel={`Engine evaluation: ${formatWhiteScore(line.score, position.turn)} · White POV`}
                   style={{
                     flexShrink: 1,
                     color: colors.onEvaluation,
@@ -141,11 +122,11 @@ export const AnalysisPanel = ({
 
               <Text variant='bodySmall'>{line.description}</Text>
 
-              {line.facts.length > 0 && (
+              {line.facts.length > 0 ? (
                 <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
                   {line.facts.join(' ')}
                 </Text>
-              )}
+              ) : null}
 
               <Text variant='labelSmall' style={{ color: colors.onSurfaceVariant }}>
                 Possible continuation
@@ -157,7 +138,6 @@ export const AnalysisPanel = ({
                 <ScrollView
                   testID={line.rank === 1 ? 'analysis-continuation' : undefined}
                   horizontal
-                  accessibilityLabel='Possible continuation'
                   style={{ flex: 1, minWidth: 0 }}
                   contentContainerStyle={{
                     alignItems: 'center',
@@ -188,25 +168,7 @@ export const AnalysisPanel = ({
                   iconColor={colors.onPrimary}
                   containerColor={colors.primary}
                   icon={({ size, color }) => <VectorIcon name='play' size={size} color={color} />}
-                  style={{
-                    flexShrink: 0,
-                    margin: 0,
-                    marginHorizontal: Dimens.spacing.small / 2,
-                    borderRadius: Dimens.layout.cornerRadius / 2,
-                    borderTopWidth: 1,
-                    borderTopColor: colors.onPrimaryContainer,
-                    borderBottomWidth: 3,
-                    borderBottomColor: colors.primaryEdge,
-                    boxShadow: [
-                      {
-                        offsetX: 0,
-                        offsetY: 3,
-                        blurRadius: 4,
-                        color: colors.surfaceInset,
-                      },
-                    ],
-                  }}
-                  accessibilityLabel={`Play ${line.san[0]}`}
+                  style={[{ flexShrink: 0, margin: 0 }, raisedPrimaryPlayStyle(theme)]}
                   onPress={() => onPlayMove(line.uci)}
                 />
               </View>
@@ -214,7 +176,7 @@ export const AnalysisPanel = ({
           ))}
         </>
       ) : (
-        <LoadingView label='Analyzing this position' />
+        <LoadingView />
       )}
     </Surface>
   )

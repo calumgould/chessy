@@ -1,8 +1,8 @@
-import { View } from 'react-native'
 import { RectButton } from 'react-native-gesture-handler'
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable'
 import { Text } from 'react-native-paper'
 
+import { BoardPreviewRow } from '@/components/boards/BoardPreviewRow'
 import { BoardPreview } from '@/components/chess/BoardPreview'
 import { VectorIcon } from '@/components/common/VectorIcon'
 import { useAppTheme } from '@/hooks/theme/useAppTheme'
@@ -39,9 +39,7 @@ export const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
             minWidth: 48,
           }}
         >
-          <View accessible accessibilityRole='button' accessibilityLabel={`Delete ${board.name}`}>
-            <VectorIcon name='trash-can-outline' color={colors.onError} />
-          </View>
+          <VectorIcon name='trash-can-outline' color={colors.onError} />
         </RectButton>
       )}
     >
@@ -50,49 +48,24 @@ export const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
         onPress={() => onOpen(board)}
         style={{ backgroundColor: colors.background }}
       >
-        <View
-          accessible
-          accessibilityRole='button'
-          accessibilityLabel={`${board.name}, ${status}${board.lastMoveSan ? `, ${board.lastMoveSan}` : ''}`}
-          accessibilityHint='Opens this board. Swipe left to reveal Delete.'
-          accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
-          onAccessibilityAction={event => {
-            if (event.nativeEvent.actionName === 'delete') {
-              onDelete(board)
-            }
-          }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: Dimens.spacing.medium,
-            paddingVertical: Dimens.spacing.medium,
-          }}
-        >
-          <View
-            style={{
-              width: '38%',
-              maxWidth: 168,
-              borderRadius: Dimens.layout.cornerRadius / 2,
-              overflow: 'hidden',
-            }}
-          >
+        <BoardPreviewRow
+          previewStyle={{ width: '38%', maxWidth: 168 }}
+          preview={
             <BoardPreview
               boardId={board.id}
               fen={board.currentFen}
               orientation={board.orientation}
             />
-          </View>
+          }
+        >
+          <Text variant='titleMedium' style={{ color: colors.onSurface, fontWeight: '500' }}>
+            {board.name}
+          </Text>
 
-          <View style={{ flex: 1, minWidth: 0, gap: Dimens.spacing.small }}>
-            <Text variant='titleMedium' style={{ color: colors.onSurface, fontWeight: '500' }}>
-              {board.name}
-            </Text>
-
-            <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
-              {`${status}${board.lastMoveSan ? ` · ${board.lastMoveSan}` : ''}`}
-            </Text>
-          </View>
-        </View>
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            {`${status}${board.lastMoveSan ? ` · ${board.lastMoveSan}` : ''}`}
+          </Text>
+        </BoardPreviewRow>
       </RectButton>
     </Swipeable>
   )

@@ -1,11 +1,12 @@
 import { useFocusEffect } from '@react-navigation/native'
 import type { OnSquareActivate } from '@vibechess/chessboard-native'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { useBoardCommands } from '@/hooks/data/useBoardCommands'
 import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
 import type { EngineIdentity } from '@/types/analysis'
 import type { BoardLegalMove, BoardPosition, BoardRecord, Promotion } from '@/types/boards'
+import { isFinishedBoard } from '@/utils/chess/status'
 
 export const useBoardInteraction = (board: BoardRecord | null, position: BoardPosition | null) => {
   const commands = useBoardCommands()
@@ -17,7 +18,8 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
     moves: BoardLegalMove[]
   } | null>(null)
 
-  const identity = board && position ? `${board.id}:${position.positionKey}` : ''
+  const readOnly = useMemo(() => (board ? isFinishedBoard(board) : true), [board])
+  const identity = board && position && !readOnly ? `${board.id}:${position.positionKey}` : ''
 
   if (selection && selection.identity !== identity) {
     setSelection(null)
@@ -45,7 +47,7 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
   const promotionMoves = promotion?.identity === identity ? promotion.moves : []
 
   const playMove = (uci: string, analyzedIdentity?: EngineIdentity) => {
-    if (!board || !position) {
+    if (!board || !position || readOnly) {
       return
     }
 
@@ -64,7 +66,7 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
   }
 
   const pressSquare = (square: string) => {
-    if (!position) {
+    if (!position || readOnly) {
       return
     }
 

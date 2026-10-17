@@ -74,6 +74,62 @@ it.each([
   })
 })
 
+const rawResult = () => ({
+  requestId: 'unique',
+  bestMove: 'e2e4',
+  rootFen: 'root',
+  lines: [
+    {
+      rank: 1 as const,
+      depth: 0,
+      nodes: 1000,
+      pv: ['e2e4'],
+      score: { unit: 'cp' as const, value: 0.5, bound: 'exact' as const },
+    },
+  ],
+})
+
+it('keeps live finite fractional scores and zero depth distinct from persisted review constraints', async () => {
+  const value = rawResult()
+
+  value.lines[0].depth = Number.MAX_SAFE_INTEGER + 1
+  native.analyze.mockResolvedValue(value)
+  expect(await analyzePosition(identity, [], 25000, new AbortController().signal)).toMatchObject({
+    lines: [{ depth: Number.MAX_SAFE_INTEGER + 1, score: { value: 0.5 } }],
+  })
+
+  native.analyze.mockResolvedValue(rawResult())
+  expect(await analyzePosition(identity, [], 25000, new AbortController().signal)).toMatchObject({
+    lines: [{ depth: 0, score: { value: 0.5 } }],
+  })
+})
+
+it.each([
+  { lines: null },
+  { lines: Array(1) },
+  { lines: [{ ...rawResult().lines[0], pv: Array(1) }] },
+  { lines: [{ ...rawResult().lines[0], depth: -1 }] },
+  { lines: [{ ...rawResult().lines[0], depth: 0.5 }] },
+  { lines: [{ ...rawResult().lines[0], score: { unit: 'cp', value: Infinity, bound: 'exact' } }] },
+  { lines: [{ ...rawResult().lines[0], score: { unit: 'cp', value: 10, bound: 'unknown' } }] },
+  { lines: [{ ...rawResult().lines[0], score: { unit: 'invalid', value: 10, bound: 'exact' } }] },
+])(
+  'rejects malformed native shape %# instead of mapping it into valid-looking evidence',
+  async change => {
+    native.analyze.mockResolvedValue({ ...rawResult(), ...change } as ReturnType<typeof rawResult>)
+    await expect(
+      analyzePosition(identity, [], 25000, new AbortController().signal)
+    ).rejects.toThrow()
+  }
+)
+
+it('keeps request ownership checks separate from native shape validation', async () => {
+  native.analyze.mockResolvedValue({ ...rawResult(), requestId: 'other' })
+  await expect(analyzePosition(identity, [], 25000, new AbortController().signal)).rejects.toThrow(
+    'different request'
+  )
+})
+
 it('cancels exactly the aborted native ID and rejects its late output', async () => {
   let finish!: (value: null) => void
 

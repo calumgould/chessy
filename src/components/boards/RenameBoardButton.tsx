@@ -42,7 +42,6 @@ export const RenameBoardButton = ({ board }: Props) => {
     <>
       <IconButton
         testID='rename-board'
-        accessibilityLabel='Rename board'
         disabled={board.status === 'ready' && !board.data}
         iconColor={colors.onSurface}
         size={24}
@@ -59,18 +58,14 @@ export const RenameBoardButton = ({ board }: Props) => {
             {board.status !== 'ready' ? (
               <DatabaseReadStatus status={board.status} retry={board.retry} subject='board' />
             ) : !board.data || (boardId !== null && board.data.id !== boardId) ? (
-              <Text accessibilityRole='alert'>This board is no longer selected or available.</Text>
+              <Text>This board is no longer selected or available.</Text>
             ) : boardId === null ? (
               <Button onPress={openRename}>Rename {board.data.name}</Button>
             ) : null}
 
-            {mutation.error && (
-              <Text accessibilityRole='alert' style={{ color: colors.error }}>
-                {mutation.error}
-              </Text>
-            )}
+            {mutation.error ? <Text style={{ color: colors.error }}>{mutation.error}</Text> : null}
 
-            {boardId !== null && (
+            {boardId !== null ? (
               <TextInput
                 mode='outlined'
                 label='Board name'
@@ -82,7 +77,7 @@ export const RenameBoardButton = ({ board }: Props) => {
                 testID='board-name'
                 onSubmitEditing={saveName}
               />
-            )}
+            ) : null}
           </Dialog.Content>
 
           <Dialog.Actions>

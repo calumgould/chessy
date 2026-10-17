@@ -312,7 +312,12 @@ test('uses full visible history, not FEN or redo, and enforces the history cap w
   expect(analyze.mock.calls[0][1]).toEqual(moves.slice(0, 4))
   expect(analyze.mock.calls[0][2]).toBe(25000)
 
-  const atCap = { ...board, moves: Array<string>(4096).fill('g1f3'), cursor: 4096 }
+  const atCap: BoardRecord = {
+    ...board,
+    moves: Array<string>(4096).fill('g1f3'),
+    cursor: 4096,
+    gameStatus: { finished: false, result: '*', reason: null },
+  }
 
   await rerender({ current: atCap })
   expect(analyze.mock.calls[1][1]).toHaveLength(4096)
@@ -363,6 +368,54 @@ test('missing boards and terminal positions cancel analysis without starting wor
   expect(analyze.mock.calls[0][3].aborted).toBe(true)
   expect(result.current.snapshot.identity).toBeNull()
   await rerender({ current: null, terminal: false })
+  expect(analyze).toHaveBeenCalledTimes(1)
+})
+
+test.each(['declared', 'legal'] as const)(
+  'finished %s owner never starts live analysis while rewound',
+  async kind => {
+    const current: BoardRecord =
+      kind === 'declared'
+        ? {
+            ...board,
+            moves: ['e2e4'],
+            cursor: 0,
+            gameStatus: { finished: true, result: '1-0', reason: 'declared' },
+          }
+        : { ...board, moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], cursor: 0 }
+    const { result, rerender } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+
+    await act(() => result.current.retry())
+    await act(() => changeAppState('background'))
+    await act(() => changeAppState('active'))
+    mockFocused = false
+    await rerender({})
+    mockFocused = true
+    await rerender({})
+    expect(analyze).not.toHaveBeenCalled()
+    expect(result.current.snapshot.status).toBe('idle')
+    expect(result.current.explanation).toBeNull()
+  }
+)
+
+test('a newly committed result cancels the exact live owner and hides completed evidence', async () => {
+  const finish = pending()
+  const { result, rerender } = await renderHook(
+    ({ current }: { current: BoardRecord }) => useBoardAnalysis(current, false, 'quick'),
+    { initialProps: { current: board } }
+  )
+
+  const signal = analyze.mock.calls[0][3]
+
+  await act(() => finish.resolve(answer(0)))
+  expect(result.current.snapshot.status).toBe('ready')
+  await rerender({
+    current: { ...board, gameStatus: { finished: true, result: '0-1', reason: 'declared' } },
+  })
+
+  expect(signal.aborted).toBe(true)
+  expect(result.current.snapshot.status).toBe('idle')
+  expect(result.current.explanation).toBeNull()
   expect(analyze).toHaveBeenCalledTimes(1)
 })
 

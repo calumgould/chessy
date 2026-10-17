@@ -9,6 +9,7 @@ import type { BoardRecord } from '@/types/boards'
 import type { AnalysisProfile } from '@/types/settings'
 import { explainAnalysis } from '@/utils/chess/explanations'
 import { positionKey } from '@/utils/chess/position'
+import { isFinishedBoard } from '@/utils/chess/status'
 
 const idle: AnalysisState = { status: 'idle', identity: null, analysis: null, error: null }
 
@@ -29,7 +30,8 @@ export const useBoardAnalysis = (
   const key = board ? positionKey(board) : null
   const moveLine = board?.moves.slice(0, board.cursor).join(' ') ?? ''
   const nodes = analysisProfiles[analysisProfile].nodes
-  const enabled = Boolean(boardId && key && !noLegalMoves && focused && foreground)
+  const finished = useMemo(() => (board ? isFinishedBoard(board) : false), [board])
+  const enabled = Boolean(boardId && key && !finished && !noLegalMoves && focused && foreground)
   const ownerKey = JSON.stringify([boardId, key, nodes, retryVersion])
 
   useEffect(() => {
@@ -117,7 +119,9 @@ export const useBoardAnalysis = (
     [board, current.analysis, current.identity]
   )
   const visible =
-    enabled || (!noLegalMoves && current.status === 'ready' && current.analysis?.complete === true)
+    !finished &&
+    (enabled ||
+      (!noLegalMoves && current.status === 'ready' && current.analysis?.complete === true))
   const snapshot = visible ? current : idle
   const rejected = Boolean(snapshot.analysis && !explanation)
   const retry = useCallback(() => setRetryVersion(version => version + 1), [])

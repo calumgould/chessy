@@ -73,7 +73,10 @@ class NodeQuery extends SQLitePreparedQuery<
   values(values?: Record<string, unknown>): unknown[][] {
     const statement = this.native.prepare(this.query.sql)
 
-    return statement.all(...this.params(values)).map(row => Object.values(row))
+    // Array rows preserve joined columns that share a name.
+    statement.setReturnArrays(true)
+
+    return statement.all(...this.params(values)) as unknown as unknown[][]
   }
 
   all(values?: Record<string, unknown>): unknown {

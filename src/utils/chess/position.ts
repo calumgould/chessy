@@ -1,6 +1,8 @@
-import { Chess, type Move } from 'chess.js'
+import { Chess, type Move, type Square } from 'chess.js'
 
 import type { BoardHistoryEntry, BoardPosition, BoardRecord } from '@/types/boards'
+
+import { uciMoveSchema } from './analysisSchemas'
 
 export const visibleMoves = (board: BoardRecord): string[] => board.moves.slice(0, board.cursor)
 
@@ -8,17 +10,23 @@ export const positionKey = (board: BoardRecord): string =>
   JSON.stringify({ cursor: board.cursor, moves: visibleMoves(board) })
 
 export const playUci = (chess: Chess, uci: string): Move => {
-  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+  if (!uciMoveSchema.safeParse(uci).success) {
     throw new Error('Invalid UCI move')
   }
 
-  const legal = chess.moves({ verbose: true }).find(move => move.lan === uci)
+  const from = uci.slice(0, 2)
+  const to = uci.slice(2, 4)
+  const promotion = uci[4]
 
-  if (!legal) {
+  if (promotion && (chess.get(from as Square)?.type !== 'p' || !['1', '8'].includes(to[1]))) {
     throw new Error(`Illegal move: ${uci}`)
   }
 
-  return chess.move({ from: legal.from, to: legal.to, promotion: legal.promotion })
+  try {
+    return chess.move({ from, to, promotion })
+  } catch {
+    throw new Error(`Illegal move: ${uci}`)
+  }
 }
 
 export const replayMoves = (moves: readonly string[]): Chess => {
