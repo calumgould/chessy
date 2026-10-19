@@ -85,7 +85,6 @@ const MovePillStrip = ({
           {move.badge ? (
             <TouchableRipple
               borderless
-              accessibilityRole='button'
               testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
               onPress={() => onCursor(move.ply, true)}
               style={{

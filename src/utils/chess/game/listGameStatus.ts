@@ -14,7 +14,7 @@ const listGameStatus = (status: GameStatus, fen: string, players?: Partial<Board
 
     return {
       label: getGameResultLabel(status.result, players),
-      detail: `${reason} · ${status.result}`,
+      detail: reason,
       inCheck: false,
     }
   }

@@ -28,9 +28,7 @@ const GameReviewSummary = ({ counts }: { counts: ReturnType<typeof countReviewGr
 
   return (
     <View style={{ gap: Dimens.margin.medium }}>
-      <Text variant='headlineMedium' accessibilityRole='header'>
-        Game Review
-      </Text>
+      <Text variant='headlineMedium'>Game Review</Text>
 
       <View
         style={[

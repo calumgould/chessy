@@ -137,6 +137,43 @@ it('queues warm shares behind an active manual sheet, acknowledges only after di
   expect(result.current.draft).toMatchObject({ pgn: '', name: '' })
 })
 
+it('keeps shares queued through Add and review dismissal without acknowledging them as imports', async () => {
+  const { result, rerender } = await renderHook(
+    ({ receipt }: { receipt: IncomingShare }) => {
+      const shares = useIncomingShares(source(receipt), url(1), read, deleteFile)
+      const flow = useImportFlow(shares.incoming, true, shares.acknowledge)
+
+      return { shares, flow }
+    },
+    { initialProps: { receipt: blank } }
+  )
+
+  await act(() => result.current.flow.openAdd())
+  await act(() => {
+    expect(result.current.flow.selectAdd('review')).toBe(true)
+    expect(result.current.flow.selectAdd('import')).toBe(false)
+  })
+
+  await rerender({ receipt: intent })
+  expect(result.current.flow.mode).toBe('add')
+  await act(() => result.current.flow.dismissAdd())
+  expect(result.current.flow.mode).toBe('review')
+  await act(() => {
+    result.current.flow.openAdd()
+    result.current.flow.dismissAdd()
+    result.current.flow.dismissImport()
+  })
+
+  expect(result.current.flow.mode).toBe('review')
+  await act(() => result.current.flow.dismissReview())
+  expect(result.current.flow.mode).toBe('shared')
+  expect(result.current.shares.incoming?.pgn).toBe(pgn)
+  await act(() => result.current.flow.dismissReview())
+  expect(result.current.flow.mode).toBe('shared')
+  await act(() => result.current.flow.dismissImport())
+  expect(result.current.shares.incoming).toBeNull()
+})
+
 it('does not accept stale dismissal, loops or URL-only changes, but permits a later identical intentional share', async () => {
   const { result, rerender } = await renderHook(
     ({ receipt, index }: { receipt: IncomingShare; index: number }) =>

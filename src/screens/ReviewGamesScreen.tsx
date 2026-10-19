@@ -1,6 +1,5 @@
-import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { LegendList } from '@legendapp/list/react-native'
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import { View } from 'react-native'
 import { TouchableRipple } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,10 +9,7 @@ import BoardPreviewRow from '@/components/boards/BoardPreviewRow'
 import BoardPreview from '@/components/chess/board/BoardPreview'
 import EmptyView from '@/components/common/EmptyView'
 import ErrorView from '@/components/common/ErrorView'
-import IconButton from '@/components/common/IconButton'
 import LoadingView from '@/components/common/LoadingView'
-import VectorIcon from '@/components/common/VectorIcon'
-import ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
 import useReviewGames from '@/hooks/data/useReviewGames'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -31,12 +27,6 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
 
   const games = useReviewGames()
 
-  const picker = useRef<BottomSheetModal>(null)
-  const pickerRequested = useRef(false)
-  const pickerPresented = useRef(false)
-  const pickerClosing = useRef(false)
-  const selected = useRef<string | null>(null)
-
   const openGame = useCallback(
     (boardId: string) => {
       navigation.navigate('GameReview', { boardId, entryIntent: `${Date.now()}` })
@@ -44,46 +34,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
     [navigation]
   )
 
-  const openPicker = useCallback(() => {
-    if (!pickerRequested.current) {
-      pickerRequested.current = true
-      picker.current?.present()
-    }
-  }, [])
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <IconButton
-          disabled={games.status !== 'ready'}
-          testID='review-create-open'
-          icon={({ size, color }) => <VectorIcon name='plus' size={size} color={color} />}
-          iconColor={colors.primary}
-          style={{ width: 44, height: 44, margin: 0 }}
-          onPress={openPicker}
-        />
-      ),
-    })
-
-    return () => navigation.setOptions({ headerRight: undefined })
-  }, [navigation, colors.primary, openPicker, games.status])
-
-  useEffect(
-    () =>
-      navigation.addListener('blur', () => {
-        selected.current = null
-        pickerClosing.current = pickerRequested.current
-
-        if (pickerPresented.current) {
-          picker.current?.dismiss()
-        }
-      }),
-    [navigation]
-  )
-
   const completed = games.status === 'ready' ? games.data.filter(isGameCompleted) : []
-
-  const eligible = completed.filter(game => !game.hasReview)
 
   const rows: ReviewRow[] = [false, true].flatMap(reviewed => {
     const group = completed.filter(game => game.hasReview === reviewed)
@@ -147,7 +98,6 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
             return (
               <TouchableRipple
                 borderless
-                accessibilityRole='button'
                 onPress={() => openGame(game.id)}
                 style={{
                   backgroundColor: colors.surface,
@@ -173,41 +123,6 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
           }}
         />
       )}
-
-      <ReviewGamePickerModal
-        ref={picker}
-        games={eligible}
-        loading={games.status !== 'ready'}
-        retry={games.status === 'error' ? games.retry : undefined}
-        onSelect={boardId => {
-          if (!pickerPresented.current || pickerClosing.current || selected.current) {
-            return
-          }
-
-          selected.current = boardId
-          pickerClosing.current = true
-          picker.current?.dismiss()
-        }}
-        onPresentedChange={presented => {
-          pickerPresented.current = presented
-
-          if (presented && pickerClosing.current) {
-            picker.current?.dismiss()
-          }
-        }}
-        onDismiss={() => {
-          const boardId = selected.current
-
-          selected.current = null
-          pickerRequested.current = false
-          pickerPresented.current = false
-          pickerClosing.current = false
-
-          if (boardId && navigation.isFocused() && eligible.some(game => game.id === boardId)) {
-            openGame(boardId)
-          }
-        }}
-      />
     </SafeAreaView>
   )
 }

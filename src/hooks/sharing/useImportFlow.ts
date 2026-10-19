@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SharedPgnDraft } from '@/types/sharing'
 
 type ImportFlow =
-  { mode: 'idle' | 'add' | 'manual'; shared: null } | { mode: 'shared'; shared: SharedPgnDraft }
+  | { mode: 'idle' | 'add' | 'manual' | 'review'; shared: null }
+  | { mode: 'shared'; shared: SharedPgnDraft }
 
 const useImportFlow = (
   incoming: SharedPgnDraft | null,
@@ -14,7 +15,7 @@ const useImportFlow = (
 
   const [flow, setFlow] = useState<ImportFlow>({ mode: 'idle', shared: null })
 
-  const selected = useRef<'board' | 'import' | null>(null)
+  const selected = useRef<'board' | 'import' | 'review' | null>(null)
 
   const update = useCallback((next: ImportFlow) => {
     current.current = next
@@ -33,7 +34,7 @@ const useImportFlow = (
     }
   }
 
-  const selectAdd = (destination: 'board' | 'import') => {
+  const selectAdd = (destination: 'board' | 'import' | 'review') => {
     if (current.current.mode !== 'add' || selected.current) {
       return false
     }
@@ -51,7 +52,10 @@ const useImportFlow = (
     const destination = selected.current
 
     selected.current = null
-    update({ mode: destination === 'import' ? 'manual' : 'idle', shared: null })
+    update({
+      mode: destination === 'import' ? 'manual' : destination === 'review' ? 'review' : 'idle',
+      shared: null,
+    })
 
     return destination
   }
@@ -68,7 +72,13 @@ const useImportFlow = (
     update({ mode: 'idle', shared: null })
   }
 
-  return { ...flow, openAdd, selectAdd, dismissAdd, dismissImport }
+  const dismissReview = () => {
+    if (current.current.mode === 'review') {
+      update({ mode: 'idle', shared: null })
+    }
+  }
+
+  return { ...flow, openAdd, selectAdd, dismissAdd, dismissImport, dismissReview }
 }
 
 export default useImportFlow

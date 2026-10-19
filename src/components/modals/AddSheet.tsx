@@ -1,6 +1,6 @@
 import type { BottomSheetModal as GorhomBottomSheetModal } from '@gorhom/bottom-sheet'
 import { forwardRef, useRef } from 'react'
-import { Text } from 'react-native-paper'
+import { View } from 'react-native'
 
 import ActionListItem from '@/components/common/ActionListItem'
 import BottomSheetModal from '@/components/common/bottom-sheet/BottomSheetModal'
@@ -13,11 +13,12 @@ import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 const AddSheet = forwardRef<
   GorhomBottomSheetModal,
   {
-    onSelected: (destination: 'board' | 'import') => void
+    onSelected: (destination: 'board' | 'import' | 'review') => void
+    reviewUnavailable: boolean
     onDismiss: () => void
     onPresentedChange: (presented: boolean) => void
   }
->(({ onSelected, onDismiss, onPresentedChange }, ref) => {
+>(({ onSelected, reviewUnavailable, onDismiss, onPresentedChange }, ref) => {
   const summaries = useBoardSummaries()
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
@@ -53,9 +54,7 @@ const AddSheet = forwardRef<
       ) : summaries.status !== 'ready' ? (
         <LoadingView />
       ) : (
-        <>
-          <Text variant='titleLarge'>Add</Text>
-
+        <View>
           <ActionListItem
             testID='add-new-board'
             label='New board'
@@ -76,8 +75,24 @@ const AddSheet = forwardRef<
             }}
             leftItem={{ type: 'icon', icon: 'file-import-outline' }}
             showChevron
+            showDivider
           />
-        </>
+
+          <ActionListItem
+            testID='add-review-game'
+            label='Review a game'
+            disabled={reviewUnavailable}
+            subtitle={reviewUnavailable ? 'No completed games to review' : undefined}
+            onPress={() => {
+              if (!selected.current && !reviewUnavailable) {
+                selected.current = true
+                onSelected('review')
+              }
+            }}
+            leftItem={{ type: 'icon', icon: 'chess-knight' }}
+            showChevron
+          />
+        </View>
       )}
     </BottomSheetModal>
   )

@@ -58,7 +58,6 @@ const RenameBoardButton = ({ board }: Props) => {
     <>
       <IconButton
         testID='rename-board'
-        accessibilityLabel='Edit board details'
         disabled={board.status === 'ready' && !board.data}
         iconColor={colors.onSurface}
         size={24}

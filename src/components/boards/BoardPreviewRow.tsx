@@ -23,6 +23,19 @@ const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail, players 
   const { colors } = useAppTheme()
   const status = listGameStatus(gameStatus, fen, players)
   const matchup = gamePlayersLabel(players)
+  let backgroundColor = colors.primaryContainer
+  let textColor = colors.onPrimaryContainer
+
+  if (status.inCheck) {
+    backgroundColor = colors.errorContainer
+    textColor = colors.onErrorContainer
+  } else if (gameStatus.finished && gameStatus.result === '1-0') {
+    backgroundColor = colors.whiteWin
+    textColor = colors.onWhiteWin
+  } else if (gameStatus.finished && gameStatus.result === '0-1') {
+    backgroundColor = colors.blackWin
+    textColor = colors.onBlackWin
+  }
 
   return (
     <View
@@ -56,14 +69,14 @@ const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail, players 
             borderRadius: Dimens.radius.small,
             paddingHorizontal: Dimens.padding.small,
             paddingVertical: Dimens.padding.small / 2,
-            backgroundColor: status.inCheck ? colors.errorContainer : colors.primaryContainer,
+            backgroundColor,
           }}
         >
           <Text
             variant='labelLarge'
             style={{
               fontWeight: '700',
-              color: status.inCheck ? colors.onErrorContainer : colors.onPrimaryContainer,
+              color: textColor,
             }}
           >
             {status.label}
@@ -72,7 +85,7 @@ const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail, players 
 
         {status.detail || moveDetail ? (
           <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
-            {[status.detail, moveDetail].filter(Boolean).join('\n')}
+            {[status.detail, moveDetail].filter(Boolean).join(' • ')}
           </Text>
         ) : null}
       </View>

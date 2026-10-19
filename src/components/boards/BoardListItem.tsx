@@ -25,8 +25,6 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
       renderRightActions={(_progress, _translation, swipeable) => (
         <TouchableRipple
           testID={`delete-board-${index}`}
-          accessibilityRole='button'
-          accessibilityLabel={`Delete ${board.name}`}
           onPress={() => {
             swipeable.close()
             onDelete(board)
@@ -45,7 +43,6 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
     >
       <TouchableRipple
         testID={`open-board-${index}`}
-        accessibilityRole='button'
         onPress={() => onOpen(board)}
         borderless
         style={{ borderRadius: Dimens.radius.medium }}

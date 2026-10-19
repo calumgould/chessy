@@ -1,6 +1,6 @@
 import { type BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { forwardRef, useRef } from 'react'
-import { Keyboard, View } from 'react-native'
+import { Keyboard } from 'react-native'
 import { Text, TextInput } from 'react-native-paper'
 
 import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
@@ -73,6 +73,7 @@ const ImportPgnSheet = forwardRef<
       ref={ref}
       baseProps={{
         enableBlurKeyboardOnGesture: true,
+        onClose,
         onPresentedChange,
         onDismiss: () => {
           submitting.current = false
@@ -88,21 +89,7 @@ const ImportPgnSheet = forwardRef<
         },
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text variant='titleLarge' style={{ flex: 1 }}>
-          Import PGN
-        </Text>
-
-        <Button
-          testID='import-pgn-close'
-          onPress={() => {
-            Keyboard.dismiss()
-            onClose()
-          }}
-        >
-          Close
-        </Button>
-      </View>
+      <Text variant='titleLarge'>Import PGN</Text>
 
       {settings.status === 'error' ? (
         <ErrorView onRetry={settings.retry} />

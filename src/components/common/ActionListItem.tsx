@@ -84,28 +84,14 @@ const ActionListItem = ({
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <TouchableRipple
-          testID={testID}
-          accessibilityRole={rightItem?.type ?? 'button'}
-          accessibilityState={
-            rightItem
-              ? {
-                  checked:
-                    rightItem.type === 'radio' ? rightItem.status === 'checked' : rightItem.value,
-                  disabled,
-                }
-              : undefined
-          }
-          disabled={disabled}
-          onPress={onPress}
-          style={{ flex: 1 }}
-        >
+        <TouchableRipple testID={testID} disabled={disabled} onPress={onPress} style={{ flex: 1 }}>
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               gap: Dimens.margin.medium,
-              paddingVertical: Dimens.padding.medium,
+              paddingVertical:
+                subtitle && !rightItem ? Dimens.padding.small : Dimens.padding.medium,
               paddingRight: rightItem ? Dimens.padding.medium : 0,
             }}
           >

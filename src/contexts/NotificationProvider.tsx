@@ -32,7 +32,6 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         >
           <Banner
             visible
-            accessibilityRole='alert'
             style={{
               backgroundColor: colors.surface,
               borderLeftWidth: 4,

@@ -1,6 +1,7 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
+  type BottomSheetHandleProps,
   BottomSheetModal,
   type BottomSheetModalProps,
 } from '@gorhom/bottom-sheet'
@@ -11,12 +12,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 
+import BottomSheetCloseHandle from './BottomSheetCloseHandle'
+
 export interface BaseBottomSheetModalProps extends BottomSheetModalProps {
+  onClose?: () => void
   onPresentedChange?: (presented: boolean) => void
 }
 
 const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalProps>(
-  ({ children, detached = false, onChange, onDismiss, onPresentedChange, ...modalProps }, ref) => {
+  (
+    {
+      children,
+      detached = false,
+      handleComponent,
+      onClose,
+      onChange,
+      onDismiss,
+      onPresentedChange,
+      ...modalProps
+    },
+    ref
+  ) => {
     const { colors } = useAppTheme()
     const insets = useSafeAreaInsets()
     const { height } = useWindowDimensions()
@@ -25,6 +41,13 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
         <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.5} />
       ),
       []
+    )
+
+    const handle = useCallback(
+      (props: BottomSheetHandleProps) => (
+        <BottomSheetCloseHandle {...props} handleComponent={handleComponent} onClose={onClose} />
+      ),
+      [handleComponent, onClose]
     )
 
     return (
@@ -51,6 +74,7 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
         handleIndicatorStyle={{ backgroundColor: colors.outlineVariant }}
         backdropComponent={backdrop}
         {...modalProps}
+        handleComponent={handle}
         onChange={(index, position, type) => {
           onPresentedChange?.(index >= 0)
           onChange?.(index, position, type)

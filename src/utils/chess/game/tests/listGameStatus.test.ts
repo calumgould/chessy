@@ -11,7 +11,7 @@ test.each([
 ] as const)('shows declared %s without inferring a cause from the preview', (result, label) => {
   expect(listGameStatus(getGameStatus(['e2e4'], { Result: result }), DEFAULT_POSITION)).toEqual({
     label,
-    detail: `Declared result · ${result}`,
+    detail: 'Declared result',
     inCheck: false,
   })
 })
@@ -21,7 +21,7 @@ test('keeps the saved checkmate outcome when the preview is rewound', () => {
 
   expect(listGameStatus(status, DEFAULT_POSITION)).toEqual({
     label: 'Black wins',
-    detail: 'Checkmate · 0-1',
+    detail: 'Checkmate',
     inCheck: false,
   })
 })
@@ -32,7 +32,7 @@ test.each([
 ] as const)('labels a saved %s as a draw', (_reason, fen, detail) => {
   expect(listGameStatus(legalGameStatus(new Chess(fen)), DEFAULT_POSITION)).toEqual({
     label: 'Draw',
-    detail: `${detail} · 1/2-1/2`,
+    detail,
     inCheck: false,
   })
 })

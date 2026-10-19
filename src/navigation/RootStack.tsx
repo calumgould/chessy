@@ -2,7 +2,10 @@ import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/un
 
 import AddSheet from '@/components/modals/AddSheet'
 import ImportPgnSheet from '@/components/modals/ImportPgnSheet'
+import ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
+import useReviewGames from '@/hooks/data/useReviewGames'
 import useBoardNavigation from '@/hooks/navigation/useBoardNavigation'
+import useReviewNavigation from '@/hooks/navigation/useReviewNavigation'
 import useAddBoardFlow from '@/hooks/sharing/useAddBoardFlow'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import BoardsStack from '@/navigation/stacks/BoardsStack'
@@ -10,6 +13,7 @@ import ReviewStack from '@/navigation/stacks/ReviewStack'
 import SettingsStack from '@/navigation/stacks/SettingsStack'
 import type { HomeTabsParamList } from '@/types/navigation'
 import type { SharedPgnDraft } from '@/types/sharing'
+import { isGameCompleted } from '@/utils/chess/board/status'
 
 const Tabs = createNativeBottomTabNavigator<HomeTabsParamList>()
 
@@ -26,12 +30,25 @@ const RootStack = ({
 }) => {
   const { colors } = useAppTheme()
 
+  const games = useReviewGames()
+  const eligible =
+    games.status === 'ready'
+      ? games.data.filter(game => isGameCompleted(game) && !game.hasReview)
+      : []
+
   const { openBoard, boardsListeners } = useBoardNavigation()
-  const { openAdd, addSheetProps, importSheetProps } = useAddBoardFlow({
+  const { openReview, reviewListeners } = useReviewNavigation(
+    boardId => ready && games.status === 'ready' && eligible.some(game => game.id === boardId)
+  )
+  const { openAdd, addSheetProps, importSheetProps, reviewSheetProps } = useAddBoardFlow({
     ready,
     incoming,
     onShareDismissed,
     openBoard,
+    openReview,
+    reviewGames: eligible,
+    reviewsReady: games.status === 'ready',
+    retryReviews: games.status === 'error' ? games.retry : undefined,
   })
 
   return (
@@ -54,6 +71,7 @@ const RootStack = ({
           name='Review'
           component={ReviewStack}
           options={{ tabBarIcon: { type: 'sfSymbol', name: 'checkmark.seal' } }}
+          listeners={reviewListeners}
         />
 
         <Tabs.Screen
@@ -80,6 +98,8 @@ const RootStack = ({
       <AddSheet {...addSheetProps} />
 
       <ImportPgnSheet {...importSheetProps} />
+
+      <ReviewGamePickerModal {...reviewSheetProps} />
     </>
   )
 }
