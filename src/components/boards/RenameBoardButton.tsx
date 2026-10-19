@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { Dialog, Portal, Text, TextInput } from 'react-native-paper'
 
@@ -10,6 +11,7 @@ import VectorIcon from '@/components/common/VectorIcon'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { BoardPlayers } from '@/types/boards'
 import { type LoadState } from '@/types/database'
 
@@ -92,7 +94,7 @@ const RenameBoardButton = ({ board }: Props) => {
                   )}
 
                   {boardId !== null && (
-                    <>
+                    <View style={{ gap: Dimens.margin.medium }}>
                       <TextInput
                         mode='outlined'
                         label='Board name'
@@ -121,7 +123,7 @@ const RenameBoardButton = ({ board }: Props) => {
                         disabled={!canEdit}
                         autoCorrect={false}
                       />
-                    </>
+                    </View>
                   )}
                 </>
               )}

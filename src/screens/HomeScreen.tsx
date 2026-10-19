@@ -97,7 +97,7 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
       <SectionList
         sections={sections}
         renderSectionHeader={({ section }) => (
-          <View style={{ paddingBottom: Dimens.margin.small }}>
+          <View style={{ paddingBottom: Dimens.padding.small }}>
             <BoardListSectionHeader
               title={section.title}
               count={section.data.length}
