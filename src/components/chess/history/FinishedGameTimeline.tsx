@@ -16,11 +16,7 @@ import type { SavedBoardRecord } from '@/types/boards'
 import type { OnMoveFeedback } from '@/types/feedback'
 import type { AnalysisScreenProps, HomeTabsParamList } from '@/types/navigation'
 import { getOppositeOrientation } from '@/utils/chess/board/orientation'
-import gamePlayersLabel from '@/utils/chess/game/gamePlayersLabel'
-import {
-  getGameResultDescription,
-  getGameResultLabel,
-} from '@/utils/chess/game/gameResultDescription'
+import { getGameResultDescription } from '@/utils/chess/game/gameResultDescription'
 import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
 import { buildSourceFrames } from '@/utils/chess/review/reviewPresentation'
 import formatLabel from '@/utils/formatLabel'
@@ -68,8 +64,6 @@ const FinishedGameTimeline = ({
   const pills = useMemo(() => frames.map((frame, ply) => ({ ply, san: frame.san })), [frames])
 
   const status = board.gameStatus
-
-  const result = getGameResultLabel(status.result, board)
 
   const reason =
     status.reason && status.reason !== 'declared' ? formatLabel(status.reason) : 'Declared result'
@@ -135,12 +129,11 @@ const FinishedGameTimeline = ({
 
         <GameResultCard
           title={reason}
-          winner={result}
+          result={status.result}
           crowned={status.result !== '1/2-1/2'}
           statusTestID='finished-result-status'
-          description={[gamePlayersLabel(board), getGameResultDescription(status)]
-            .filter(Boolean)
-            .join('\n')}
+          players={board}
+          description={getGameResultDescription(status)}
         >
           <Button
             testID='finished-review'

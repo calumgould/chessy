@@ -12,7 +12,6 @@ import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardPosition } from '@/types/boards'
 import { formatWhiteScore } from '@/utils/chess/analysis/formatScore'
-import { getOppositeOrientation } from '@/utils/chess/board/orientation'
 import { gameResultDescriptions } from '@/utils/chess/game/gameResultDescription'
 import formatLabel from '@/utils/formatLabel'
 
@@ -31,9 +30,7 @@ const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPla
     return (
       <GameResultCard
         title={formatLabel(reason)}
-        winner={
-          position.checkmate ? `${formatLabel(getOppositeOrientation(position.turn))} wins` : 'Draw'
-        }
+        result={position.checkmate ? (position.turn === 'white' ? '0-1' : '1-0') : '1/2-1/2'}
         description={gameResultDescriptions[reason]}
         crowned={position.checkmate}
         statusTestID='analysis-status'

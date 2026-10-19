@@ -39,74 +39,86 @@ const MovePillStrip = ({
   }, [scrollToCurrent, moves])
 
   return (
-    <LegendList
-      ref={strip}
-      testID='compact-history-strip'
-      horizontal
-      data={moves}
-      extraData={cursor}
-      keyExtractor={move => String(move.ply)}
-      recycleItems={false}
-      initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
-      columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      style={{ flex: 1 }}
-      contentContainerStyle={{
-        alignItems: 'center',
-        paddingVertical: Dimens.padding.small,
-      }}
-      onLayout={scrollToCurrent}
-      onReady={scrollToCurrent}
-      renderItem={({ item: move }) => (
-        <View>
-          {move.badge ? (
-            <TouchableRipple
-              borderless
-              testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
-              onPress={() => onCursor(move.ply, true)}
-              style={{
-                backgroundColor: cursor === move.ply ? colors.elevation.level2 : undefined,
-                borderRadius: Dimens.radius.small,
-              }}
-            >
-              <View
+    <View style={{ flex: 1, justifyContent: 'center', paddingVertical: Dimens.padding.small }}>
+      <LegendList
+        ref={strip}
+        testID='compact-history-strip'
+        horizontal
+        data={moves}
+        extraData={cursor}
+        keyExtractor={move => String(move.ply)}
+        recycleItems={false}
+        initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
+        columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
+        showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
+        style={{ flexGrow: 0, flexShrink: 0 }}
+        contentContainerStyle={{ alignItems: 'center' }}
+        onLayout={scrollToCurrent}
+        onReady={scrollToCurrent}
+        renderItem={({ item: move }) => (
+          <View>
+            {move.badge ? (
+              <TouchableRipple
+                borderless
+                testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
+                onPress={() => onCursor(move.ply, true)}
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: Dimens.margin.small / 2,
-                  paddingHorizontal: Dimens.padding.medium,
-                  minHeight: 40,
+                  borderRadius: Dimens.radius.medium,
                 }}
               >
-                <Text
-                  variant={cursor === move.ply ? 'titleMedium' : 'bodyLarge'}
+                <View
                   style={{
-                    color: move.visible === false ? colors.onSurfaceVariant : colors.onSurface,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: Dimens.margin.small / 2,
+                    paddingHorizontal: Dimens.padding.medium,
+                    minHeight: 40,
                   }}
                 >
-                  {formatMoveLabel(move.ply, move.san)}
-                </Text>
+                  <Text
+                    variant={cursor === move.ply ? 'titleMedium' : 'bodyLarge'}
+                    style={{
+                      color: move.visible === false ? colors.onSurfaceVariant : colors.onSurface,
+                    }}
+                  >
+                    {formatMoveLabel(move.ply, move.san)}
+                  </Text>
 
-                {move.badge ?? null}
-              </View>
-            </TouchableRipple>
-          ) : (
-            <Button
-              testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
-              mode={cursor === move.ply ? 'contained-tonal' : 'text'}
-              textColor={move.visible === false ? colors.onSurfaceVariant : colors.onSurface}
-              buttonColor={cursor === move.ply ? colors.elevation.level2 : undefined}
-              style={{ borderRadius: Dimens.radius.small }}
-              labelStyle={cursor === move.ply ? fonts.titleMedium : fonts.bodyLarge}
-              onPress={() => onCursor(move.ply, true)}
-            >
-              {formatMoveLabel(move.ply, move.san)}
-            </Button>
-          )}
-        </View>
-      )}
-    />
+                  {move.badge ?? null}
+                </View>
+              </TouchableRipple>
+            ) : (
+              <Button
+                testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
+                mode='text'
+                textColor={move.visible === false ? colors.onSurfaceVariant : colors.onSurface}
+                style={{ borderRadius: Dimens.radius.medium }}
+                labelStyle={cursor === move.ply ? fonts.titleMedium : fonts.bodyLarge}
+                onPress={() => onCursor(move.ply, true)}
+              >
+                {formatMoveLabel(move.ply, move.san)}
+              </Button>
+            )}
+
+            {cursor === move.ply ? (
+              <View
+                pointerEvents='none'
+                style={{
+                  position: 'absolute',
+                  bottom: Dimens.padding.small / 2,
+                  left: Dimens.padding.medium,
+                  right: Dimens.padding.medium,
+                  height: 3,
+                  borderRadius: Dimens.radius.small,
+                  backgroundColor: colors.primary,
+                }}
+              />
+            ) : null}
+          </View>
+        )}
+      />
+    </View>
   )
 }
 
