@@ -21,7 +21,7 @@ const GameReviewMoveFeedback = ({
 
   return (
     <>
-      <View style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 10 }}>
+      <View style={{ minHeight: 40, justifyContent: 'center', paddingVertical: 6 }}>
         <View
           accessible
           accessibilityLabel={`White evaluation: ${evaluation.label}${evaluation.whiteShare === null ? ', uncertain or unavailable' : ''}`}
@@ -66,8 +66,8 @@ const GameReviewMoveFeedback = ({
 
       <View
         style={{
-          height: 128 * fontScale,
-          paddingVertical: Dimens.padding.small,
+          minHeight: 112 * fontScale,
+          paddingVertical: Dimens.padding.small / 2,
           gap: Dimens.margin.small / 2,
         }}
       >

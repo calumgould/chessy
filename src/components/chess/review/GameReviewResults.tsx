@@ -20,7 +20,6 @@ import { type prepareReview } from '@/utils/chess/review/reviewPresentation'
 
 import GameReviewMoveFeedback from './GameReviewMoveFeedback'
 import GameReviewProgress from './GameReviewProgress'
-import ReviewGradeBadge from './ReviewGradeBadge'
 
 type GameReviewResultsProps = {
   settings: Preferences | undefined
@@ -90,8 +89,7 @@ const GameReviewResults = ({
       frames.map((frame, ply) => ({
         ply,
         san: frame.san,
-        badge:
-          ply && prepared ? <ReviewGradeBadge grade={prepared.moves[ply - 1].grade} /> : undefined,
+        grade: ply && prepared ? prepared.moves[ply - 1].grade : undefined,
       })),
     [frames, prepared]
   )

@@ -1,14 +1,24 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
-import { type ReactNode, useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { Text, TouchableRipple } from 'react-native-paper'
 
-import Button from '@/components/common/Button'
+import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
-import { formatMoveLabel } from '@/utils/chess/history/formatMoveLabel'
+import type { MoveGrade } from '@/types/games'
+import { formatMoveLabel, getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
+import { getMoveSide } from '@/utils/chess/history/ply'
 
-type MovePill = { ply: number; san: string; visible?: boolean; badge?: ReactNode }
+type MovePill = { ply: number; san: string; visible?: boolean; grade?: MoveGrade }
+
+const pieceSymbols: Record<string, { white: string; black: string }> = {
+  K: { white: '♚', black: '♔' },
+  Q: { white: '♛', black: '♕' },
+  R: { white: '♜', black: '♖' },
+  B: { white: '♝', black: '♗' },
+  N: { white: '♞', black: '♘' },
+}
 
 const MovePillStrip = ({
   moves,
@@ -56,67 +66,75 @@ const MovePillStrip = ({
         contentContainerStyle={{ alignItems: 'center' }}
         onLayout={scrollToCurrent}
         onReady={scrollToCurrent}
-        renderItem={({ item: move }) => (
-          <View>
-            {move.badge ? (
-              <TouchableRipple
-                borderless
-                testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
-                onPress={() => onCursor(move.ply, true)}
-                style={{
-                  borderRadius: Dimens.radius.medium,
-                }}
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: Dimens.margin.small / 2,
-                    paddingHorizontal: Dimens.padding.medium,
-                    minHeight: 40,
-                  }}
-                >
-                  <Text
-                    variant={cursor === move.ply ? 'titleMedium' : 'bodyLarge'}
-                    style={{
-                      color: move.visible === false ? colors.onSurfaceVariant : colors.onSurface,
-                    }}
-                  >
-                    {formatMoveLabel(move.ply, move.san)}
-                  </Text>
+        renderItem={({ item: move }) => {
+          const side = getMoveSide(move.ply)
+          const color = move.visible === false ? colors.onSurfaceVariant : colors.onSurface
 
-                  {move.badge ?? null}
-                </View>
-              </TouchableRipple>
-            ) : (
-              <Button
-                testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
-                mode='text'
-                textColor={move.visible === false ? colors.onSurfaceVariant : colors.onSurface}
-                style={{ borderRadius: Dimens.radius.medium }}
-                labelStyle={cursor === move.ply ? fonts.titleMedium : fonts.bodyLarge}
-                onPress={() => onCursor(move.ply, true)}
-              >
-                {formatMoveLabel(move.ply, move.san)}
-              </Button>
-            )}
-
-            {cursor === move.ply ? (
+          return (
+            <TouchableRipple
+              borderless
+              testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
+              accessibilityRole='button'
+              accessibilityLabel={formatMoveLabel(move.ply, move.san, { numberBlackMoves: true })}
+              accessibilityState={{ selected: cursor === move.ply }}
+              onPress={() => onCursor(move.ply, true)}
+              style={{ borderRadius: Dimens.radius.medium }}
+            >
               <View
-                pointerEvents='none'
                 style={{
-                  position: 'absolute',
-                  bottom: Dimens.padding.small / 2,
-                  left: Dimens.padding.medium,
-                  right: Dimens.padding.medium,
-                  height: 3,
-                  borderRadius: Dimens.radius.small,
-                  backgroundColor: colors.primary,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: Dimens.margin.small / 2,
+                  paddingHorizontal: Dimens.padding.medium,
+                  minHeight: 40,
                 }}
-              />
-            ) : null}
-          </View>
-        )}
+              >
+                {side === 'white' ? (
+                  <Text variant='bodyLarge' style={{ color: colors.onSurfaceVariant }}>
+                    {getMoveNumber(move.ply)}.
+                  </Text>
+                ) : null}
+
+                {move.grade ? <ReviewGradeBadge grade={move.grade} size={18} /> : null}
+
+                <Text variant={cursor === move.ply ? 'titleMedium' : 'bodyLarge'} style={{ color }}>
+                  {move.san.split(/([KQRBN])/g).map((part, index) =>
+                    side && pieceSymbols[part] ? (
+                      <Text
+                        key={index}
+                        style={{
+                          fontSize: fonts.bodyLarge.fontSize * 1.35,
+                          lineHeight: fonts.bodyLarge.lineHeight,
+                          fontWeight: '400',
+                          color,
+                        }}
+                      >
+                        {pieceSymbols[part][side]}
+                      </Text>
+                    ) : (
+                      part
+                    )
+                  )}
+                </Text>
+
+                {cursor === move.ply ? (
+                  <View
+                    pointerEvents='none'
+                    style={{
+                      position: 'absolute',
+                      bottom: Dimens.padding.small / 2,
+                      left: Dimens.padding.medium,
+                      right: Dimens.padding.medium,
+                      height: 3,
+                      borderRadius: Dimens.radius.small,
+                      backgroundColor: colors.outline,
+                    }}
+                  />
+                ) : null}
+              </View>
+            </TouchableRipple>
+          )
+        }}
       />
     </View>
   )

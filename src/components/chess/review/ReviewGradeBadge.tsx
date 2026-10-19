@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper'
 import VectorIcon from '@/components/common/VectorIcon'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import getReviewGradeColor from '@/theme/getReviewGradeColor'
 import type { MoveGrade } from '@/types/games'
 import type { VectorIconName } from '@/types/icons'
 
@@ -16,20 +17,6 @@ const icons: Partial<Record<MoveGrade, VectorIconName>> = {
 
 const ReviewGradeBadge = ({ grade, size = 26 }: { grade: MoveGrade; size?: number }) => {
   const { colors, fonts } = useAppTheme()
-
-  const backgrounds: Record<MoveGrade, string> = {
-    brilliant: colors.reviewBrilliant,
-    great: colors.reviewGreat,
-    book: colors.reviewBook,
-    best: colors.primary,
-    excellent: colors.primaryContainer,
-    good: colors.primaryContainer,
-    inaccuracy: colors.boardArrow,
-    mistake: colors.reviewMistake,
-    miss: colors.reviewBlunder,
-    blunder: colors.reviewBlunder,
-    unavailable: colors.surfaceVariant,
-  }
 
   const foreground =
     grade === 'good' || grade === 'excellent' || grade === 'unavailable'
@@ -45,7 +32,7 @@ const ReviewGradeBadge = ({ grade, size = 26 }: { grade: MoveGrade; size?: numbe
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: backgrounds[grade],
+        backgroundColor: getReviewGradeColor(grade, colors),
         alignItems: 'center',
         justifyContent: 'center',
       }}
