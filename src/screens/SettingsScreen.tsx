@@ -71,6 +71,21 @@ const SettingsScreen = () => {
           ))}
 
           <ActionListItem
+            label='Suggestion arrow'
+            onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
+            rightItem={{
+              type: 'switch',
+              testID: 'suggestion-arrow-toggle',
+              value: settings.data.showSuggestionArrow,
+              onValueChange: changeArrow,
+            }}
+          />
+        </RaisedPanel>
+
+        <RaisedPanel style={{ gap: Dimens.margin.small }}>
+          <Text variant='titleLarge'>Sounds &amp; haptics</Text>
+
+          <ActionListItem
             label='Move sounds'
             onPress={() => {
               databaseMutation.run(() =>
@@ -103,26 +118,17 @@ const SettingsScreen = () => {
               },
             }}
           />
-
-          <ActionListItem
-            label='Suggestion arrow'
-            onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
-            rightItem={{
-              type: 'switch',
-              testID: 'suggestion-arrow-toggle',
-              value: settings.data.showSuggestionArrow,
-              onValueChange: changeArrow,
-            }}
-          />
         </RaisedPanel>
 
         <RaisedPanel style={{ gap: Dimens.margin.small }}>
           <Text variant='titleLarge'>Engine</Text>
 
           <Text variant='bodyLarge'>{stockfish.displayName}</Text>
-
-          <Text variant='bodyMedium'>Single thread · Full NNUE · 64 MiB hash</Text>
         </RaisedPanel>
+
+        <Text variant='bodySmall' style={{ textAlign: 'center' }}>
+          Built by Calum Gould
+        </Text>
       </ScrollView>
     </SafeAreaView>
   )

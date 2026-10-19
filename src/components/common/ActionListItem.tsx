@@ -70,6 +70,7 @@ const ActionListItem = ({
         return (
           <Switch
             testID={item.testID}
+            style={{ alignSelf: 'center' }}
             value={item.value}
             disabled={disabled}
             onValueChange={item.onValueChange}

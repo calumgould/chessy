@@ -11,16 +11,12 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
       backgroundColor: colors.elevation.level2,
       borderTopWidth: 1,
       borderTopColor: colors.outlineVariant,
-      borderBottomWidth: 3,
-      borderBottomColor: colors.surfaceInset,
       borderRadius: Dimens.radius.medium,
     },
     raisedButton: {
       borderRadius: Dimens.radius.small,
       borderTopWidth: 1,
       borderTopColor: colors.onPrimaryContainer,
-      borderBottomWidth: 3,
-      borderBottomColor: colors.primaryEdge,
       boxShadow: [
         {
           offsetX: 0,
@@ -32,7 +28,6 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
     },
     raisedButtonDisabled: {
       borderTopWidth: 0,
-      borderBottomWidth: 0,
       boxShadow: [],
     },
   })
