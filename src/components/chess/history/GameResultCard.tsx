@@ -54,9 +54,14 @@ const GameResultCard = ({
           <Text variant='titleMedium'>{winner}</Text>
         </View>
 
-        <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
-          {description}
-        </Text>
+        {description ? (
+          <Text
+            variant='bodyMedium'
+            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+          >
+            {description}
+          </Text>
+        ) : null}
 
         {!children ? (
           <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>

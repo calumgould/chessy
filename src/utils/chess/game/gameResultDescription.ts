@@ -15,7 +15,7 @@ export const getGameResultDescription = (status: GameStatus): string =>
     ? `${status.result === '1-0' ? 'Black' : 'White'} resigned.`
     : status.reason && status.reason !== 'declared'
       ? gameResultDescriptions[status.reason]
-      : `Saved result: ${status.result}.`
+      : ''
 
 export const getGameResultLabel = (
   result: GameStatus['result'],
