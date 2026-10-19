@@ -1,10 +1,18 @@
 import { View } from 'react-native'
 import { ActivityIndicator } from 'react-native-paper'
 
-import { Dimens } from '@/theme/dimens'
+import Dimens from '@/theme/dimens'
 
-export const LoadingView = () => (
-  <View style={{ padding: Dimens.spacing.large, alignItems: 'center' }}>
+const LoadingView = () => (
+  <View
+    style={{
+      padding: Dimens.padding.large,
+      alignItems: 'center',
+      gap: Dimens.margin.medium,
+    }}
+  >
     <ActivityIndicator />
   </View>
 )
+
+export default LoadingView

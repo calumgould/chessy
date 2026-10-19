@@ -9,7 +9,7 @@ import migrations from '../../drizzle/migrations'
 import { readSettingsRow } from './queries'
 import * as schema from './schema'
 
-export const openChessDatabase = async (): Promise<ChessConnection> => {
+const openChessDatabase = async (): Promise<ChessConnection> => {
   const sqlite = openDatabaseSync('chessy-relational.db', {
     enableChangeListener: true,
     useNewConnection: true,
@@ -37,3 +37,5 @@ export const openChessDatabase = async (): Promise<ChessConnection> => {
     throw error
   }
 }
+
+export default openChessDatabase

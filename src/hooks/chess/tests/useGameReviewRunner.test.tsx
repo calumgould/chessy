@@ -1,18 +1,18 @@
 import { act, cleanup, renderHook } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 
-import { useGameReviewRunner } from '@/hooks/chess/useGameReviewRunner'
-import { runGameReview } from '@/services/gameReview'
+import useGameReviewRunner from '@/hooks/chess/useGameReviewRunner'
+import runGameReview from '@/services/gameReview'
 import type { BoardRecord } from '@/types/boards'
 import type { GameReview, ValidatedGameReview } from '@/types/games'
 import type { AnalysisProfile } from '@/types/settings'
-import { validateGameReview } from '@/utils/chess/review'
-import { CommandError } from '@/utils/data/CommandError'
+import validateGameReview from '@/utils/chess/review/review'
+import createChessyError from '@/utils/errors/ChessyError'
 
 let mockFocused = true
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }))
-jest.mock('@/services/gameReview', () => ({ runGameReview: jest.fn() }))
+jest.mock('@/services/gameReview', () => ({ __esModule: true, default: jest.fn() }))
 
 const run = jest.mocked(runGameReview)
 const save = jest.fn<boolean, [string, GameReview]>()
@@ -288,7 +288,9 @@ it.each(['stale', 'missing', 'invalid'] as const)(
   async code => {
     run.mockResolvedValueOnce(review)
     save.mockImplementationOnce(() => {
-      throw new CommandError(code, 'Run a new review.')
+      throw createChessyError(`command.${code}`, 'Review rejected', {
+        userMessage: 'Run a new review.',
+      })
     })
 
     const { result } = await renderHook(() => useGameReviewRunner(board, 'quick', save))

@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 
-import { useReviewEntry } from '@/hooks/chess/useReviewEntry'
+import useReviewEntry from '@/hooks/chess/useReviewEntry'
 
 let mockFocused = true
 let changeAppState: (state: AppStateStatus) => void

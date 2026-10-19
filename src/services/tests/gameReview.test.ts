@@ -1,8 +1,8 @@
 import { Chess } from 'chess.js'
 
-import { runGameReview } from '@/services/gameReview'
-import { deriveValidatedMoveReviews } from '@/utils/chess/moveReview'
-import { replayMoves } from '@/utils/chess/position'
+import runGameReview from '@/services/gameReview'
+import { replayMoves } from '@/utils/chess/board/position'
+import { deriveValidatedMoveReviews } from '@/utils/chess/review/moveReview'
 import type { StockfishResult } from '@modules/chessy-stockfish/src/ChessyStockfish.types'
 import Stockfish from '@modules/chessy-stockfish/src/ChessyStockfishModule'
 

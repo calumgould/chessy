@@ -1,30 +1,37 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 
+import { NotificationContext } from '@/contexts/NotificationProvider'
 import type { MutationResult } from '@/types/database'
-import { asError } from '@/utils/data/asError'
-import { CommandError } from '@/utils/data/CommandError'
+import asError from '@/utils/errors/asError'
+import getSaveErrorMessage from '@/utils/errors/getSaveErrorMessage'
 
-/** A failed command leaves SQLite at its last commit. Retry the user's action, not a save buffer. */
-export const useDatabaseMutation = () => {
+const useDatabaseMutation = () => {
+  const notify = useContext(NotificationContext)
+
   const [error, setError] = useState<string | null>(null)
+
   const clearError = useCallback(() => setError(null), [])
-  const run = useCallback(<T>(command: () => T): MutationResult<T> => {
-    try {
-      const value = command()
 
-      setError(null)
-      return { ok: true, value }
-    } catch (caught) {
-      const cause = asError(caught)
-      const message =
-        cause instanceof CommandError
-          ? cause.message
-          : 'Could not save this change. Your last saved position is unchanged. Try again.'
+  const run = useCallback(
+    <T>(command: () => T): MutationResult<T> => {
+      try {
+        const value = command()
 
-      setError(message)
-      return { ok: false, error: cause, message }
-    }
-  }, [])
+        setError(null)
+        return { ok: true, value }
+      } catch (caught) {
+        const cause = asError(caught)
+        const message = getSaveErrorMessage(cause)
+
+        setError(message)
+        notify?.(message)
+        return { ok: false, error: cause, message }
+      }
+    },
+    [notify]
+  )
 
   return { run, error, clearError }
 }
+
+export default useDatabaseMutation

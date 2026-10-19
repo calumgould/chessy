@@ -1,28 +1,48 @@
 import { SectionList } from '@legendapp/list/section-list'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Button, Dialog, Portal, Text } from 'react-native-paper'
+import { Dialog, Portal, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { BoardListItem } from '@/components/boards/BoardListItem'
-import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
-import { EmptyView } from '@/components/common/EmptyView'
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useBoardSummaries } from '@/hooks/data/useBoardSummaries'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import BoardListItem from '@/components/boards/BoardListItem'
+import BoardListSectionHeader from '@/components/boards/BoardListSectionHeader'
+import Button from '@/components/common/Button'
+import EmptyView from '@/components/common/EmptyView'
+import ErrorView from '@/components/common/ErrorView'
+import LoadingView from '@/components/common/LoadingView'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useBoardSummaries from '@/hooks/data/useBoardSummaries'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { BoardSummary } from '@/types/boards'
 import type { BoardsScreenProps } from '@/types/navigation'
 
-export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
+const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   const { colors } = useAppTheme()
 
   const summaries = useBoardSummaries()
   const commands = useBoardCommands()
-  const mutation = useDatabaseMutation()
+  const databaseMutation = useDatabaseMutation()
 
   const [edit, setEdit] = useState<BoardSummary | null>(null)
+
+  if (summaries.status === 'error') {
+    return (
+      <SafeAreaView
+        edges={['left', 'right']}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
+        <ErrorView onRetry={summaries.retry} />
+
+        {edit ? (
+          <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
+            Cancel editing
+          </Button>
+        ) : null}
+      </SafeAreaView>
+    )
+  }
 
   if (summaries.status !== 'ready') {
     return (
@@ -30,11 +50,7 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
         edges={['left', 'right']}
         style={{ flex: 1, backgroundColor: colors.background }}
       >
-        <DatabaseReadStatus
-          status={summaries.status}
-          retry={summaries.retry}
-          subject='your boards'
-        />
+        <LoadingView />
 
         {edit ? (
           <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
@@ -56,12 +72,12 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   ].filter(section => section.data.length > 0)
 
   const confirmDelete = (board: BoardSummary) => {
-    mutation.clearError()
+    databaseMutation.clearError()
     setEdit(board)
   }
 
   const openBoard = (board: BoardSummary) => {
-    if (mutation.run(() => commands.activateBoard(board.id)).ok) {
+    if (databaseMutation.run(() => commands.activateBoard(board.id)).ok) {
       navigation.navigate('AnalysisBoard', undefined, { pop: true })
     }
   }
@@ -71,7 +87,7 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
       return
     }
 
-    if (mutation.run(() => commands.deleteBoard(edit.id)).ok) {
+    if (databaseMutation.run(() => commands.deleteBoard(edit.id)).ok) {
       setEdit(null)
     }
   }
@@ -81,12 +97,13 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
       <SectionList
         sections={sections}
         renderSectionHeader={({ section }) => (
-          <Text
-            variant='titleMedium'
-            style={{ color: colors.onSurfaceVariant, paddingVertical: Dimens.spacing.small }}
-          >
-            {section.title}
-          </Text>
+          <View style={{ paddingBottom: Dimens.margin.small }}>
+            <BoardListSectionHeader
+              title={section.title}
+              count={section.data.length}
+              icon={section.key === 'completed' ? 'flag-checkered' : 'chess-knight'}
+            />
+          </View>
         )}
         renderItem={({ item }) => (
           <BoardListItem
@@ -104,22 +121,14 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
         style={{
           flex: 1,
           width: '100%',
-          maxWidth: Dimens.layout.contentWidth,
+          maxWidth: Dimens.contentWidth,
           alignSelf: 'center',
         }}
-        contentContainerStyle={{ padding: Dimens.spacing.medium }}
-        ItemSeparatorComponent={() => (
-          <View style={{ height: 1, backgroundColor: colors.outlineVariant }} />
-        )}
+        contentContainerStyle={{ padding: Dimens.padding.medium }}
+        ItemSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
+        SectionSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
         ListEmptyComponent={
           <EmptyView title='No boards yet' description='Import a PGN or use + to create a board.' />
-        }
-        ListFooterComponent={
-          <View style={{ marginTop: Dimens.spacing.medium }}>
-            {mutation.error && !edit ? (
-              <Text style={{ color: colors.error }}>{mutation.error}</Text>
-            ) : null}
-          </View>
         }
       />
 
@@ -128,8 +137,6 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
           <Dialog.Title>Delete this board?</Dialog.Title>
 
           <Dialog.Content>
-            {mutation.error ? <Text style={{ color: colors.error }}>{mutation.error}</Text> : null}
-
             <Text variant='bodyLarge'>
               “{edit?.name}” and its whole move history will be removed from this device. This
               cannot be undone.
@@ -155,3 +162,5 @@ export const HomeScreen = ({ navigation }: BoardsScreenProps) => {
     </SafeAreaView>
   )
 }
+
+export default HomeScreen

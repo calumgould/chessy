@@ -2,13 +2,14 @@ import { useIsFocused } from '@react-navigation/native'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
-import { runGameReview } from '@/services/gameReview'
+import runGameReview from '@/services/gameReview'
 import type { BoardCommands, BoardRecord } from '@/types/boards'
 import type { ReviewProgress, ValidatedGameReview } from '@/types/games'
 import type { AnalysisProfile } from '@/types/settings'
-import { CommandError } from '@/utils/data/CommandError'
+import { isChessyError } from '@/utils/errors/ChessyError'
+import getSaveErrorMessage from '@/utils/errors/getSaveErrorMessage'
 
-export type ReviewRunState =
+type ReviewRunState =
   | {
       status: 'idle' | 'cancelled'
       progress: null
@@ -40,7 +41,7 @@ export type ReviewRunState =
       error: null
     }
 
-export type ReviewRunEligibility = {
+type ReviewRunEligibility = {
   eligible?: boolean
   hasCompletedReview?: boolean
 }
@@ -52,26 +53,30 @@ const idle: ReviewRunState = {
   error: null,
 }
 
-/** The save callback must be synchronous and guard the full source in its transaction. */
-export const useGameReviewRunner = (
+const useGameReviewRunner = (
   board: BoardRecord | null,
   profile: AnalysisProfile,
   saveGameReview: BoardCommands['saveGameReview'],
   eligibility: ReviewRunEligibility = {}
 ) => {
   const focused = useIsFocused()
+
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   const [owned, setOwned] = useState<{
     key: string
     state: ReviewRunState
     signal?: AbortSignal
   } | null>(null)
+
   const active = useRef<AbortController | null>(null)
   const appActive = useRef(AppState.currentState === 'active')
   const live = useRef<{ key: string; enabled: boolean } | null>(null)
+
   const boardId = board?.id
+
   const source = JSON.stringify(board?.moves ?? [])
   const key = JSON.stringify([boardId, source, profile])
+
   const enabled = Boolean(
     boardId &&
     board?.moves.length &&
@@ -80,6 +85,7 @@ export const useGameReviewRunner = (
     eligibility.eligible !== false &&
     !eligibility.hasCompletedReview
   )
+
   const snapshot = owned?.key === key ? owned.state : idle
   const canStart = enabled && snapshot.status !== 'saved' && snapshot.status !== 'unsaved'
 
@@ -145,10 +151,15 @@ export const useGameReviewRunner = (
         saveGameReview(boardId!, review)
         setOwned({ key: owner, state: { ...idle, status: 'saved', progress } })
       } catch (error) {
-        if (error instanceof CommandError) {
+        if (
+          isChessyError(error) &&
+          (error.code === 'command.invalid' ||
+            error.code === 'command.missing' ||
+            error.code === 'command.stale')
+        ) {
           setOwned({
             key: owner,
-            state: { ...idle, status: 'error', error: error.message },
+            state: { ...idle, status: 'error', error: getSaveErrorMessage(error) },
           })
 
           return
@@ -255,3 +266,5 @@ export const useGameReviewRunner = (
     retrySave,
   }
 }
+
+export default useGameReviewRunner

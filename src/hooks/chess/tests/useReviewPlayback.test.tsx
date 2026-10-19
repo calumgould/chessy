@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 
-import { useReviewPlayback } from '@/hooks/chess/useReviewPlayback'
+import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
 
 let mockFocused = true
 let changeAppState: (state: AppStateStatus) => void
@@ -154,4 +154,67 @@ it('discards playback on source replacement and clears timers on unmount', async
   await act(() => result.current.toggle())
   await unmount()
   expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+})
+
+it('emits one explicit event per actual step, never on mount, restart, reset or blocked selection', async () => {
+  const onStep = jest.fn()
+  const { result, rerender } = await renderHook(
+    ({ source, blocked }: { source: string; blocked: boolean }) =>
+      useReviewPlayback(source, 3, blocked, 0, onStep),
+    { initialProps: { source: 'one', blocked: false } }
+  )
+
+  expect(onStep).not.toHaveBeenCalled()
+  await act(() => result.current.select(0))
+  expect(onStep).not.toHaveBeenCalled()
+  await act(() => result.current.select(1))
+  expect(onStep).toHaveBeenLastCalledWith({ from: 0, to: 1, autoplay: false, jump: false })
+  await act(() => result.current.select(3, true))
+  expect(onStep).toHaveBeenLastCalledWith({ from: 1, to: 3, autoplay: false, jump: true })
+
+  const count = onStep.mock.calls.length
+
+  await act(() => result.current.toggle())
+  expect(result.current.ply).toBe(0)
+  expect(onStep).toHaveBeenCalledTimes(count)
+  await act(() => jest.advanceTimersByTime(1500))
+  expect(onStep.mock.calls.slice(count).map(([event]) => event)).toEqual([
+    { from: 0, to: 1, autoplay: true },
+    { from: 1, to: 2, autoplay: true },
+    { from: 2, to: 3, autoplay: true },
+  ])
+
+  await rerender({ source: 'two', blocked: true })
+  await act(() => result.current.select(1))
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(1500))
+  expect(onStep).toHaveBeenCalledTimes(count + 3)
+  expect(result.current.ply).toBe(0)
+})
+
+it('rejects stale selection and timer callbacks after source, blur and batched background changes', async () => {
+  const onStep = jest.fn()
+  const { result, rerender } = await renderHook(
+    ({ source }: { source: string }) => useReviewPlayback(source, 4, false, 0, onStep),
+    { initialProps: { source: 'one' } }
+  )
+  const staleSelect = result.current.select
+
+  await act(() => result.current.toggle())
+  await act(() => {
+    changeAppState('inactive')
+    jest.advanceTimersByTime(500)
+    changeAppState('active')
+    jest.advanceTimersByTime(500)
+  })
+
+  expect(onStep).not.toHaveBeenCalled()
+  await rerender({ source: 'two' })
+  await act(() => staleSelect(1))
+  expect(result.current.ply).toBe(0)
+  expect(onStep).not.toHaveBeenCalled()
+  mockFocused = false
+  await rerender({ source: 'two' })
+  await act(() => result.current.select(1))
+  expect(onStep).not.toHaveBeenCalled()
 })

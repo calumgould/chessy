@@ -1,19 +1,19 @@
 import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 
 type Props = { title: string; description?: string }
 
-export const EmptyView = ({ title, description }: Props) => {
+const EmptyView = ({ title, description }: Props) => {
   const { colors } = useAppTheme()
 
   return (
     <View
       style={{
-        padding: Dimens.spacing.large,
-        gap: Dimens.spacing.small,
+        padding: Dimens.padding.large,
+        gap: Dimens.margin.small,
         alignItems: 'center',
       }}
     >
@@ -29,3 +29,5 @@ export const EmptyView = ({ title, description }: Props) => {
     </View>
   )
 }
+
+export default EmptyView

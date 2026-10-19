@@ -1,10 +1,10 @@
 import { openDatabaseSync } from 'expo-sqlite'
 
-import { createCommands } from '../commands'
-import { readSettingsRow } from '../queries'
-import { openChessDatabase } from '../startup'
+import createExpoClient from '@testing/utils/expoClient'
 
-import { createExpoClient } from './expoClient'
+import createCommands from '../commands'
+import { readSettingsRow } from '../queries'
+import openChessDatabase from '../startup'
 
 jest.mock('expo-sqlite', () => ({ openDatabaseSync: jest.fn() }))
 

@@ -1,9 +1,9 @@
-import { analyzePosition } from '@/services/stockfish'
+import analyzePosition from '@/services/stockfish'
 import Stockfish from '@modules/chessy-stockfish/src/ChessyStockfishModule'
 
 jest.mock('@modules/chessy-stockfish/src/ChessyStockfishModule', () => ({
   __esModule: true,
-  default: { prepare: jest.fn(), analyze: jest.fn(), cancel: jest.fn() },
+  default: { analyze: jest.fn(), cancel: jest.fn() },
 }))
 
 const native = jest.mocked(Stockfish)
@@ -37,7 +37,6 @@ it.each([
     new AbortController().signal
   )
 
-  expect(native.prepare).toHaveBeenCalledTimes(1)
   expect(native.analyze).toHaveBeenCalledWith({
     requestId: 'unique',
     moves: ['f2f3', 'e7e5', 'g2g4'],
@@ -151,33 +150,13 @@ it('cancels exactly the aborted native ID and rejects its late output', async ()
   expect(await request).toBeNull()
 })
 
-it('does not launch analysis if aborted while preparing and propagates preparation errors', async () => {
-  let prepared!: () => void
-
-  native.prepare.mockImplementationOnce(
-    () =>
-      new Promise(resolve => {
-        prepared = () =>
-          resolve({
-            version: '19',
-            networkSHA256: 'hash',
-            networkBytes: 1,
-            networkPath: 'path',
-            threads: 1,
-            hashMiB: 64,
-          })
-      })
-  )
-
+it('skips already-aborted requests and propagates native initialization errors', async () => {
   const controller = new AbortController()
 
-  const request = analyzePosition(identity, [], 100000, controller.signal)
-
   controller.abort()
-  prepared()
-  expect(await request).toBeNull()
+  expect(await analyzePosition(identity, [], 100000, controller.signal)).toBeNull()
   expect(native.analyze).not.toHaveBeenCalled()
-  native.prepare.mockRejectedValueOnce(new Error('missing network'))
+  native.analyze.mockRejectedValueOnce(new Error('missing network'))
   await expect(analyzePosition(identity, [], 100000, new AbortController().signal)).rejects.toThrow(
     'missing network'
   )

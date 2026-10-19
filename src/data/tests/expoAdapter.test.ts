@@ -2,14 +2,13 @@ import { eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/expo-sqlite'
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
 
-import { positionKey } from '@/utils/chess/position'
+import { positionKey } from '@/utils/chess/board/position'
+import createExpoClient from '@testing/utils/expoClient'
 
 import migrations from '../../../drizzle/migrations'
-import { createCommands } from '../commands'
+import createCommands from '../commands'
 import { readActiveBoard, readBoard } from '../queries'
 import * as schema from '../schema'
-
-import { createExpoClient } from './expoClient'
 
 let fixture: ReturnType<typeof createExpoClient>
 let db: ReturnType<typeof drizzle<typeof schema>>

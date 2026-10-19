@@ -1,12 +1,16 @@
+require 'json'
+
+engine = JSON.parse(File.read(File.join(__dir__, 'engine.json')))
+
 Pod::Spec.new do |s|
   s.name = 'ChessyStockfishEngine'
-  s.version = '19.0.0'
-  s.summary = 'Private pinned Stockfish 19 engine build'
-  s.homepage = 'https://stockfishchess.org/'
+  s.version = engine.fetch('version')
+  s.summary = "Private pinned #{engine.fetch('displayName')} engine build"
+  s.homepage = engine.fetch('homepage')
   s.author = 'The Stockfish developers'
   s.license = { :type => 'GPL-3.0-or-later', :file => 'vendor/stockfish/Copying.txt' }
   s.platforms = { :ios => '16.4' }
-  s.source = { :git => 'https://github.com/official-stockfish/Stockfish.git', :commit => 'edb0d9db6731067ec50ce619ff372b463bc4dd5d' }
+  s.source = { :git => engine.fetch('repositoryUrl'), :commit => engine.fetch('commit') }
   s.static_framework = true
   sources = %w[
     attacks.cpp benchmark.cpp bitboard.cpp evaluate.cpp misc.cpp movegen.cpp movepick.cpp
@@ -17,7 +21,7 @@ Pod::Spec.new do |s|
   ]
   s.source_files = sources.map { |file| "vendor/stockfish/src/#{file}" } + ['vendor/stockfish/src/**/*.h', 'ios/StockfishBridge.mm']
   s.frameworks = 'Foundation'
-  # React Native's post-install sets a newer target standard; keep this engine on C++17.
+  # Keep C++17 even when React Native changes the build settings.
   s.compiler_flags = '-std=c++17'
   s.private_header_files = 'vendor/stockfish/src/**/*.h'
   s.pod_target_xcconfig = {

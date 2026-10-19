@@ -7,3 +7,5 @@ android/
 .pi/subagents/
 yarn.lock
 modules/chessy-stockfish/vendor/
+assets/openings/index.json
+assets/openings/lichess/

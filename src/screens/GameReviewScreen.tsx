@@ -1,36 +1,47 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
-import { Button, Text } from 'react-native-paper'
+import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
-import { GameReviewResults } from '@/components/chess/GameReviewResults'
-import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
-import { EmptyView } from '@/components/common/EmptyView'
-import { useGameReviewRunner } from '@/hooks/chess/useGameReviewRunner'
-import { useReviewEntry } from '@/hooks/chess/useReviewEntry'
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useSelectedReviewData } from '@/hooks/data/useSelectedReviewData'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import GameReviewResults from '@/components/chess/review/GameReviewResults'
+import Button from '@/components/common/Button'
+import EmptyView from '@/components/common/EmptyView'
+import ErrorView from '@/components/common/ErrorView'
+import LoadingView from '@/components/common/LoadingView'
+import useGameReviewRunner from '@/hooks/chess/useGameReviewRunner'
+import useReviewEntry from '@/hooks/chess/useReviewEntry'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useSelectedReviewData from '@/hooks/data/useSelectedReviewData'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { GameReviewScreenProps } from '@/types/navigation'
-import { deriveValidatedMoveReviews } from '@/utils/chess/moveReview'
-import { buildSourceFrames, prepareReview } from '@/utils/chess/reviewPresentation'
+import { deriveValidatedMoveReviews } from '@/utils/chess/review/moveReview'
+import { buildSourceFrames, prepareReview } from '@/utils/chess/review/reviewPresentation'
 
-export const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
+const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
   const { boardId, entryIntent } = route.params
+
   const { colors } = useAppTheme()
+
   const resource = useSelectedReviewData(boardId)
+
   const commands = useBoardCommands()
+
   const board = resource.data?.board ?? null
+
   const runner = useGameReviewRunner(
     board,
     resource.data?.settings.analysisProfile ?? 'quick',
     commands.saveGameReview,
     { eligible: resource.status === 'ready', hasCompletedReview: Boolean(resource.data?.review) }
   )
+
   const { snapshot } = runner
+
   const evidence = snapshot.unsavedReview ?? resource.data?.review ?? null
+
   const sourceFrames = useMemo(() => buildSourceFrames(board?.moves ?? []), [board?.moves])
+
   const presentation = useMemo(() => {
     try {
       return {
@@ -43,6 +54,7 @@ export const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
       return { model: null, failed: true }
     }
   }, [evidence, sourceFrames])
+
   const entry = useReviewEntry({
     intentKey: `${route.key}:${entryIntent ?? route.key}`,
     ready: resource.status === 'ready',
@@ -52,15 +64,24 @@ export const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
     started: snapshot.status === 'running',
     start: runner.start,
   })
+
+  if (resource.status === 'error') {
+    return <ErrorView onRetry={resource.retry} />
+  }
+
+  if (resource.status !== 'ready') {
+    return <LoadingView />
+  }
+
   const showingProgress =
     !presentation.failed &&
-    (resource.status === 'loading' ||
-      snapshot.status === 'running' ||
+    (snapshot.status === 'running' ||
       (snapshot.status === 'saved' && !presentation.model) ||
       (snapshot.status === 'idle' &&
         !presentation.model &&
         entry.pending &&
         Boolean(board?.moves.length)))
+
   const progress = showingProgress
     ? {
         ratio: snapshot.progress
@@ -70,57 +91,82 @@ export const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
         cancel: snapshot.status === 'running' ? runner.cancel : undefined,
       }
     : null
-  const notice = snapshot.unsavedReview ? (
-    <View style={{ backgroundColor: colors.errorContainer, padding: Dimens.spacing.small }}>
-      <Text style={{ color: colors.onErrorContainer }}>Not saved. Retry before leaving.</Text>
 
-      <Button disabled={!runner.canRetrySave} onPress={runner.retrySave}>
-        Retry saving
-      </Button>
-    </View>
-  ) : presentation.failed ? (
-    <View>
-      <Text>Could not open the review.</Text>
+  const message = !board?.moves.length
+    ? 'No moves to review.'
+    : snapshot.status === 'cancelled'
+      ? 'Review stopped.'
+      : ''
 
-      <Button onPress={resource.retry}>Reload review</Button>
-    </View>
-  ) : !presentation.model && !showingProgress ? (
-    <View>
-      <Text>
-        {!board?.moves.length
-          ? 'No moves to review.'
-          : snapshot.status === 'error'
-            ? 'Could not complete the review.'
-            : snapshot.status === 'cancelled'
-              ? 'Review stopped.'
-              : ''}
-      </Text>
+  const renderNotice = () => {
+    if (snapshot.unsavedReview) {
+      return (
+        <View style={{ backgroundColor: colors.errorContainer, padding: Dimens.padding.small }}>
+          <Text style={{ color: colors.onErrorContainer }}>Not saved. Retry before leaving.</Text>
 
-      <Button mode='contained' disabled={!runner.canStart} onPress={runner.start}>
-        Review
-      </Button>
-    </View>
-  ) : null
+          <Button disabled={!runner.canRetrySave} onPress={runner.retrySave}>
+            Retry saving
+          </Button>
+        </View>
+      )
+    }
+
+    if (presentation.failed) {
+      return (
+        <ErrorView
+          title='Could not open the review.'
+          onRetry={resource.retry}
+          retryLabel='Reload review'
+        />
+      )
+    }
+
+    if (presentation.model || showingProgress) {
+      return null
+    }
+
+    if (board?.moves.length && snapshot.status === 'error') {
+      return (
+        <ErrorView
+          title='Could not complete the review.'
+          onRetry={runner.start}
+          retryLabel='Review'
+          retryButtonProps={{ mode: 'contained', disabled: !runner.canStart }}
+        />
+      )
+    }
+
+    return (
+      <View>
+        <Text>{message}</Text>
+
+        <Button mode='contained' disabled={!runner.canStart} onPress={runner.start}>
+          Review
+        </Button>
+      </View>
+    )
+  }
 
   return (
     <SafeAreaView
       edges={{ left: true, right: true, bottom: true }}
       style={{ flex: 1, backgroundColor: colors.background }}
     >
-      {resource.status === 'error' ? (
-        <DatabaseReadStatus status='error' retry={resource.retry} subject='this game and review' />
-      ) : resource.status === 'ready' && !board ? (
+      {!board ? (
         <EmptyView title='Game unavailable' description='It may have been deleted.' />
       ) : (
         <GameReviewResults
+          settings={resource.data.settings}
           boardId={boardId}
           board={board}
           sourceFrames={sourceFrames}
           prepared={presentation.model}
           progress={progress}
-          notice={notice}
+          notice={renderNotice()}
         />
       )}
     </SafeAreaView>
   )
 }
+
+export default GameReviewScreen

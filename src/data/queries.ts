@@ -1,15 +1,15 @@
-import { asc, eq, getTableColumns } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 
+import { gameMetadataSchema } from '@/schemas/games'
 import type { BoardRecord, SavedBoardRecord } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { GameMetadata, ValidatedGameReview } from '@/types/games'
 import type { Preferences } from '@/types/settings'
-import { gameMetadataSchema } from '@/utils/chess/gameSchemas'
-import { replayMoves } from '@/utils/chess/position'
-import { validateGameReview } from '@/utils/chess/review'
-import { getGameStatus } from '@/utils/chess/status'
+import { replayMoves } from '@/utils/chess/board/position'
+import { getGameStatus, isGameCompleted } from '@/utils/chess/board/status'
+import validateGameReview from '@/utils/chess/review/review'
 
-import { boards, gameMetadata, gameReviews, moves, settings } from './schema'
+import { boards, gameMetadata, gameReviews, settings } from './schema'
 
 export const readSettingsRow = (db: ChessDatabase) => {
   const row = db.select().from(settings).where(eq(settings.id, 1)).get()
@@ -24,7 +24,12 @@ export const readSettingsRow = (db: ChessDatabase) => {
 export const readSettings = (db: ChessDatabase): Preferences => {
   const row = readSettingsRow(db)
 
-  return { analysisProfile: row.analysisProfile, showSuggestionArrow: row.showSuggestionArrow }
+  return {
+    analysisProfile: row.analysisProfile,
+    showSuggestionArrow: row.showSuggestionArrow,
+    moveSounds: row.moveSounds,
+    moveHaptics: row.moveHaptics,
+  }
 }
 
 export const readGameMetadata = (db: ChessDatabase, id: string): GameMetadata | null => {
@@ -113,6 +118,8 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     throw new Error('Board history is incomplete')
   }
 
+  const moves = row.moves.map(move => move.uci)
+
   return {
     id: row.id,
     name: row.name,
@@ -120,15 +127,14 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     orientation: row.orientation,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    moves: row.moves.map(move => move.uci),
+    moves,
     gameStatus: getGameStatus(
-      row.moves.map(move => move.uci),
+      moves,
       row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined
     ),
   }
 }
 
-/** Selection, board metadata and ordered history come from one SQLite snapshot. */
 export const readActiveBoard = (db: ChessDatabase): SavedBoardRecord | null => {
   const row = db.query.settings
     .findFirst({
@@ -151,69 +157,25 @@ export const readActiveBoard = (db: ChessDatabase): SavedBoardRecord | null => {
   return row.activeBoard ? toBoardRecord(row.activeBoard) : null
 }
 
-/** One snapshot; list rows need review presence, not the per-position evidence JSON. */
 export const readReviewGames = (db: ChessDatabase) => {
-  const rows = db
-    .select({
-      ...getTableColumns(boards),
-      movePly: moves.ply,
-      moveUci: moves.uci,
-      importedBoardId: gameMetadata.boardId,
-      importedAt: gameMetadata.importedAt,
-      headersJson: gameMetadata.headersJson,
-      reviewedBoardId: gameReviews.boardId,
+  const rows = db.query.boards
+    .findMany({
+      orderBy: [asc(boards.createdAt), asc(boards.id)],
+      with: {
+        moves: {
+          columns: { ply: true, uci: true },
+          orderBy: (moves, { asc }) => [asc(moves.ply)],
+        },
+        gameMetadata: true,
+        gameReview: { columns: { boardId: true } },
+      },
     })
-    .from(boards)
-    .leftJoin(moves, eq(moves.boardId, boards.id))
-    .leftJoin(gameMetadata, eq(gameMetadata.boardId, boards.id))
-    .leftJoin(gameReviews, eq(gameReviews.boardId, boards.id))
-    .orderBy(asc(boards.createdAt), asc(boards.id), asc(moves.ply))
-    .all()
-  const games = new Map<
-    string,
-    {
-      summary: typeof boards.$inferSelect
-      moves: BoardWithMoves['moves']
-      metadata: typeof gameMetadata.$inferSelect | null
-      hasReview: boolean
-    }
-  >()
+    .sync()
 
-  for (const row of rows) {
-    const {
-      movePly,
-      moveUci,
-      importedBoardId,
-      importedAt,
-      headersJson,
-      reviewedBoardId,
-      ...summary
-    } = row
-    let game = games.get(summary.id)
-
-    if (!game) {
-      game = {
-        summary,
-        moves: [],
-        metadata:
-          importedBoardId !== null
-            ? { boardId: importedBoardId, importedAt: importedAt!, headersJson: headersJson! }
-            : null,
-        hasReview: reviewedBoardId !== null,
-      }
-
-      games.set(summary.id, game)
-    }
-
-    if (movePly !== null && moveUci !== null) {
-      game.moves.push({ ply: movePly, uci: moveUci })
-    }
-  }
-
-  return [...games.values()].flatMap(({ summary, moves, metadata, hasReview }) => {
-    const board = toBoardRecord({ ...summary, moves, gameMetadata: metadata })
-    const completed = board.gameStatus.finished
-    const imported = metadata !== null
+  return rows.flatMap(({ moves, gameMetadata, gameReview, ...summary }) => {
+    const board = toBoardRecord({ ...summary, moves, gameMetadata })
+    const completed = isGameCompleted(board)
+    const imported = gameMetadata !== null
 
     return imported || completed
       ? [
@@ -227,7 +189,7 @@ export const readReviewGames = (db: ChessDatabase) => {
               board.cursor === board.moves.length
                 ? summary.currentFen
                 : replayMoves(board.moves).fen(),
-            hasReview,
+            hasReview: gameReview !== null,
           },
         ]
       : []
@@ -251,11 +213,10 @@ export const readBoardSummaries = (db: ChessDatabase) => {
   return rows.map(({ moves, gameMetadata, ...summary }) => {
     const board = toBoardRecord({ ...summary, moves, gameMetadata })
 
-    return { ...summary, completed: board.gameStatus.finished, gameStatus: board.gameStatus }
+    return { ...summary, completed: isGameCompleted(board), gameStatus: board.gameStatus }
   })
 }
 
-/** Selected review resources share one read transaction, independent of active selection. */
 export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
   return db.transaction(tx => {
     const preferences = readSettings(tx)
@@ -280,5 +241,3 @@ export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
     }
   })
 }
-
-export type SelectedReviewData = ReturnType<typeof readSelectedReviewData>

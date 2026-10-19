@@ -1,20 +1,22 @@
 import { Chess } from 'chess.js'
 
-import { analysisProfiles } from '@/constants/settings'
+import analysisProfiles from '@/constants/settings'
+import stockfish from '@/constants/stockfish'
+import { gameReviewVersion } from '@/schemas/games'
 import type { BoardRecord } from '@/types/boards'
 import type { ValidatedGameReview, ReviewPosition, ReviewProgress } from '@/types/games'
 import type { AnalysisProfile } from '@/types/settings'
-import { validateAnalysisEvidence } from '@/utils/chess/analysisEvidence'
-import { gameReviewVersion } from '@/utils/chess/gameSchemas'
-import { maxGamePlies } from '@/utils/chess/pgn'
-import { playUci, positionKey, replayMoves } from '@/utils/chess/position'
-import { maxReviewPvPlies, validateGameReview } from '@/utils/chess/review'
+import validateAnalysisEvidence from '@/utils/chess/analysis/analysisEvidence'
+import { playUci, positionKey, replayMoves } from '@/utils/chess/board/position'
+import { isReviewPositionTerminal } from '@/utils/chess/board/status'
+import { maxGamePlies } from '@/utils/chess/game/pgn'
+import validateGameReview, { maxReviewPvPlies } from '@/utils/chess/review/review'
 
-import { analyzePosition } from './stockfish'
+import analyzePosition from './stockfish'
 
 let runSequence = 0
 
-export const runGameReview = async (
+const runGameReview = async (
   input: { boardId: string; sourceMoves: readonly string[]; profile: AnalysisProfile },
   signal: AbortSignal,
   onProgress?: (progress: ReviewProgress) => void
@@ -49,7 +51,7 @@ export const runGameReview = async (
       playUci(chess, sourceMoves[ply - 1])
     }
 
-    if (chess.moves().length === 0 || chess.isInsufficientMaterial()) {
+    if (isReviewPositionTerminal(chess)) {
       positions.push({ ply, bestMove: null, lines: [] })
     } else {
       const board: BoardRecord = {
@@ -98,7 +100,7 @@ export const runGameReview = async (
 
   return validateGameReview({
     version: gameReviewVersion,
-    engineVersion: 'Stockfish 19 (sf_19 edb0d9db6731067ec50ce619ff372b463bc4dd5d)',
+    engineVersion: stockfish.reviewVersion,
     profile,
     nodes,
     sourceMoves,
@@ -106,3 +108,5 @@ export const runGameReview = async (
     positions,
   })
 }
+
+export default runGameReview

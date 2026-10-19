@@ -1,14 +1,12 @@
-import { RectButton } from 'react-native-gesture-handler'
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable'
-import { Text } from 'react-native-paper'
+import { TouchableRipple } from 'react-native-paper'
 
-import { BoardPreviewRow } from '@/components/boards/BoardPreviewRow'
-import { BoardPreview } from '@/components/chess/BoardPreview'
-import { VectorIcon } from '@/components/common/VectorIcon'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import BoardPreviewRow from '@/components/boards/BoardPreviewRow'
+import BoardPreview from '@/components/chess/board/BoardPreview'
+import VectorIcon from '@/components/common/VectorIcon'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { BoardSummary } from '@/types/boards'
-import { getBoardSummaryStatus } from '@/utils/chess/status'
 
 type Props = {
   board: BoardSummary
@@ -17,16 +15,18 @@ type Props = {
   onDelete: (board: BoardSummary) => void
 }
 
-export const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
+const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
   const { colors } = useAppTheme()
-  const status = getBoardSummaryStatus(board.currentFen)
 
   return (
     <Swipeable
+      containerStyle={{ borderRadius: Dimens.radius.medium, overflow: 'hidden' }}
       overshootRight={false}
       renderRightActions={(_progress, _translation, swipeable) => (
-        <RectButton
+        <TouchableRipple
           testID={`delete-board-${index}`}
+          accessibilityRole='button'
+          accessibilityLabel={`Delete ${board.name}`}
           onPress={() => {
             swipeable.close()
             onDelete(board)
@@ -34,22 +34,26 @@ export const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
           style={{
             justifyContent: 'center',
             alignItems: 'center',
-            paddingHorizontal: Dimens.spacing.large,
+            paddingHorizontal: Dimens.padding.large,
             backgroundColor: colors.error,
             minWidth: 48,
           }}
         >
           <VectorIcon name='trash-can-outline' color={colors.onError} />
-        </RectButton>
+        </TouchableRipple>
       )}
     >
-      <RectButton
+      <TouchableRipple
         testID={`open-board-${index}`}
+        accessibilityRole='button'
         onPress={() => onOpen(board)}
-        style={{ backgroundColor: colors.background }}
+        borderless
+        style={{ borderRadius: Dimens.radius.medium }}
       >
         <BoardPreviewRow
-          previewStyle={{ width: '38%', maxWidth: 168 }}
+          title={board.name}
+          fen={board.currentFen}
+          gameStatus={board.gameStatus}
           preview={
             <BoardPreview
               boardId={board.id}
@@ -57,16 +61,10 @@ export const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
               orientation={board.orientation}
             />
           }
-        >
-          <Text variant='titleMedium' style={{ color: colors.onSurface, fontWeight: '500' }}>
-            {board.name}
-          </Text>
-
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
-            {`${status}${board.lastMoveSan ? ` · ${board.lastMoveSan}` : ''}`}
-          </Text>
-        </BoardPreviewRow>
-      </RectButton>
+        />
+      </TouchableRipple>
     </Swipeable>
   )
 }
+
+export default BoardListItem

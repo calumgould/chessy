@@ -150,7 +150,7 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
   auto engine = std::make_unique<Stockfish::Engine>(std::filesystem::path(_networkPath.UTF8String));
 
   engine->set_on_verify_network([](std::string_view message) {
-    // Upstream calls this callback before its fatal network-verification exit.
+    // Report a bad engine file before Stockfish can close the app.
     if (message.substr(0, 6) == "ERROR:") {
       throw std::runtime_error(std::string(message));
     }
@@ -345,7 +345,7 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
             return;
           }
 
-          // Joining belongs to the control queue, never to a Stockfish worker callback.
+          // Wait elsewhere so this worker does not wait for itself to finish.
           dispatch_async(owner->_control, ^{
             if (owner->_activeGeneration != generation || !owner->_activeCompletion) {
               return;

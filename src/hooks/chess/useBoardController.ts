@@ -1,33 +1,52 @@
 import { useMemo } from 'react'
 
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import type { BoardRecord } from '@/types/boards'
+import type { OnMoveFeedback } from '@/types/feedback'
 import type { Preferences } from '@/types/settings'
-import { getBoardPosition } from '@/utils/chess/position'
-import { isFinishedBoard } from '@/utils/chess/status'
+import { getOppositeOrientation } from '@/utils/chess/board/orientation'
+import { getBoardPosition } from '@/utils/chess/board/position'
+import { isGameCompleted } from '@/utils/chess/board/status'
+import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
 
-import { useBoardAnalysis } from './useBoardAnalysis'
-import { useBoardInteraction } from './useBoardInteraction'
+import useBoardAnalysis from './useBoardAnalysis'
+import useBoardInteraction from './useBoardInteraction'
 
-export const useBoardController = (board: BoardRecord, settings: Preferences) => {
+const useBoardController = (
+  board: BoardRecord,
+  settings: Preferences,
+  feedback: OnMoveFeedback
+) => {
   const commands = useBoardCommands()
-  const mutation = useDatabaseMutation()
+
+  const databaseMutation = useDatabaseMutation()
+
   const position = useMemo(() => getBoardPosition(board), [board])
-  const readOnly = useMemo(() => isFinishedBoard(board), [board])
+  const readOnly = useMemo(() => isGameCompleted(board), [board])
+
   const analysis = useBoardAnalysis(board, position.noLegalMoves, settings.analysisProfile)
-  const interaction = useBoardInteraction(board, position)
+  const interaction = useBoardInteraction(board, position, feedback)
+
   const { playMove } = interaction
   const { explanation } = analysis
 
-  const changeCursor = (cursor: number) => {
-    mutation.run(() => commands.setCursor(board.id, cursor))
+  const changeCursor = (cursor: number, jump = false) => {
+    const result = databaseMutation.run(() => commands.setCursor(board.id, cursor))
+
+    if (result.ok && result.value) {
+      const event = cursorFeedback(board.moves, board.cursor, cursor, false, jump)
+
+      if (event) {
+        feedback(event)
+      }
+    }
   }
 
   const flipBoard = () => {
-    const orientation = board.orientation === 'white' ? 'black' : 'white'
+    const orientation = getOppositeOrientation(board.orientation)
 
-    mutation.run(() => commands.setOrientation(board.id, orientation))
+    databaseMutation.run(() => commands.setOrientation(board.id, orientation))
   }
 
   const playSuggestedMove = (uci: string) => {
@@ -55,9 +74,11 @@ export const useBoardController = (board: BoardRecord, settings: Preferences) =>
     readOnly,
     analysis,
     interaction,
-    mutation,
+    databaseMutation,
     changeCursor,
     flipBoard,
     playSuggestedMove,
   }
 }
+
+export default useBoardController

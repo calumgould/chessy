@@ -2,8 +2,7 @@ import { useIsFocused } from '@react-navigation/native'
 import { useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
-/** Focus and profile changes cannot rearm a consumed entry intent. */
-export const useReviewEntry = ({
+const useReviewEntry = ({
   intentKey = 'entry',
   ready,
   failed,
@@ -21,12 +20,14 @@ export const useReviewEntry = ({
   start: () => Promise<void>
 }) => {
   const focused = useIsFocused()
+
   const [intent, setIntent] = useState({
     key: intentKey,
     consumed: false,
     wasFocused: focused,
     calculate: false,
   })
+
   const executed = useRef<string | null>(null)
 
   if (intent.key !== intentKey) {
@@ -73,3 +74,5 @@ export const useReviewEntry = ({
 
   return { pending: !intent.consumed || intent.calculate }
 }
+
+export default useReviewEntry

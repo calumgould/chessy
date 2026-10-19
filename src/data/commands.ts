@@ -1,25 +1,30 @@
 import { DEFAULT_POSITION } from 'chess.js'
 import { and, asc, eq, gt, sql } from 'drizzle-orm'
-import { z } from 'zod'
 
+import { analysisProfileSchema } from '@/schemas/analysis'
+import { boardCursorSchema, boardNameSchema, boardOrientationSchema } from '@/schemas/boards'
+import { booleanSettingSchema, moveFeedbackSettingSchema } from '@/schemas/settings'
 import type { MoveInput, BoardOrientation } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
-import type { GameReview } from '@/types/games'
+import type { GameReview, ValidatedGameReview } from '@/types/games'
+import type { DeepReadonly } from '@/types/readonly'
 import type { AnalysisProfile } from '@/types/settings'
-import { analysisProfileSchema } from '@/utils/chess/analysisSchemas'
-import { parsePgn } from '@/utils/chess/pgn'
-import { playUci, positionKey, replayMoves, visibleMoves } from '@/utils/chess/position'
-import { validateGameReview } from '@/utils/chess/review'
-import { CommandError } from '@/utils/data/CommandError'
+import { playUci, positionKey, replayMoves, visibleMoves } from '@/utils/chess/board/position'
+import { isGameCompleted } from '@/utils/chess/board/status'
+import parsePgn from '@/utils/chess/game/pgn'
+import validateGameReview from '@/utils/chess/review/review'
+import createChessyError from '@/utils/errors/ChessyError'
 
 import { readBoard, readSettingsRow } from './queries'
 import { boards, gameMetadata, gameReviews, moves, settings } from './schema'
 
 const validName = (name: string) => {
-  const parsed = z.string().trim().min(1).safeParse(name)
+  const parsed = boardNameSchema.safeParse(name)
 
   if (!parsed.success) {
-    throw new CommandError('invalid', 'Enter a board name.')
+    throw createChessyError('command.invalid', 'Enter a board name.', {
+      userMessage: 'Enter a board name.',
+    })
   }
 
   return parsed.data
@@ -29,7 +34,9 @@ const requireBoardRow = (db: ChessDatabase, id: string) => {
   const board = db.select().from(boards).where(eq(boards.id, id)).get()
 
   if (!board) {
-    throw new CommandError('missing', 'This board is no longer available.')
+    throw createChessyError('command.missing', 'This board is no longer available.', {
+      userMessage: 'This board is no longer available.',
+    })
   }
 
   return board
@@ -37,7 +44,7 @@ const requireBoardRow = (db: ChessDatabase, id: string) => {
 
 const updatedAt = (previous: number) => Math.max(Date.now(), previous + 1)
 
-export const createCommands = (db: ChessDatabase) => ({
+const createCommands = (db: ChessDatabase) => ({
   importPgn(pgn: string, name?: string): string {
     const parsed = parsePgn(pgn)
     const trimmed = validName(name ?? parsed.suggestedName)
@@ -84,13 +91,17 @@ export const createCommands = (db: ChessDatabase) => ({
     )
   },
 
-  saveGameReview(id: string, value: GameReview): boolean {
-    let review: GameReview
+  saveGameReview(id: string, value: DeepReadonly<GameReview>): boolean {
+    let review: ValidatedGameReview
 
     try {
       review = validateGameReview(value)
-    } catch {
-      throw new CommandError('invalid', 'This review is incomplete or unsupported. Run it again.')
+    } catch (cause) {
+      throw createChessyError(
+        'command.invalid',
+        'This review is incomplete or unsupported. Run it again.',
+        { userMessage: 'This review is incomplete or unsupported. Run it again.', cause }
+      )
     }
 
     const reviewJson = JSON.stringify(review)
@@ -100,11 +111,17 @@ export const createCommands = (db: ChessDatabase) => ({
         const board = readBoard(tx, id)
 
         if (!board) {
-          throw new CommandError('missing', 'This board is no longer available.')
+          throw createChessyError('command.missing', 'This board is no longer available.', {
+            userMessage: 'This board is no longer available.',
+          })
         }
 
         if (JSON.stringify(board.moves) !== JSON.stringify(review.sourceMoves)) {
-          throw new CommandError('stale', 'The game changed. Run a new review of the saved moves.')
+          throw createChessyError(
+            'command.stale',
+            'The game changed. Run a new review of the saved moves.',
+            { userMessage: 'The game changed. Run a new review of the saved moves.' }
+          )
         }
 
         const previous = tx.select().from(gameReviews).where(eq(gameReviews.boardId, id)).get()
@@ -114,7 +131,9 @@ export const createCommands = (db: ChessDatabase) => ({
         }
 
         if (previous) {
-          throw new CommandError('invalid', 'This game already has a completed review.')
+          throw createChessyError('command.invalid', 'This game already has a completed review.', {
+            userMessage: 'This game already has a completed review.',
+          })
         }
 
         tx.insert(gameReviews).values({ boardId: id, reviewJson }).run()
@@ -226,8 +245,10 @@ export const createCommands = (db: ChessDatabase) => ({
   },
 
   setOrientation(id: string, orientation: BoardOrientation): boolean {
-    if (!z.enum(['white', 'black']).safeParse(orientation).success) {
-      throw new CommandError('invalid', 'Choose a valid board orientation.')
+    if (!boardOrientationSchema.safeParse(orientation).success) {
+      throw createChessyError('command.invalid', 'Choose a valid board orientation.', {
+        userMessage: 'Choose a valid board orientation.',
+      })
     }
 
     return db.transaction(
@@ -255,14 +276,15 @@ export const createCommands = (db: ChessDatabase) => ({
         const board = readBoard(tx, id)
 
         if (!board) {
-          throw new CommandError('missing', 'This board is no longer available.')
+          throw createChessyError('command.missing', 'This board is no longer available.', {
+            userMessage: 'This board is no longer available.',
+          })
         }
 
-        if (
-          !z.number().nonnegative().refine(Number.isInteger).safeParse(cursor).success ||
-          cursor > board.moves.length
-        ) {
-          throw new CommandError('invalid', 'Choose a valid history position.')
+        if (!boardCursorSchema.safeParse(cursor).success || cursor > board.moves.length) {
+          throw createChessyError('command.invalid', 'Choose a valid history position.', {
+            userMessage: 'Choose a valid history position.',
+          })
         }
 
         if (cursor === board.cursor) {
@@ -287,8 +309,8 @@ export const createCommands = (db: ChessDatabase) => ({
     )
   },
 
-  playMove(input: MoveInput): void {
-    db.transaction(
+  playMove(input: MoveInput): 'move' | 'capture' {
+    return db.transaction(
       tx => {
         const board = readBoard(tx, input.boardId)
 
@@ -297,25 +319,33 @@ export const createCommands = (db: ChessDatabase) => ({
           readSettingsRow(tx).activeBoardId !== input.boardId ||
           positionKey(board) !== input.positionKey
         ) {
-          throw new CommandError(
-            'stale',
-            'The board changed. Choose a move from the current position.'
+          throw createChessyError(
+            'command.stale',
+            'The board changed. Choose a move from the current position.',
+            { userMessage: 'The board changed. Choose a move from the current position.' }
           )
         }
 
-        if (board.gameStatus.finished) {
-          throw new CommandError(
-            'invalid',
-            'This game is finished. Browse its saved moves instead.'
+        if (isGameCompleted(board)) {
+          throw createChessyError(
+            'command.invalid',
+            'This game is finished. Browse its saved moves instead.',
+            { userMessage: 'This game is finished. Browse its saved moves instead.' }
           )
         }
 
         const chess = replayMoves(visibleMoves(board))
 
+        let captured: boolean
+
         try {
-          playUci(chess, input.uci)
-        } catch {
-          throw new CommandError('invalid', 'This move is not legal in the current position.')
+          captured = Boolean(playUci(chess, input.uci).captured)
+        } catch (cause) {
+          throw createChessyError(
+            'command.invalid',
+            'This move is not legal in the current position.',
+            { userMessage: 'This move is not legal in the current position.', cause }
+          )
         }
 
         const sourceChanged =
@@ -342,6 +372,35 @@ export const createCommands = (db: ChessDatabase) => ({
           })
           .where(eq(boards.id, board.id))
           .run()
+
+        return captured ? 'capture' : 'move'
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
+  setMoveFeedback(setting: 'moveSounds' | 'moveHaptics', enabled: boolean): boolean {
+    if (
+      !moveFeedbackSettingSchema.safeParse(setting).success ||
+      !booleanSettingSchema.safeParse(enabled).success
+    ) {
+      throw createChessyError('command.invalid', 'Choose a valid feedback setting.', {
+        userMessage: 'Choose a valid feedback setting.',
+      })
+    }
+
+    return db.transaction(
+      tx => {
+        if (readSettingsRow(tx)[setting] === enabled) {
+          return false
+        }
+
+        tx.update(settings)
+          .set({ [setting]: enabled })
+          .where(eq(settings.id, 1))
+          .run()
+
+        return true
       },
       { behavior: 'immediate' }
     )
@@ -349,7 +408,9 @@ export const createCommands = (db: ChessDatabase) => ({
 
   setAnalysisProfile(profile: AnalysisProfile): boolean {
     if (!analysisProfileSchema.safeParse(profile).success) {
-      throw new CommandError('invalid', 'Choose a valid analysis profile.')
+      throw createChessyError('command.invalid', 'Choose a valid analysis profile.', {
+        userMessage: 'Choose a valid analysis profile.',
+      })
     }
 
     return db.transaction(
@@ -367,8 +428,10 @@ export const createCommands = (db: ChessDatabase) => ({
   },
 
   setShowSuggestionArrow(show: boolean): boolean {
-    if (!z.boolean().safeParse(show).success) {
-      throw new CommandError('invalid', 'Choose a valid arrow setting.')
+    if (!booleanSettingSchema.safeParse(show).success) {
+      throw createChessyError('command.invalid', 'Choose a valid arrow setting.', {
+        userMessage: 'Choose a valid arrow setting.',
+      })
     }
 
     return db.transaction(
@@ -385,3 +448,5 @@ export const createCommands = (db: ChessDatabase) => ({
     )
   },
 })
+
+export default createCommands

@@ -1,142 +1,152 @@
 import { View } from 'react-native'
-import { RectButton } from 'react-native-gesture-handler'
-import { Divider, RadioButton, Switch, Text } from 'react-native-paper'
+import { Divider, RadioButton, Switch, Text, TouchableRipple } from 'react-native-paper'
 
-import { VectorIcon } from '@/components/common/VectorIcon'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import VectorIcon from '@/components/common/VectorIcon'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { VectorIconName } from '@/types/icons'
+
+type SideItem =
+  | { type: 'icon'; icon: VectorIconName }
+  | {
+      type: 'radio'
+      value: string
+      status: 'checked' | 'unchecked'
+      onPress: () => void
+    }
+  | {
+      type: 'switch'
+      value: boolean
+      onValueChange: (value: boolean) => void
+      testID: string
+    }
 
 type ActionListItemProps = {
   label: string
   subtitle?: string
+  onPress: () => void
   disabled?: boolean
   testID?: string
   showDivider?: boolean
-  rightItem:
-    | { type: 'action'; icon: VectorIconName; onPress: () => void }
-    | {
-        type: 'radio'
-        value: string
-        selected: boolean
-        onPress: () => void
-      }
-    | {
-        type: 'switch'
-        value: boolean
-        onValueChange: (value: boolean) => void
-        testID: string
-      }
+  showChevron?: boolean
+  leftItem?: Extract<SideItem, { type: 'icon' }>
+  rightItem?: Exclude<SideItem, { type: 'icon' }>
 }
 
-export const ActionListItem = ({
+const ActionListItem = ({
   label,
   subtitle,
+  onPress,
   disabled = false,
   testID,
   showDivider,
+  showChevron,
+  leftItem,
   rightItem,
 }: ActionListItemProps) => {
   const { colors } = useAppTheme()
 
-  if (rightItem.type === 'action') {
-    return (
-      <View>
-        <RectButton testID={testID} enabled={!disabled} onPress={rightItem.onPress}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: Dimens.spacing.medium,
-              paddingVertical: Dimens.spacing.medium,
-            }}
-          >
-            <VectorIcon
-              name={rightItem.icon}
-              color={disabled ? colors.onSurfaceDisabled : colors.primary}
-            />
-
-            <View style={{ flex: 1, gap: Dimens.spacing.small / 2 }}>
-              <Text
-                variant='titleMedium'
-                style={{ color: disabled ? colors.onSurfaceDisabled : colors.onSurface }}
-              >
-                {label}
-              </Text>
-
-              {subtitle ? <Text variant='bodySmall'>{subtitle}</Text> : null}
-            </View>
-
-            <VectorIcon name='chevron-right' color={colors.onSurfaceVariant} />
-          </View>
-        </RectButton>
-
-        {showDivider ? <Divider /> : null}
-      </View>
-    )
-  }
-
-  const handlePress = () => {
-    if (rightItem.type === 'radio') {
-      rightItem.onPress()
-    } else {
-      rightItem.onValueChange(!rightItem.value)
+  const renderItem = (item?: SideItem) => {
+    switch (item?.type) {
+      case 'icon':
+        return (
+          <VectorIcon
+            name={item.icon}
+            color={disabled ? colors.onSurfaceDisabled : colors.primary}
+          />
+        )
+      case 'radio':
+        return (
+          <RadioButton
+            value={item.value}
+            status={item.status}
+            disabled={disabled}
+            onPress={item.onPress}
+            color={colors.primary}
+            uncheckedColor={colors.onSurfaceVariant}
+          />
+        )
+      case 'switch':
+        return (
+          <Switch
+            testID={item.testID}
+            value={item.value}
+            disabled={disabled}
+            onValueChange={item.onValueChange}
+          />
+        )
+      default:
+        return null
     }
   }
 
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <RectButton
+        <TouchableRipple
           testID={testID}
-          enabled={!disabled}
-          onPress={handlePress}
-          style={{
-            flex: 1,
-            paddingVertical: Dimens.spacing.medium,
-            paddingRight: Dimens.spacing.medium,
-          }}
+          accessibilityRole={rightItem?.type ?? 'button'}
+          accessibilityState={
+            rightItem
+              ? {
+                  checked:
+                    rightItem.type === 'radio' ? rightItem.status === 'checked' : rightItem.value,
+                  disabled,
+                }
+              : undefined
+          }
+          disabled={disabled}
+          onPress={onPress}
+          style={{ flex: 1 }}
         >
-          <Text
-            variant='labelLarge'
-            style={{ color: disabled ? colors.onSurfaceDisabled : colors.onSurface }}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: Dimens.margin.medium,
+              paddingVertical: Dimens.padding.medium,
+              paddingRight: rightItem ? Dimens.padding.medium : 0,
+            }}
           >
-            {label}
-          </Text>
+            {renderItem(leftItem)}
 
-          {subtitle ? (
-            <Text
-              variant='labelSmall'
-              style={{
-                color: disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant,
-                marginTop: Dimens.spacing.small,
-              }}
-            >
-              {subtitle}
-            </Text>
-          ) : null}
-        </RectButton>
+            <View style={{ flex: 1 }}>
+              <Text
+                variant={rightItem ? 'labelLarge' : 'titleMedium'}
+                style={{ color: disabled ? colors.onSurfaceDisabled : colors.onSurface }}
+              >
+                {label}
+              </Text>
 
-        {rightItem.type === 'radio' ? (
-          <RadioButton
-            value={rightItem.value}
-            status={rightItem.selected ? 'checked' : 'unchecked'}
-            disabled={disabled}
-            onPress={rightItem.onPress}
-            color={colors.primary}
-            uncheckedColor={colors.onSurfaceVariant}
-          />
-        ) : (
-          <Switch
-            testID={rightItem.testID}
-            value={rightItem.value}
-            disabled={disabled}
-            onValueChange={rightItem.onValueChange}
-          />
-        )}
+              {subtitle ? (
+                <Text
+                  variant={rightItem ? 'labelSmall' : 'bodySmall'}
+                  style={
+                    rightItem
+                      ? {
+                          color: disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant,
+                          marginTop: Dimens.margin.small,
+                        }
+                      : { marginTop: Dimens.margin.small / 2 }
+                  }
+                >
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+
+            {showChevron ? (
+              <VectorIcon name='chevron-right' color={colors.onSurfaceVariant} />
+            ) : null}
+          </View>
+        </TouchableRipple>
+
+        {renderItem(rightItem)}
       </View>
 
       {showDivider ? <Divider /> : null}
     </View>
   )
 }
+
+export default ActionListItem

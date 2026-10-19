@@ -3,27 +3,23 @@ import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
 import type { DatabaseChangeEvent } from 'expo-sqlite'
 import type { ReactNode } from 'react'
 
-import { DatabaseProvider } from '@/contexts/DatabaseContext'
-import { useActiveBoard } from '@/hooks/data/useActiveBoard'
-import { useBoard } from '@/hooks/data/useBoard'
-import { useBoardSummaries } from '@/hooks/data/useBoardSummaries'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
-import { useDatabaseQuery } from '@/hooks/data/useDatabaseQuery'
-import { useDatabaseStartup } from '@/hooks/data/useDatabaseStartup'
-import { useGameMetadata } from '@/hooks/data/useGameMetadata'
-import { useGameReview } from '@/hooks/data/useGameReview'
-import { useReviewGames } from '@/hooks/data/useReviewGames'
-import { useSelectedReviewData } from '@/hooks/data/useSelectedReviewData'
-import { useSettings } from '@/hooks/data/useSettings'
+import DatabaseProvider from '@/contexts/DatabaseProvider'
+import useActiveBoard from '@/hooks/data/useActiveBoard'
+import useBoardSummaries from '@/hooks/data/useBoardSummaries'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
+import useDatabaseQuery from '@/hooks/data/useDatabaseQuery'
+import useDatabaseStartup from '@/hooks/data/useDatabaseStartup'
+import useReviewGames from '@/hooks/data/useReviewGames'
+import useSelectedReviewData from '@/hooks/data/useSelectedReviewData'
+import useSettings from '@/hooks/data/useSettings'
 import type { ChessConnection } from '@/types/database'
-import { positionKey } from '@/utils/chess/position'
+import { positionKey } from '@/utils/chess/board/position'
+import createExpoClient from '@testing/utils/expoClient'
 
 import migrations from '../../../drizzle/migrations'
-import { createCommands } from '../commands'
+import createCommands from '../commands'
 import { readActiveBoard } from '../queries'
-import { openChessDatabase } from '../startup'
-
-import { createNodeDatabase } from './nodeDatabase'
+import openChessDatabase from '../startup'
 
 const mockListeners = new Set<(event: DatabaseChangeEvent) => void>()
 
@@ -35,15 +31,15 @@ jest.mock('expo-sqlite', () => ({
   },
 }))
 
-jest.mock('../startup', () => ({ openChessDatabase: jest.fn() }))
+jest.mock('../startup', () => ({ __esModule: true, default: jest.fn() }))
 
-let database: ReturnType<typeof createNodeDatabase>
+let database: ReturnType<typeof createExpoClient>
 let commands: ReturnType<typeof createCommands>
 let connection: ChessConnection
 
 beforeEach(async () => {
   jest.clearAllMocks()
-  database = createNodeDatabase()
+  database = createExpoClient()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
   connection = {
@@ -202,95 +198,6 @@ test('mounted snapshots follow moves, cursor changes and inactive, active and fi
   expect(result.current.summaries.data).toEqual([])
 })
 
-test('board-scoped metadata never publishes the previous board after its ID changes', async () => {
-  const first = commands.importPgn('[White "First"]\n1. e4 *')
-  const second = commands.importPgn('[White "Second"]\n1. d4 *')
-  const seen: { requested: string; loaded: string | undefined }[] = []
-  const { result, rerender } = await renderHook(
-    ({ boardId }: { boardId: string }) => {
-      const metadata = useGameMetadata(boardId)
-
-      seen.push({ requested: boardId, loaded: metadata.data?.boardId })
-      return metadata
-    },
-    { wrapper, initialProps: { boardId: first } }
-  )
-
-  expect(result.current.data?.headers.White).toBe('First')
-  await rerender({ boardId: second })
-  expect(result.current.data?.headers.White).toBe('Second')
-  expect(seen.some(snapshot => snapshot.requested === second && snapshot.loaded === first)).toBe(
-    false
-  )
-
-  await act(() => {
-    commands.deleteBoard(second)
-    notify('game_metadata')
-  })
-
-  expect(result.current.data).toBeNull()
-})
-
-test('board-by-ID snapshots gate identity, ignore active selection, and surface read errors and deletion', async () => {
-  const first = commands.importPgn('1. e4 *')
-  const second = commands.importPgn('1. d4 d5 *')
-  const seen: { requested: string; loaded: string | undefined }[] = []
-  const { result, rerender } = await renderHook(
-    ({ boardId }: { boardId: string }) => {
-      const board = useBoard(boardId)
-
-      seen.push({ requested: boardId, loaded: board.data?.id })
-      return board
-    },
-    { wrapper, initialProps: { boardId: first } }
-  )
-
-  expect(result.current.data).toMatchObject({ id: first, moves: ['e2e4'] })
-  expect(readActiveBoard(database.db)?.id).toBe(second)
-  await rerender({ boardId: second })
-  expect(result.current.data).toMatchObject({ id: second, moves: ['d2d4', 'd7d5'] })
-  expect(seen.some(snapshot => snapshot.requested === second && snapshot.loaded === first)).toBe(
-    false
-  )
-
-  const original = result.current.data
-
-  await act(() => {
-    commands.activateBoard(first)
-    notify('settings')
-  })
-
-  expect(result.current.data).toBe(original)
-
-  await act(() => {
-    database.native.prepare('DELETE FROM moves WHERE board_id = ? AND ply = 1').run(second)
-    notify('moves')
-  })
-
-  expect(result.current.status).toBe('error')
-  expect(result.current.data).toBeUndefined()
-  await act(() => {
-    database.native.prepare('INSERT INTO moves VALUES (?, 1, ?)').run(second, 'd2d4')
-    result.current.retry()
-  })
-
-  expect(result.current.data?.id).toBe(second)
-
-  await act(() => {
-    commands.setCursor(second, 0)
-    notify('boards')
-  })
-
-  expect(result.current.data?.cursor).toBe(0)
-  await act(() => {
-    commands.deleteBoard(second)
-    notify('boards')
-  })
-
-  expect(result.current.data).toBeNull()
-  expect(readActiveBoard(database.db)?.id).toBe(first)
-})
-
 test('review games observe only their database and all four owning tables, with read retry', async () => {
   const id = commands.importPgn('1. e4 *')
   const { result } = await renderHook(() => useReviewGames(), { wrapper })
@@ -348,29 +255,6 @@ test('review games observe only their database and all four owning tables, with 
 
   expect(result.current.status).toBe('ready')
   expect(result.current.data).toEqual([])
-})
-
-test('review read errors surface through query state and explicit retry restores absence', async () => {
-  const id = commands.importPgn('1. e4 *')
-  const { result } = await renderHook(() => useGameReview(id), { wrapper })
-
-  expect(result.current.status).toBe('ready')
-  expect(result.current.data).toBeNull()
-  await act(() => {
-    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(id, '{"version":2}')
-    notify('game_reviews')
-  })
-
-  expect(result.current.status).toBe('error')
-  expect(result.current.data).toBeUndefined()
-  expect(result.current.error?.message).toContain('version')
-  await act(() => {
-    database.native.exec('DELETE FROM game_reviews')
-    result.current.retry()
-  })
-
-  expect(result.current.status).toBe('ready')
-  expect(result.current.data).toBeNull()
 })
 
 test('one selected review snapshot gates board identity, watches every resource and keeps errors distinct from absence', async () => {
@@ -432,6 +316,27 @@ test('one selected review snapshot gates board identity, watches every resource 
 
   expect(result.current.data?.board?.moves).toEqual(['d2d4', 'd7d5'])
   await act(() => {
+    commands.setCursor(second, 0)
+    notify('boards')
+  })
+
+  expect(result.current.data?.board).toMatchObject({ cursor: 0, moves: ['d2d4', 'd7d5'] })
+  await act(() => {
+    database.native.prepare('DELETE FROM moves WHERE board_id = ? AND ply = 1').run(second)
+    notify('moves')
+  })
+
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  expect(result.current.error?.message).toBe('Board history is incomplete')
+  await act(() => {
+    database.native.prepare('INSERT INTO moves VALUES (?, 1, ?)').run(second, 'd2d4')
+    result.current.retry()
+  })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data?.board).toMatchObject({ cursor: 0, moves: ['d2d4', 'd7d5'] })
+  await act(() => {
     database.native
       .prepare('UPDATE game_metadata SET headers_json = ? WHERE board_id = ?')
       .run('{', second)
@@ -457,6 +362,13 @@ test('one selected review snapshot gates board identity, watches every resource 
 
   expect(result.current.status).toBe('error')
   expect(result.current.data).toBeUndefined()
+  await act(() => {
+    database.native.prepare('DELETE FROM game_reviews WHERE board_id = ?').run(second)
+    result.current.retry()
+  })
+
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data?.review).toBeNull()
   await act(() => {
     commands.deleteBoard(second)
     notify('boards')
@@ -589,4 +501,25 @@ test('precommit notifications do not expose changes from a failed transaction; m
 
   expect(result.current.board.data?.name).toBe('Changed')
   expect(result.current.mutation.error).toBeNull()
+})
+
+test('unreadable feedback settings expose no opt-ins and retry reads the committed opt-outs', async () => {
+  commands.setMoveFeedback('moveSounds', false)
+  commands.setMoveFeedback('moveHaptics', false)
+
+  const { result } = await renderHook(() => useSettings(), { wrapper })
+
+  expect(result.current.data).toMatchObject({ moveSounds: false, moveHaptics: false })
+  database.native.exec('ALTER TABLE settings RENAME TO unavailable_settings')
+  await act(() => notify('settings'))
+  expect(result.current.status).toBe('error')
+  expect(result.current.data).toBeUndefined()
+  database.native.exec('ALTER TABLE unavailable_settings RENAME TO settings')
+
+  const before = database.native.prepare('SELECT total_changes() AS count').get()
+
+  await act(() => result.current.retry())
+  expect(result.current.status).toBe('ready')
+  expect(result.current.data).toMatchObject({ moveSounds: false, moveHaptics: false })
+  expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(before)
 })

@@ -2,13 +2,10 @@ import type { PieceSymbol } from 'chess.js'
 import type { z } from 'zod'
 
 import type { readReviewGames } from '@/data/queries'
+import type { gameMetadataSchema, gameReviewSchema, reviewPositionSchema } from '@/schemas/games'
 import type { EngineScore } from '@/types/analysis'
 import type { BoardPosition } from '@/types/boards'
-import type {
-  gameMetadataSchema,
-  gameReviewSchema,
-  reviewPositionSchema,
-} from '@/utils/chess/gameSchemas'
+import type { DeepReadonly } from '@/types/readonly'
 
 export type ParsedPgn = {
   headers: Record<string, string>
@@ -24,8 +21,7 @@ export type GameReview = z.infer<typeof gameReviewSchema>
 
 declare const validatedGameReview: unique symbol
 
-/** Only validation creates this detached, deeply frozen evidence snapshot. */
-export type ValidatedGameReview = Readonly<GameReview> & {
+export type ValidatedGameReview = DeepReadonly<GameReview> & {
   readonly [validatedGameReview]: true
 }
 
@@ -37,9 +33,20 @@ export type GameStatus =
       reason: 'checkmate' | 'stalemate' | 'insufficient-material' | 'declared'
     }
 
-export type MoveGrade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'unavailable'
+export type MoveGrade =
+  | 'brilliant'
+  | 'great'
+  | 'book'
+  | 'best'
+  | 'excellent'
+  | 'good'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'miss'
+  | 'blunder'
+  | 'unavailable'
 
-export type ReviewContinuation = { uci: string[]; san: string[]; score: EngineScore | null }
+type ReviewContinuation = { uci: string[]; san: string[]; score: EngineScore | null }
 
 export type ReviewedMove = {
   ply: number
@@ -47,7 +54,7 @@ export type ReviewedMove = {
   playedSan: string
   preferredSan: string | null
   grade: MoveGrade
-  symbol: '?!' | '?' | '??' | null
+  symbol: '!' | '!!' | '?!' | '?' | '??' | '×' | null
   lossCp: number | null
   beforeScore: EngineScore | null
   afterScore: EngineScore | null
@@ -58,6 +65,8 @@ export type ReviewedMove = {
 }
 
 export type ReviewProgress = { completedPositions: number; totalPositions: number; ply: number }
+
+export type ReviewDisplayProgress = { ratio: number; ply: number; cancel?: () => void }
 
 export type ReviewEvaluation = {
   label: string

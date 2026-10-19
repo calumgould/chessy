@@ -1,41 +1,49 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
+import { LegendList } from '@legendapp/list/react-native'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { View } from 'react-native'
-import { FlatList, RectButton } from 'react-native-gesture-handler'
-import { IconButton, Text } from 'react-native-paper'
+import { TouchableRipple } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { BoardPreviewRow } from '@/components/boards/BoardPreviewRow'
-import { BoardPreview } from '@/components/chess/BoardPreview'
-import { ActionListItem } from '@/components/common/ActionListItem'
-import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
-import { EmptyView } from '@/components/common/EmptyView'
-import { SheetModal } from '@/components/common/SheetModal'
-import { VectorIcon } from '@/components/common/VectorIcon'
-import { useReviewGames } from '@/hooks/data/useReviewGames'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import BoardListSectionHeader from '@/components/boards/BoardListSectionHeader'
+import BoardPreviewRow from '@/components/boards/BoardPreviewRow'
+import BoardPreview from '@/components/chess/board/BoardPreview'
+import EmptyView from '@/components/common/EmptyView'
+import ErrorView from '@/components/common/ErrorView'
+import IconButton from '@/components/common/IconButton'
+import LoadingView from '@/components/common/LoadingView'
+import VectorIcon from '@/components/common/VectorIcon'
+import ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
+import useReviewGames from '@/hooks/data/useReviewGames'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { ReviewGameSummary } from '@/types/games'
 import type { ReviewGamesScreenProps } from '@/types/navigation'
+import { isGameCompleted } from '@/utils/chess/board/status'
+import { getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
 
 type ReviewRow =
   | { key: string; type: 'section'; title: string; count: number; reviewed: boolean }
   | { key: string; type: 'game'; game: ReviewGameSummary }
 
-export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
+const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
   const { colors } = useAppTheme()
+
   const games = useReviewGames()
+
   const picker = useRef<BottomSheetModal>(null)
   const pickerRequested = useRef(false)
   const pickerPresented = useRef(false)
   const pickerClosing = useRef(false)
   const selected = useRef<string | null>(null)
+
   const openGame = useCallback(
     (boardId: string) => {
       navigation.navigate('GameReview', { boardId, entryIntent: `${Date.now()}` })
     },
     [navigation]
   )
+
   const openPicker = useCallback(() => {
     if (!pickerRequested.current) {
       pickerRequested.current = true
@@ -47,6 +55,7 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
     navigation.setOptions({
       headerRight: () => (
         <IconButton
+          disabled={games.status !== 'ready'}
           testID='review-create-open'
           icon={({ size, color }) => <VectorIcon name='plus' size={size} color={color} />}
           iconColor={colors.primary}
@@ -57,7 +66,7 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
     })
 
     return () => navigation.setOptions({ headerRight: undefined })
-  }, [navigation, colors.primary, openPicker])
+  }, [navigation, colors.primary, openPicker, games.status])
 
   useEffect(
     () =>
@@ -72,9 +81,10 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
     [navigation]
   )
 
-  const completed =
-    games.status === 'ready' ? games.data.filter(game => game.gameStatus.finished) : []
+  const completed = games.status === 'ready' ? games.data.filter(isGameCompleted) : []
+
   const eligible = completed.filter(game => !game.hasReview)
+
   const rows: ReviewRow[] = [false, true].flatMap(reviewed => {
     const group = completed.filter(game => game.hasReview === reviewed)
 
@@ -94,21 +104,25 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-      {games.status !== 'ready' ? (
-        <DatabaseReadStatus status={games.status} retry={games.retry} subject='your games' />
+      {games.status === 'error' ? (
+        <ErrorView onRetry={games.retry} />
+      ) : games.status !== 'ready' ? (
+        <LoadingView />
       ) : (
-        <FlatList
+        <LegendList
           data={rows}
           keyExtractor={row => row.key}
+          getItemType={row => row.type}
+          recycleItems={false}
           contentInsetAdjustmentBehavior='automatic'
           style={{
             flex: 1,
             width: '100%',
-            maxWidth: Dimens.layout.contentWidth,
+            maxWidth: Dimens.contentWidth,
             alignSelf: 'center',
           }}
-          contentContainerStyle={{ padding: Dimens.spacing.medium }}
-          ItemSeparatorComponent={() => <View style={{ height: Dimens.spacing.small }} />}
+          contentContainerStyle={{ padding: Dimens.padding.medium }}
+          ItemSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
           ListEmptyComponent={
             <EmptyView
               title='No completed games'
@@ -118,52 +132,33 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
           renderItem={({ item }) => {
             if (item.type === 'section') {
               return (
-                <View
+                <BoardListSectionHeader
                   testID={item.reviewed ? 'review-section-reviewed' : 'review-section-pending'}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: Dimens.spacing.small,
-                    paddingVertical: Dimens.spacing.small,
-                  }}
-                >
-                  <VectorIcon
-                    name={item.reviewed ? 'check-decagram' : 'chess-knight'}
-                    color={colors.primary}
-                  />
-
-                  <Text variant='titleMedium' style={{ flex: 1 }}>
-                    {item.title}
-                  </Text>
-
-                  <Text variant='labelLarge' style={{ color: colors.onSurfaceVariant }}>
-                    {item.count}
-                  </Text>
-                </View>
+                  title={item.title}
+                  count={item.count}
+                  icon={item.reviewed ? 'check-decagram' : 'chess-knight'}
+                />
               )
             }
 
             const game = item.game
-            const moveCount = Math.ceil(game.moveCount / 2)
-            const outcome =
-              game.gameStatus.result === '1/2-1/2'
-                ? 'Draw'
-                : game.gameStatus.result === '1-0'
-                  ? 'White wins'
-                  : 'Black wins'
+            const moveCount = getMoveNumber(game.moveCount)
 
             return (
-              <RectButton
+              <TouchableRipple
+                borderless
+                accessibilityRole='button'
                 onPress={() => openGame(game.id)}
                 style={{
                   backgroundColor: colors.surface,
-                  borderRadius: Dimens.layout.cornerRadius / 2,
+                  borderRadius: Dimens.radius.medium,
                 }}
               >
                 <BoardPreviewRow
-                  style={{ paddingHorizontal: Dimens.spacing.medium }}
-                  previewStyle={{ width: '32%', maxWidth: 128 }}
-                  contentStyle={{ gap: Dimens.spacing.small / 2 }}
+                  title={game.name}
+                  fen={game.finalFen}
+                  gameStatus={game.gameStatus}
+                  moveDetail={`${moveCount} ${moveCount === 1 ? 'move' : 'moves'}`}
                   preview={
                     <BoardPreview
                       boardId={`review-list-${game.id}`}
@@ -171,24 +166,27 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
                       orientation={game.orientation}
                     />
                   }
-                >
-                  <Text variant='titleMedium'>{game.name}</Text>
-
-                  <Text variant='bodyMedium'>{`${outcome} · ${game.gameStatus.result}`}</Text>
-
-                  <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
-                    {`${moveCount} ${moveCount === 1 ? 'move' : 'moves'}`}
-                  </Text>
-                </BoardPreviewRow>
-              </RectButton>
+                />
+              </TouchableRipple>
             )
           }}
         />
       )}
 
-      <SheetModal
+      <ReviewGamePickerModal
         ref={picker}
-        scroll
+        games={eligible}
+        loading={games.status !== 'ready'}
+        retry={games.status === 'error' ? games.retry : undefined}
+        onSelect={boardId => {
+          if (!pickerPresented.current || pickerClosing.current || selected.current) {
+            return
+          }
+
+          selected.current = boardId
+          pickerClosing.current = true
+          picker.current?.dismiss()
+        }}
         onPresentedChange={presented => {
           pickerPresented.current = presented
 
@@ -208,36 +206,9 @@ export const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
             openGame(boardId)
           }
         }}
-      >
-        <Text variant='titleLarge'>Review a game</Text>
-
-        {games.status !== 'ready' ? (
-          <DatabaseReadStatus status={games.status} retry={games.retry} subject='your games' />
-        ) : eligible.length === 0 ? (
-          <Text>No completed games to review.</Text>
-        ) : (
-          eligible.map((game, index) => (
-            <ActionListItem
-              key={game.id}
-              label={game.name}
-              showDivider={index < eligible.length - 1}
-              rightItem={{
-                type: 'action',
-                icon: 'chess-knight',
-                onPress: () => {
-                  if (!pickerPresented.current || pickerClosing.current || selected.current) {
-                    return
-                  }
-
-                  selected.current = game.id
-                  pickerClosing.current = true
-                  picker.current?.dismiss()
-                },
-              }}
-            />
-          ))
-        )}
-      </SheetModal>
+      />
     </SafeAreaView>
   )
 }
+
+export default ReviewGamesScreen

@@ -1,0 +1,8 @@
+{
+  "displayName": "Stockfish 19",
+  "version": "19.0.0",
+  "tag": "sf_19",
+  "commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "repositoryUrl": "https://github.com/official-stockfish/Stockfish.git",
+  "homepage": "https://stockfishchess.org/"
+}

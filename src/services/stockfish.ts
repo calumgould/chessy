@@ -1,24 +1,8 @@
-import { z } from 'zod'
-
+import stockfishResultSchema from '@/schemas/stockfish'
 import type { AnalysisResult, EngineIdentity } from '@/types/analysis'
-import { engineLineSchema, engineScoreSchema } from '@/utils/chess/analysisSchemas'
 import Stockfish from '@modules/chessy-stockfish/src/ChessyStockfishModule'
 
-const stockfishResultSchema = z.object({
-  requestId: z.string(),
-  bestMove: z.string(),
-  rootFen: z.string(),
-  lines: z
-    .array(
-      engineLineSchema.extend({
-        nodes: z.number().nonnegative(),
-        score: engineScoreSchema.extend({ bound: z.enum(['exact', 'lowerbound', 'upperbound']) }),
-      })
-    )
-    .max(3),
-})
-
-export const analyzePosition = async (
+const analyzePosition = async (
   identity: EngineIdentity & { requestId: string },
   moves: string[],
   nodes: number,
@@ -35,12 +19,6 @@ export const analyzePosition = async (
   signal.addEventListener('abort', cancel)
 
   try {
-    if (signal.aborted) {
-      return null
-    }
-
-    await Stockfish.prepare()
-
     if (signal.aborted) {
       return null
     }
@@ -81,3 +59,5 @@ export const analyzePosition = async (
     signal.removeEventListener('abort', cancel)
   }
 }
+
+export default analyzePosition

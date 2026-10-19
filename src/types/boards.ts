@@ -1,6 +1,6 @@
 import type { PieceSymbol, Square } from 'chess.js'
 
-import type { createCommands } from '@/data/commands'
+import type createCommands from '@/data/commands'
 import type { readBoardSummaries } from '@/data/queries'
 import type { GameStatus } from '@/types/games'
 
@@ -16,7 +16,7 @@ export type BoardLegalMove = {
   san: string
 }
 
-export type BoardPlacedPiece = {
+type BoardPlacedPiece = {
   square: Square
   type: PieceSymbol
   color: 'w' | 'b'

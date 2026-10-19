@@ -2,11 +2,12 @@ import { Chess } from 'chess.js'
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
 
 import type { GameReview } from '@/types/games'
-import { playUci, positionKey, replayMoves } from '@/utils/chess/position'
-import { maxReviewPvPlies } from '@/utils/chess/review'
+import { playUci, positionKey, replayMoves } from '@/utils/chess/board/position'
+import { maxReviewPvPlies } from '@/utils/chess/review/review'
+import createExpoClient from '@testing/utils/expoClient'
 
 import migrations from '../../../drizzle/migrations'
-import { createCommands } from '../commands'
+import createCommands from '../commands'
 import {
   readActiveBoard,
   readBoard,
@@ -18,13 +19,11 @@ import {
   readSelectedReviewData,
 } from '../queries'
 
-import { createNodeDatabase } from './nodeDatabase'
-
-let database: ReturnType<typeof createNodeDatabase>
+let database: ReturnType<typeof createExpoClient>
 let commands: ReturnType<typeof createCommands>
 
 beforeEach(async () => {
-  database = createNodeDatabase()
+  database = createExpoClient()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
 })
@@ -208,7 +207,7 @@ test('legal move commits invalidate reviews; failed moves restore evidence and r
   move(id, 'c7c5')
   expect(readGameReview(database.db, id)).toBeNull()
   expect(() => commands.saveGameReview(id, review)).toThrow(
-    expect.objectContaining({ code: 'stale' })
+    expect.objectContaining({ code: 'command.stale' })
   )
 })
 
@@ -221,11 +220,11 @@ test('stale review checks compare full ordered moves, not cursor or final FEN', 
   )
 
   expect(() => commands.saveGameReview(id, otherHistory)).toThrow(
-    expect.objectContaining({ code: 'stale' })
+    expect.objectContaining({ code: 'command.stale' })
   )
 
   expect(() => commands.saveGameReview('missing', otherHistory)).toThrow(
-    expect.objectContaining({ code: 'missing' })
+    expect.objectContaining({ code: 'command.missing' })
   )
 })
 
@@ -334,7 +333,7 @@ test.each([
 
   mutate(invalid)
   expect(() => commands.saveGameReview(id, invalid)).toThrow(
-    expect.objectContaining({ code: 'invalid' })
+    expect.objectContaining({ code: 'command.invalid' })
   )
 
   expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(before)
@@ -428,7 +427,16 @@ test('review list unions imports and finished manual games using full history an
   const before = database.native.prepare('SELECT total_changes() AS count').get()
   const manualBefore = readBoard(database.db, manualMate)
   const importedBefore = readBoard(database.db, importedMate)
-  const games = readReviewGames(database.db)
+  const prepare = jest.spyOn(database.native, 'prepare')
+  let games: ReturnType<typeof readReviewGames>
+
+  try {
+    games = readReviewGames(database.db)
+    expect(prepare).toHaveBeenCalledTimes(1)
+    expect(prepare.mock.calls[0][0]).not.toContain('review_json')
+  } finally {
+    prepare.mockRestore()
+  }
 
   expect(readGameReviewPresence(database.db, resigned)).toBe(true)
   expect(readGameReviewPresence(database.db, importedMate)).toBe(false)
@@ -667,28 +675,71 @@ test('failed initial review save can retry without persisting partial evidence',
   expect(commands.saveGameReview(id, review)).toBe(true)
 })
 
-test('upgrading the first migration preserves existing boards and preferences', async () => {
-  const old = createNodeDatabase()
+test.each([1, 2])(
+  'upgrading %i existing migrations preserves boards, history and preferences',
+  async count => {
+    const old = createExpoClient()
 
-  try {
-    await migrate(old.db, {
-      ...migrations,
-      journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, 1) },
-    })
+    try {
+      await migrate(old.db, {
+        ...migrations,
+        journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, count) },
+      })
 
-    const oldCommands = createCommands(old.db)
-    const id = oldCommands.createBoard('Existing board')
+      old.native
+        .prepare(
+          `INSERT INTO boards (id, name, cursor, orientation, created_at, updated_at, current_fen, last_move_san)
+      VALUES ('saved', 'Existing board', 1, 'black', 10, 20, ?, 'e4')`
+        )
+        .run(replayMoves(['e2e4']).fen())
 
-    oldCommands.setAnalysisProfile('deep')
-    await migrate(old.db, migrations)
-    await migrate(old.db, migrations)
-    expect(readActiveBoard(old.db)).toMatchObject({ id, name: 'Existing board', moves: [] })
-    expect(readGameMetadata(old.db, id)).toBeNull()
-    expect(readGameReview(old.db, id)).toBeNull()
-    expect(old.native.prepare('SELECT analysis_profile FROM settings').get()).toEqual({
-      analysis_profile: 'deep',
-    })
-  } finally {
-    old.native.close()
+      old.native.exec(`INSERT INTO moves VALUES ('saved', 1, 'e2e4');
+      UPDATE settings SET active_board_id = 'saved', analysis_profile = 'deep', show_suggestion_arrow = 0`)
+
+      if (count === 2) {
+        old.native
+          .prepare('INSERT INTO game_reviews VALUES (?, ?)')
+          .run('saved', JSON.stringify(reviewFor(['e2e4'])))
+
+        old.native
+          .prepare('INSERT INTO game_metadata VALUES (?, ?, ?)')
+          .run('saved', 30, JSON.stringify({ White: 'Alice', Black: 'Bob' }))
+      }
+
+      const before = [
+        'boards',
+        'moves',
+        ...(count === 2 ? ['game_reviews', 'game_metadata'] : []),
+      ].map(table => old.native.prepare(`SELECT * FROM ${table}`).all())
+
+      await migrate(old.db, migrations)
+      await migrate(old.db, migrations)
+
+      const after = [
+        'boards',
+        'moves',
+        ...(count === 2 ? ['game_reviews', 'game_metadata'] : []),
+      ].map(table => old.native.prepare(`SELECT * FROM ${table}`).all())
+
+      expect(after).toEqual(before)
+      expect(readActiveBoard(old.db)).toMatchObject({
+        id: 'saved',
+        name: 'Existing board',
+        moves: ['e2e4'],
+        cursor: 1,
+        orientation: 'black',
+      })
+
+      expect(readSelectedReviewData(old.db, 'saved').settings).toEqual({
+        analysisProfile: 'deep',
+        showSuggestionArrow: false,
+        moveSounds: true,
+        moveHaptics: true,
+      })
+
+      expect(Boolean(readGameReview(old.db, 'saved'))).toBe(count === 2)
+    } finally {
+      old.native.close()
+    }
   }
-})
+)

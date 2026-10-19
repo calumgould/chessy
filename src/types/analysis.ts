@@ -1,10 +1,6 @@
 import type { z } from 'zod'
 
-import type {
-  analysisResultSchema,
-  engineLineSchema,
-  engineScoreSchema,
-} from '@/utils/chess/analysisSchemas'
+import type { analysisResultSchema, engineScoreSchema } from '@/schemas/analysis'
 
 export type EngineIdentity = {
   boardId: string
@@ -13,11 +9,7 @@ export type EngineIdentity = {
 
 export type EngineScore = z.infer<typeof engineScoreSchema>
 
-export type EngineLine = z.infer<typeof engineLineSchema>
-
 export type AnalysisResult = z.infer<typeof analysisResultSchema>
-
-export type AnalysisInput = EngineIdentity & { moves: string[]; nodes: number }
 
 export type AnalysisState = {
   status: 'idle' | 'analyzing' | 'ready' | 'error'

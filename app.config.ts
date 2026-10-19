@@ -1,16 +1,43 @@
 import type { ExpoConfig } from 'expo/config'
 
+import { version } from './package.json'
+import app from './src/constants/app.json'
+
 const config: ExpoConfig = {
-  name: 'Chessy',
+  name: app.name,
   slug: 'chessy',
-  version: '0.1.0',
+  scheme: 'chessy',
+  version,
   platforms: ['ios'],
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
+  orientation: 'portrait',
   plugins: [
     'expo-dev-client',
     'expo-sqlite',
     'expo-font',
+    [
+      'expo-share-intent',
+      {
+        disableAndroid: true,
+        iosShareExtensionName: `${app.name} Share`,
+        iosAppGroupIdentifier: app.appGroupIdentifier,
+        iosActivationRules: {
+          NSExtensionActivationSupportsText: true,
+          NSExtensionActivationSupportsWebURLWithMaxCount: 1,
+          NSExtensionActivationSupportsFileWithMaxCount: 1,
+        },
+      },
+    ],
+    [
+      'expo-audio',
+      {
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        enableBackgroundRecording: false,
+        enableBackgroundPlayback: false,
+      },
+    ],
     [
       'expo-splash-screen',
       {
@@ -24,7 +51,14 @@ const config: ExpoConfig = {
   ],
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'com.calumgould.chessy',
+    requireFullScreen: true,
+    infoPlist: {
+      'UISupportedInterfaceOrientations~ipad': [
+        'UIInterfaceOrientationPortrait',
+        'UIInterfaceOrientationPortraitUpsideDown',
+      ],
+    },
+    bundleIdentifier: app.bundleIdentifier,
     appleTeamId: 'F3URQP79K7',
   },
 }

@@ -1,30 +1,53 @@
 import { useIsFocused } from '@react-navigation/native'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
-export const useReviewPlayback = (
+import { clampPly } from '@/utils/chess/history/ply'
+
+type PlaybackStep = { from: number; to: number; autoplay: boolean; jump?: boolean }
+
+const useReviewPlayback = (
   source: string,
-  length: number,
+  lastPly: number,
   blocked = false,
-  initialPly = 0
+  initialPly = 0,
+  onStep?: (step: PlaybackStep) => void
 ) => {
   const focused = useIsFocused()
+
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
-  const startPly = Math.max(0, Math.min(length, initialPly))
+
+  const startPly = clampPly(initialPly, lastPly)
+
   const [state, setState] = useState({ source, ply: startPly, playing: false })
 
+  const current = useRef(state)
+
+  const owner = useRef({ source, focused, foreground, blocked, onStep })
+
+  useLayoutEffect(() => {
+    owner.current = { source, focused, foreground, blocked, onStep }
+    current.current = state
+  })
+
   if (state.source !== source) {
-    setState({ source, ply: startPly, playing: false })
+    const next = { source, ply: startPly, playing: false }
+
+    setState(next)
   } else if (state.playing && (!focused || !foreground || blocked)) {
-    setState({ ...state, playing: false })
+    const next = { ...state, playing: false }
+
+    setState(next)
   }
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', next => {
+      owner.current.foreground = next === 'active'
       setForeground(next === 'active')
 
       if (next !== 'active') {
-        setState(value => ({ ...value, playing: false }))
+        current.current = { ...current.current, playing: false }
+        setState(current.current)
       }
     })
 
@@ -37,37 +60,75 @@ export const useReviewPlayback = (
     }
 
     const timer = setInterval(() => {
-      setState(value => {
-        if (value.source !== source || !value.playing) {
-          return value
-        }
+      const value = current.current
+      const latest = owner.current
 
-        const ply = Math.min(length, value.ply + 1)
+      if (
+        value.source !== source ||
+        !value.playing ||
+        latest.source !== source ||
+        !latest.focused ||
+        !latest.foreground ||
+        latest.blocked
+      ) {
+        return
+      }
 
-        return { ...value, ply, playing: ply < length }
-      })
+      const ply = Math.min(lastPly, value.ply + 1)
+
+      current.current = { ...value, ply, playing: ply < lastPly }
+      setState(current.current)
+
+      if (ply !== value.ply) {
+        latest.onStep?.({ from: value.ply, to: ply, autoplay: true })
+      }
     }, 500)
 
     return () => clearInterval(timer)
-  }, [state.playing, state.source, focused, foreground, blocked, source, length])
+  }, [state.playing, state.source, focused, foreground, blocked, source, lastPly])
 
   const select = useCallback(
-    (ply: number) => {
-      setState({ source, ply: Math.max(0, Math.min(length, ply)), playing: false })
+    (ply: number, jump = false) => {
+      const latest = owner.current
+
+      if (latest.source !== source || !latest.focused || !latest.foreground || latest.blocked) {
+        return
+      }
+
+      const from = current.current.ply
+      const to = clampPly(ply, lastPly)
+
+      current.current = { source, ply: to, playing: false }
+      setState(current.current)
+
+      if (from !== to) {
+        latest.onStep?.({ from, to, autoplay: false, jump })
+      }
     },
-    [source, length]
+    [source, lastPly]
   )
-  const pause = useCallback(() => setState(value => ({ ...value, playing: false })), [])
+
+  const pause = useCallback(() => {
+    current.current = { ...current.current, playing: false }
+    setState(current.current)
+  }, [])
+
   const toggle = () => {
-    if (!focused || !foreground || blocked) {
+    const latest = owner.current
+
+    if (latest.source !== source || !latest.focused || !latest.foreground || latest.blocked) {
       return
     }
 
-    setState(value => ({
+    const value = current.current
+
+    current.current = {
       source,
-      ply: value.ply === length ? 0 : value.ply,
-      playing: !value.playing && length > 0,
-    }))
+      ply: value.ply === lastPly ? 0 : value.ply,
+      playing: !value.playing && lastPly > 0,
+    }
+
+    setState(current.current)
   }
 
   return {
@@ -78,3 +139,5 @@ export const useReviewPlayback = (
     toggle,
   }
 }
+
+export default useReviewPlayback

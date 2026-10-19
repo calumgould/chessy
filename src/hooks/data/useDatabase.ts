@@ -1,9 +1,9 @@
 import { useContext } from 'react'
 
-import { DatabaseContext } from '@/contexts/DatabaseContext'
+import { DatabaseContext } from '@/contexts/DatabaseProvider'
 import type { ChessConnection } from '@/types/database'
 
-export const useDatabase = (): ChessConnection => {
+const useDatabase = (): ChessConnection => {
   const connection = useContext(DatabaseContext)
 
   if (!connection) {
@@ -12,3 +12,5 @@ export const useDatabase = (): ChessConnection => {
 
   return connection
 }
+
+export default useDatabase

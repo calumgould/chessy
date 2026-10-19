@@ -1,18 +1,18 @@
 import { act, cleanup, renderHook } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 
-import { useBoardAnalysis } from '@/hooks/chess/useBoardAnalysis'
-import { analyzePosition } from '@/services/stockfish'
+import useBoardAnalysis from '@/hooks/chess/useBoardAnalysis'
+import analyzePosition from '@/services/stockfish'
 import type { AnalysisResult, AnalysisState } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
 import type { AnalysisProfile } from '@/types/settings'
-import * as explanations from '@/utils/chess/explanations'
-import { positionKey } from '@/utils/chess/position'
+import * as explanations from '@/utils/chess/analysis/explanations'
+import { positionKey } from '@/utils/chess/board/position'
 
 let mockFocused = true
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }))
-jest.mock('@/services/stockfish', () => ({ analyzePosition: jest.fn() }))
+jest.mock('@/services/stockfish', () => ({ __esModule: true, default: jest.fn() }))
 
 const analyze = jest.mocked(analyzePosition)
 const board: BoardRecord = {

@@ -13,6 +13,18 @@ dependencies, permissions or changing storage formats.
 - Native generation, builds, installs, data resets, signing and publication need
   explicit task approval. Do not change global tooling.
 
+## Exports
+
+Prefer default exports for single-purpose modules. Keep types and peer runtime
+exports named.
+
+## UI conventions
+
+- Use LegendList or its section-list adapter for virtualized lists, never React
+  Native or Gesture Handler FlatList.
+- Keep named sheet modal components in `src/components/modals/`. Screens compose
+  those components, not the shared bottom sheet wrappers.
+
 ## Local exceptions
 
 - The `react-native-screens` pin supports the prominent native + tab action.

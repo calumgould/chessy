@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { openChessDatabase } from '@/data/startup'
+import openChessDatabase from '@/data/startup'
 import type { ChessConnection, LoadState } from '@/types/database'
-import { asError } from '@/utils/data/asError'
+import asError from '@/utils/errors/asError'
 
-export const useDatabaseStartup = () => {
+const useDatabaseStartup = () => {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LoadState<ChessConnection>>({
     status: 'loading',
@@ -48,3 +48,5 @@ export const useDatabaseStartup = () => {
 
   return { ...state, retry }
 }
+
+export default useDatabaseStartup

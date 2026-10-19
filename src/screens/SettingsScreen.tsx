@@ -1,30 +1,39 @@
 import { ScrollView } from 'react-native-gesture-handler'
-import { Surface, Text } from 'react-native-paper'
+import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { ActionListItem } from '@/components/common/ActionListItem'
-import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
-import { analysisProfiles } from '@/constants/settings'
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
-import { useSettings } from '@/hooks/data/useSettings'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import ActionListItem from '@/components/common/ActionListItem'
+import ErrorView from '@/components/common/ErrorView'
+import LoadingView from '@/components/common/LoadingView'
+import RaisedPanel from '@/components/common/RaisedPanel'
+import analysisProfiles from '@/constants/settings'
+import stockfish from '@/constants/stockfish'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
+import useSettings from '@/hooks/data/useSettings'
+import Dimens from '@/theme/dimens'
 import type { AnalysisProfile } from '@/types/settings'
+import formatLabel from '@/utils/formatLabel'
 
-export const SettingsScreen = () => {
+const SettingsScreen = () => {
   const commands = useBoardCommands()
-  const mutation = useDatabaseMutation()
+  const databaseMutation = useDatabaseMutation()
   const settings = useSettings()
 
-  const { colors } = useAppTheme()
-
   const changeProfile = (profile: AnalysisProfile) => {
-    mutation.run(() => commands.setAnalysisProfile(profile))
+    databaseMutation.run(() => commands.setAnalysisProfile(profile))
   }
 
   const changeArrow = (value: boolean) => {
-    mutation.run(() => commands.setShowSuggestionArrow(value))
+    databaseMutation.run(() => commands.setShowSuggestionArrow(value))
+  }
+
+  if (settings.status === 'error') {
+    return <ErrorView onRetry={settings.retry} />
+  }
+
+  if (settings.status !== 'ready') {
+    return <LoadingView />
   }
 
   return (
@@ -32,77 +41,91 @@ export const SettingsScreen = () => {
       <ScrollView
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
-          padding: Dimens.spacing.medium,
-          gap: Dimens.spacing.medium,
+          padding: Dimens.padding.medium,
+          gap: Dimens.margin.medium,
           width: '100%',
-          maxWidth: Dimens.layout.contentWidth,
+          maxWidth: Dimens.contentWidth,
           alignSelf: 'center',
         }}
       >
-        {settings.status !== 'ready' ? (
-          <DatabaseReadStatus status={settings.status} retry={settings.retry} subject='settings' />
-        ) : (
-          <Surface
-            elevation={1}
-            style={{
-              padding: Dimens.spacing.medium,
-              borderRadius: Dimens.layout.cornerRadius,
-              gap: Dimens.spacing.small,
-            }}
-          >
-            <Text variant='titleLarge'>Analysis</Text>
+        <RaisedPanel style={{ gap: Dimens.margin.small }}>
+          <Text variant='titleLarge'>Analysis</Text>
 
-            <Text variant='bodyMedium'>Deeper searches use more time and battery.</Text>
+          <Text variant='bodyMedium'>Deeper searches use more time and battery.</Text>
 
-            {(['quick', 'standard', 'deep'] satisfies AnalysisProfile[]).map(profile => (
-              <ActionListItem
-                key={profile}
-                testID={`analysis-profile-${profile}`}
-                label={analysisProfiles[profile].label}
-                subtitle={`${analysisProfiles[profile].nodes.toLocaleString()} nodes`}
-                showDivider
-                rightItem={{
-                  type: 'radio',
-                  value: profile,
-                  selected: settings.data.analysisProfile === profile,
-                  onPress: () => changeProfile(profile),
-                }}
-              />
-            ))}
-
+          {(['quick', 'standard', 'deep'] satisfies AnalysisProfile[]).map(profile => (
             <ActionListItem
-              label='Suggestion arrow'
+              key={profile}
+              testID={`analysis-profile-${profile}`}
+              label={formatLabel(profile)}
+              subtitle={`${analysisProfiles[profile].nodes.toLocaleString()} nodes`}
+              onPress={() => changeProfile(profile)}
+              showDivider
               rightItem={{
-                type: 'switch',
-                testID: 'suggestion-arrow-toggle',
-                value: settings.data.showSuggestionArrow,
-                onValueChange: changeArrow,
+                type: 'radio',
+                value: profile,
+                status: settings.data.analysisProfile === profile ? 'checked' : 'unchecked',
+                onPress: () => changeProfile(profile),
               }}
             />
-          </Surface>
-        )}
+          ))}
 
-        <Surface
-          elevation={1}
-          style={{
-            padding: Dimens.spacing.medium,
-            borderRadius: Dimens.layout.cornerRadius,
-            gap: Dimens.spacing.small,
-          }}
-        >
+          <ActionListItem
+            label='Move sounds'
+            onPress={() => {
+              databaseMutation.run(() =>
+                commands.setMoveFeedback('moveSounds', !settings.data.moveSounds)
+              )
+            }}
+            rightItem={{
+              type: 'switch',
+              testID: 'move-sounds-toggle',
+              value: settings.data.moveSounds,
+              onValueChange: value => {
+                databaseMutation.run(() => commands.setMoveFeedback('moveSounds', value))
+              },
+            }}
+          />
+
+          <ActionListItem
+            label='Move haptics'
+            onPress={() => {
+              databaseMutation.run(() =>
+                commands.setMoveFeedback('moveHaptics', !settings.data.moveHaptics)
+              )
+            }}
+            rightItem={{
+              type: 'switch',
+              testID: 'move-haptics-toggle',
+              value: settings.data.moveHaptics,
+              onValueChange: value => {
+                databaseMutation.run(() => commands.setMoveFeedback('moveHaptics', value))
+              },
+            }}
+          />
+
+          <ActionListItem
+            label='Suggestion arrow'
+            onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
+            rightItem={{
+              type: 'switch',
+              testID: 'suggestion-arrow-toggle',
+              value: settings.data.showSuggestionArrow,
+              onValueChange: changeArrow,
+            }}
+          />
+        </RaisedPanel>
+
+        <RaisedPanel style={{ gap: Dimens.margin.small }}>
           <Text variant='titleLarge'>Engine</Text>
 
-          <Text variant='bodyLarge'>Stockfish 19</Text>
+          <Text variant='bodyLarge'>{stockfish.displayName}</Text>
 
           <Text variant='bodyMedium'>Single thread · Full NNUE · 64 MiB hash</Text>
-        </Surface>
-
-        {mutation.error ? (
-          <Text testID='settings-save-status' variant='bodySmall' style={{ color: colors.error }}>
-            {mutation.error} Choose the setting again to retry.
-          </Text>
-        ) : null}
+        </RaisedPanel>
       </ScrollView>
     </SafeAreaView>
   )
 }
+
+export default SettingsScreen

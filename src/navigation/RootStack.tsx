@@ -1,50 +1,38 @@
-import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable'
-import { type NavigationContainerRef, useNavigation } from '@react-navigation/native'
-import { useRef } from 'react'
 
-import { AddSheet } from '@/components/boards/AddSheet'
-import { ImportPgnSheet } from '@/components/boards/ImportPgnSheet'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { BoardsStack } from '@/navigation/stacks/BoardsStack'
-import { ReviewStack } from '@/navigation/stacks/ReviewStack'
-import { SettingsStack } from '@/navigation/stacks/SettingsStack'
+import AddSheet from '@/components/modals/AddSheet'
+import ImportPgnSheet from '@/components/modals/ImportPgnSheet'
+import useBoardNavigation from '@/hooks/navigation/useBoardNavigation'
+import useAddBoardFlow from '@/hooks/sharing/useAddBoardFlow'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import BoardsStack from '@/navigation/stacks/BoardsStack'
+import ReviewStack from '@/navigation/stacks/ReviewStack'
+import SettingsStack from '@/navigation/stacks/SettingsStack'
 import type { HomeTabsParamList } from '@/types/navigation'
+import type { SharedPgnDraft } from '@/types/sharing'
 
 const Tabs = createNativeBottomTabNavigator<HomeTabsParamList>()
 
 const NewBoardAction = () => null
 
-export const RootStack = () => {
+const RootStack = ({
+  ready,
+  incoming,
+  onShareDismissed,
+}: {
+  ready: boolean
+  incoming: SharedPgnDraft | null
+  onShareDismissed: (id: string) => void
+}) => {
   const { colors } = useAppTheme()
 
-  const navigation = useNavigation<NavigationContainerRef<HomeTabsParamList>>()
-
-  const sheet = useRef<BottomSheetModal>(null)
-  const importSheet = useRef<BottomSheetModal>(null)
-  const boardsVisible = useRef(false)
-  const selected = useRef<'board' | 'import' | null>(null)
-  const afterAppear = useRef<'board' | null>(null)
-
-  const showDestination = () => {
-    afterAppear.current = null
-    navigation.navigate('Boards', { screen: 'AnalysisBoard', initial: false, pop: true })
-  }
-
-  const openBoard = () => {
-    const state = navigation.getRootState()
-    const onBoards = state?.routes[state.index]?.name === 'Boards'
-
-    if (boardsVisible.current && onBoards) {
-      showDestination()
-
-      return
-    }
-
-    // Change the native stack only after its tab has appeared.
-    afterAppear.current = 'board'
-    navigation.navigate('Boards')
-  }
+  const { openBoard, boardsListeners } = useBoardNavigation()
+  const { openAdd, addSheetProps, importSheetProps } = useAddBoardFlow({
+    ready,
+    incoming,
+    onShareDismissed,
+    openBoard,
+  })
 
   return (
     <>
@@ -59,32 +47,7 @@ export const RootStack = () => {
           name='Boards'
           component={BoardsStack}
           options={{ tabBarIcon: { type: 'sfSymbol', name: 'square.grid.2x2' } }}
-          listeners={{
-            transitionStart: () => {
-              boardsVisible.current = false
-            },
-            blur: () => {
-              boardsVisible.current = false
-              afterAppear.current = null
-            },
-            transitionEnd: ({ data }) => {
-              if (data.closing) {
-                return
-              }
-
-              const state = navigation.getRootState()
-
-              if (state?.routes[state.index]?.name !== 'Boards') {
-                return
-              }
-
-              boardsVisible.current = true
-
-              if (afterAppear.current) {
-                showDestination()
-              }
-            },
-          }}
+          listeners={boardsListeners}
         />
 
         <Tabs.Screen
@@ -110,34 +73,15 @@ export const RootStack = () => {
             tabBarRole: 'prominent',
             tabBarSelectionEnabled: false,
           }}
-          listeners={{ tabPress: () => sheet.current?.present() }}
+          listeners={{ tabPress: openAdd }}
         />
       </Tabs.Navigator>
 
-      <AddSheet
-        ref={sheet}
-        onSelected={destination => {
-          selected.current = destination
-          sheet.current?.dismiss()
-        }}
-        onDismiss={() => {
-          const destination = selected.current
+      <AddSheet {...addSheetProps} />
 
-          selected.current = null
-
-          if (destination === 'import') {
-            importSheet.current?.present()
-          } else if (destination === 'board') {
-            openBoard()
-          }
-        }}
-      />
-
-      <ImportPgnSheet
-        ref={importSheet}
-        onClose={() => importSheet.current?.dismiss()}
-        onImported={openBoard}
-      />
+      <ImportPgnSheet {...importSheetProps} />
     </>
   )
 }
+
+export default RootStack

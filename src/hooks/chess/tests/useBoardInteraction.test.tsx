@@ -3,12 +3,12 @@ import type { OnSquareActivate } from '@vibechess/chessboard-native'
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
 import type { ReactNode } from 'react'
 
-import { DatabaseProvider } from '@/contexts/DatabaseContext'
-import { createCommands } from '@/data/commands'
+import DatabaseProvider from '@/contexts/DatabaseProvider'
+import createCommands from '@/data/commands'
 import { readBoard } from '@/data/queries'
-import { createNodeDatabase } from '@/data/tests/nodeDatabase'
-import { useBoardInteraction } from '@/hooks/chess/useBoardInteraction'
-import { getBoardPosition, positionKey } from '@/utils/chess/position'
+import useBoardInteraction from '@/hooks/chess/useBoardInteraction'
+import { getBoardPosition, positionKey } from '@/utils/chess/board/position'
+import createExpoClient from '@testing/utils/expoClient'
 
 import migrations from '../../../../drizzle/migrations'
 
@@ -16,12 +16,12 @@ jest.mock('expo-sqlite', () => ({}))
 jest.mock('@/data/startup', () => ({}))
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }))
 
-let database: ReturnType<typeof createNodeDatabase>
+let database: ReturnType<typeof createExpoClient>
 let commands: ReturnType<typeof createCommands>
 let boardId: string
 
 beforeEach(async () => {
-  database = createNodeDatabase()
+  database = createExpoClient()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
   boardId = commands.createBoard('First')
@@ -59,13 +59,18 @@ const rejectMove = () =>
 
 test('failed moves keep the selected source and committed history for a safe action retry', async () => {
   const board = readBoard(database.db, boardId)!
-  const { result } = await renderHook(() => useBoardInteraction(board, getBoardPosition(board)), {
-    wrapper,
-  })
+  const feedback = jest.fn()
+  const { result } = await renderHook(
+    () => useBoardInteraction(board, getBoardPosition(board), feedback),
+    {
+      wrapper,
+    }
+  )
 
   await act(() => result.current.activateSquare(activate('e2')))
   rejectMove()
   await act(() => result.current.activateSquare(activate('e4')))
+  expect(feedback).not.toHaveBeenCalled()
   expect(result.current.selected).toBe('e2')
   expect(result.current.error).toMatch(/Could not save/)
   expect(readBoard(database.db, boardId)!.moves).toEqual([])
@@ -74,6 +79,10 @@ test('failed moves keep the selected source and committed history for a safe act
   expect(result.current.selected).toBeNull()
   expect(result.current.error).toBeNull()
   expect(readBoard(database.db, boardId)!.moves).toEqual(['e2e4'])
+  expect(feedback).toHaveBeenCalledTimes(1)
+  expect(feedback).toHaveBeenLastCalledWith({ sound: 'move', haptic: true })
+  await act(() => result.current.playMove('e2e4'))
+  expect(feedback).toHaveBeenCalledTimes(1)
 })
 
 test('failed promotion keeps the dialog and piece draft until that move commits', async () => {
@@ -82,14 +91,19 @@ test('failed promotion keeps the dialog and piece draft until that move commits'
   }
 
   const board = readBoard(database.db, boardId)!
-  const { result } = await renderHook(() => useBoardInteraction(board, getBoardPosition(board)), {
-    wrapper,
-  })
+  const feedback = jest.fn()
+  const { result } = await renderHook(
+    () => useBoardInteraction(board, getBoardPosition(board), feedback),
+    {
+      wrapper,
+    }
+  )
 
   await act(() => result.current.activateSquare(activate('b7')))
   await act(() => result.current.activateSquare(activate('a8')))
   rejectMove()
   await act(() => result.current.promote('n'))
+  expect(feedback).not.toHaveBeenCalled()
   expect(result.current.promotionVisible).toBe(true)
   expect(result.current.selected).toBe('b7')
   expect(readBoard(database.db, boardId)!.moves).toEqual(board.moves)
@@ -98,6 +112,8 @@ test('failed promotion keeps the dialog and piece draft until that move commits'
   expect(result.current.promotionVisible).toBe(false)
   expect(result.current.selected).toBeNull()
   expect(readBoard(database.db, boardId)!.moves.at(-1)).toBe('b7a8n')
+  expect(feedback).toHaveBeenCalledTimes(1)
+  expect(feedback).toHaveBeenCalledWith({ sound: 'capture', haptic: true })
 })
 
 test.each(['declared', 'checkmate'] as const)(
@@ -130,11 +146,44 @@ test('suggestion commands retain their analyzed key rather than using the curren
   commands.playMove({ ...analyzedIdentity, uci: 'e2e4' })
 
   const board = readBoard(database.db, boardId)!
-  const { result } = await renderHook(() => useBoardInteraction(board, getBoardPosition(board)), {
-    wrapper,
-  })
+  const feedback = jest.fn()
+  const { result } = await renderHook(
+    () => useBoardInteraction(board, getBoardPosition(board), feedback),
+    {
+      wrapper,
+    }
+  )
 
   await act(() => result.current.playMove('e7e5', analyzedIdentity))
   expect(result.current.error).toMatch(/board changed/)
+  expect(feedback).not.toHaveBeenCalled()
   expect(readBoard(database.db, boardId)!.moves).toEqual(['e2e4'])
 })
+
+test.each([
+  { moves: ['e2e4', 'd7d5'], uci: 'e4d5' },
+  { moves: ['e2e4', 'a7a6', 'e4e5', 'd7d5'], uci: 'e5d6' },
+])(
+  'successful suggestion capture uses legal metadata exactly once: $uci',
+  async ({ moves, uci }) => {
+    for (const move of moves) {
+      commands.playMove({
+        boardId,
+        positionKey: positionKey(readBoard(database.db, boardId)!),
+        uci: move,
+      })
+    }
+
+    const board = readBoard(database.db, boardId)!
+    const feedback = jest.fn(() => expect(readBoard(database.db, boardId)!.moves.at(-1)).toBe(uci))
+    const { result } = await renderHook(
+      () => useBoardInteraction(board, getBoardPosition(board), feedback),
+      { wrapper }
+    )
+
+    await act(() => result.current.playMove(uci, { boardId, positionKey: positionKey(board) }))
+    await act(() => result.current.playMove(uci, { boardId, positionKey: positionKey(board) }))
+    expect(feedback).toHaveBeenCalledTimes(1)
+    expect(feedback).toHaveBeenCalledWith({ sound: 'capture', haptic: true })
+  }
+)

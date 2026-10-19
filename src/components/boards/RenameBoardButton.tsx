@@ -1,28 +1,35 @@
 import { useState } from 'react'
-import { Button, Dialog, IconButton, Portal, Text, TextInput } from 'react-native-paper'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import { Dialog, Portal, Text, TextInput } from 'react-native-paper'
 
-import { DatabaseReadStatus } from '@/components/common/DatabaseReadStatus'
-import { VectorIcon } from '@/components/common/VectorIcon'
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
+import Button from '@/components/common/Button'
+import ErrorView from '@/components/common/ErrorView'
+import IconButton from '@/components/common/IconButton'
+import LoadingView from '@/components/common/LoadingView'
+import VectorIcon from '@/components/common/VectorIcon'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
+import useAppTheme from '@/hooks/theme/useAppTheme'
 import { type LoadState } from '@/types/database'
 
 type Props = {
   board: LoadState<{ id: string; name: string } | null> & { retry: () => void }
 }
 
-export const RenameBoardButton = ({ board }: Props) => {
+const RenameBoardButton = ({ board }: Props) => {
   const { colors } = useAppTheme()
+
   const commands = useBoardCommands()
-  const mutation = useDatabaseMutation()
+  const databaseMutation = useDatabaseMutation()
+
   const [visible, setVisible] = useState(false)
   const [boardId, setBoardId] = useState<string | null>(null)
   const [name, setName] = useState('')
+
   const canEdit = board.status === 'ready' && !!board.data && board.data.id === boardId
 
   const openRename = () => {
-    mutation.clearError()
+    databaseMutation.clearError()
     setName(board.data?.name ?? '')
     setBoardId(board.data?.id ?? null)
     setVisible(true)
@@ -33,7 +40,7 @@ export const RenameBoardButton = ({ board }: Props) => {
       return
     }
 
-    if (mutation.run(() => commands.renameBoard(boardId, name)).ok) {
+    if (databaseMutation.run(() => commands.renameBoard(boardId, name)).ok) {
       setVisible(false)
     }
   }
@@ -51,50 +58,65 @@ export const RenameBoardButton = ({ board }: Props) => {
       />
 
       <Portal>
-        <Dialog visible={visible} onDismiss={() => setVisible(false)} testID='board-dialog'>
-          <Dialog.Title>Rename board</Dialog.Title>
+        <KeyboardAvoidingView
+          behavior='height'
+          enabled={visible}
+          pointerEvents='box-none'
+          style={{ flex: 1 }}
+        >
+          <Dialog visible={visible} onDismiss={() => setVisible(false)} testID='board-dialog'>
+            <Dialog.Title>Rename board</Dialog.Title>
 
-          <Dialog.Content>
-            {board.status !== 'ready' ? (
-              <DatabaseReadStatus status={board.status} retry={board.retry} subject='board' />
-            ) : !board.data || (boardId !== null && board.data.id !== boardId) ? (
-              <Text>This board is no longer selected or available.</Text>
-            ) : boardId === null ? (
-              <Button onPress={openRename}>Rename {board.data.name}</Button>
-            ) : null}
+            <Dialog.Content>
+              {board.status === 'error' ? (
+                <ErrorView onRetry={board.retry} />
+              ) : board.status !== 'ready' ? (
+                <LoadingView />
+              ) : (
+                <>
+                  {(!board.data || (boardId !== null && board.data.id !== boardId)) && (
+                    <Text>This board is no longer selected or available.</Text>
+                  )}
 
-            {mutation.error ? <Text style={{ color: colors.error }}>{mutation.error}</Text> : null}
+                  {board.data && boardId === null && (
+                    <Button onPress={openRename}>Rename {board.data.name}</Button>
+                  )}
 
-            {boardId !== null ? (
-              <TextInput
-                mode='outlined'
-                label='Board name'
-                value={name}
-                onChangeText={setName}
-                disabled={!canEdit}
-                autoFocus
-                selectTextOnFocus
-                testID='board-name'
-                onSubmitEditing={saveName}
-              />
-            ) : null}
-          </Dialog.Content>
+                  {boardId !== null && (
+                    <TextInput
+                      mode='outlined'
+                      label='Board name'
+                      value={name}
+                      onChangeText={setName}
+                      disabled={!canEdit}
+                      autoFocus
+                      selectTextOnFocus
+                      testID='board-name'
+                      onSubmitEditing={saveName}
+                    />
+                  )}
+                </>
+              )}
+            </Dialog.Content>
 
-          <Dialog.Actions>
-            <Button testID='dialog-cancel' onPress={() => setVisible(false)}>
-              Cancel
-            </Button>
+            <Dialog.Actions>
+              <Button testID='dialog-cancel' onPress={() => setVisible(false)}>
+                Cancel
+              </Button>
 
-            <Button
-              testID='confirm-board-name'
-              disabled={!canEdit || !name.trim()}
-              onPress={saveName}
-            >
-              Save name
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
+              <Button
+                testID='confirm-board-name'
+                disabled={!canEdit || !name.trim()}
+                onPress={saveName}
+              >
+                Save name
+              </Button>
+            </Dialog.Actions>
+          </Dialog>
+        </KeyboardAvoidingView>
       </Portal>
     </>
   )
 }
+
+export default RenameBoardButton

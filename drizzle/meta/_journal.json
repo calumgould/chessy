@@ -15,6 +15,13 @@
       "when": 1792168864415,
       "tag": "0001_orange_vampiro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792285405200,
+      "tag": "0002_overjoyed_spitfire",
+      "breakpoints": true
     }
   ]
 }

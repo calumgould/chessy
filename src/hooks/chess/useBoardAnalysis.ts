@@ -2,35 +2,37 @@ import { useIsFocused } from '@react-navigation/native'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
-import { analysisProfiles } from '@/constants/settings'
-import { analyzePosition } from '@/services/stockfish'
+import analysisProfiles from '@/constants/settings'
+import analyzePosition from '@/services/stockfish'
 import type { AnalysisState } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
 import type { AnalysisProfile } from '@/types/settings'
-import { explainAnalysis } from '@/utils/chess/explanations'
-import { positionKey } from '@/utils/chess/position'
-import { isFinishedBoard } from '@/utils/chess/status'
+import { explainAnalysis } from '@/utils/chess/analysis/explanations'
+import { positionKey } from '@/utils/chess/board/position'
+import { isGameCompleted } from '@/utils/chess/board/status'
 
 const idle: AnalysisState = { status: 'idle', identity: null, analysis: null, error: null }
 
 let requestSequence = 0
 
-export const useBoardAnalysis = (
+const useBoardAnalysis = (
   board: BoardRecord | null,
   noLegalMoves: boolean,
   analysisProfile: AnalysisProfile
 ) => {
   const focused = useIsFocused()
+
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   const [retryVersion, setRetryVersion] = useState(0)
   const [owned, setOwned] = useState<{ ownerKey: string; snapshot: AnalysisState } | null>(null)
+
   const completedOwner = useRef<string | null>(null)
 
   const boardId = board?.id
   const key = board ? positionKey(board) : null
   const moveLine = board?.moves.slice(0, board.cursor).join(' ') ?? ''
   const nodes = analysisProfiles[analysisProfile].nodes
-  const finished = useMemo(() => (board ? isFinishedBoard(board) : false), [board])
+  const finished = useMemo(() => (board ? isGameCompleted(board) : false), [board])
   const enabled = Boolean(boardId && key && !finished && !noLegalMoves && focused && foreground)
   const ownerKey = JSON.stringify([boardId, key, nodes, retryVersion])
 
@@ -111,6 +113,7 @@ export const useBoardAnalysis = (
   }, [enabled, boardId, key, moveLine, nodes, ownerKey])
 
   const current = owned?.ownerKey === ownerKey ? owned.snapshot : idle
+
   const explanation = useMemo(
     () =>
       board && current.analysis && current.identity
@@ -118,13 +121,18 @@ export const useBoardAnalysis = (
         : null,
     [board, current.analysis, current.identity]
   )
+
   const visible =
     !finished &&
     (enabled ||
       (!noLegalMoves && current.status === 'ready' && current.analysis?.complete === true))
+
   const snapshot = visible ? current : idle
   const rejected = Boolean(snapshot.analysis && !explanation)
+
   const retry = useCallback(() => setRetryVersion(version => version + 1), [])
 
   return { snapshot, explanation: visible ? explanation : null, rejected, retry }
 }
+
+export default useBoardAnalysis

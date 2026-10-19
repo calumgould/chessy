@@ -1,12 +1,11 @@
 import { DEFAULT_POSITION } from 'chess.js'
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
 
-import { defaultPreferences } from '@/constants/settings'
-import { positionKey, replayMoves } from '@/utils/chess/position'
-import { CommandError } from '@/utils/data/CommandError'
+import { positionKey, replayMoves } from '@/utils/chess/board/position'
+import createExpoClient from '@testing/utils/expoClient'
 
 import migrations from '../../../drizzle/migrations'
-import { createCommands } from '../commands'
+import createCommands from '../commands'
 import {
   readActiveBoard,
   readBoard,
@@ -15,13 +14,11 @@ import {
   readSettingsRow,
 } from '../queries'
 
-import { createNodeDatabase } from './nodeDatabase'
-
-let database: ReturnType<typeof createNodeDatabase>
+let database: ReturnType<typeof createExpoClient>
 let commands: ReturnType<typeof createCommands>
 
 beforeEach(async () => {
-  database = createNodeDatabase()
+  database = createExpoClient()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
 })
@@ -39,6 +36,13 @@ const active = () => {
   }
 
   return board
+}
+
+const defaultPreferences = {
+  analysisProfile: 'standard',
+  showSuggestionArrow: true,
+  moveSounds: true,
+  moveHaptics: true,
 }
 
 const move = (uci: string) => {
@@ -84,7 +88,9 @@ test('creation activates, summaries stay lean and ordering has a stable tie brea
 
   expect(summaries[0]).not.toHaveProperty('moves')
   expect(active().id).toBe(second)
-  expect(() => commands.createBoard('  ')).toThrow(CommandError)
+  expect(() => commands.createBoard('  ')).toThrow(
+    expect.objectContaining({ code: 'command.invalid', userMessage: 'Enter a board name.' })
+  )
 })
 
 test('cursor preserves redo and branching truncates only the selected board with matching previews', () => {
@@ -146,18 +152,24 @@ test('moves reject stale visible history, stale cursor, inactive boards and ille
   const stale = { boardId: id, positionKey: positionKey(initial), uci: 'd2d4' }
 
   move('e2e4')
-  expect(() => commands.playMove(stale)).toThrow(expect.objectContaining({ code: 'stale' }))
+  expect(() => commands.playMove(stale)).toThrow(expect.objectContaining({ code: 'command.stale' }))
 
   const afterMove = { boardId: id, positionKey: positionKey(active()), uci: 'e7e5' }
 
   commands.setCursor(id, 0)
-  expect(() => commands.playMove(afterMove)).toThrow(expect.objectContaining({ code: 'stale' }))
+  expect(() => commands.playMove(afterMove)).toThrow(
+    expect.objectContaining({ code: 'command.stale' })
+  )
+
   move('d2d4')
-  expect(() => commands.playMove(afterMove)).toThrow(expect.objectContaining({ code: 'stale' }))
+  expect(() => commands.playMove(afterMove)).toThrow(
+    expect.objectContaining({ code: 'command.stale' })
+  )
+
   commands.createBoard('Other')
-  expect(() => commands.playMove(stale)).toThrow(expect.objectContaining({ code: 'stale' }))
+  expect(() => commands.playMove(stale)).toThrow(expect.objectContaining({ code: 'command.stale' }))
   commands.activateBoard(id)
-  expect(() => move('e7e5q')).toThrow(expect.objectContaining({ code: 'invalid' }))
+  expect(() => move('e7e5q')).toThrow(expect.objectContaining({ code: 'command.invalid' }))
   expect(readBoard(database.db, id)?.moves).toEqual(['d2d4'])
 })
 
@@ -182,6 +194,8 @@ test('rename, orientation, preferences and cursor no-ops perform no row writes',
   expect(commands.setCursor(id, 0)).toBe(false)
   expect(commands.setAnalysisProfile('standard')).toBe(false)
   expect(commands.setShowSuggestionArrow(true)).toBe(false)
+  expect(commands.setMoveFeedback('moveSounds', true)).toBe(false)
+  expect(commands.setMoveFeedback('moveHaptics', true)).toBe(false)
   expect(commands.deleteBoard('missing')).toBe(false)
   expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(before)
 
@@ -194,7 +208,11 @@ test('rename, orientation, preferences and cursor no-ops perform no row writes',
   commands.setShowSuggestionArrow(false)
 
   expect(active()).toMatchObject({ name: 'Renamed', orientation: 'black', updatedAt: previous + 2 })
-  expect(readSettings(database.db)).toEqual({ analysisProfile: 'deep', showSuggestionArrow: false })
+  expect(readSettings(database.db)).toEqual({
+    ...defaultPreferences,
+    analysisProfile: 'deep',
+    showSuggestionArrow: false,
+  })
 })
 
 test('deletion cascades moves, keeps nonactive selection and falls back to first remaining', () => {
@@ -256,11 +274,97 @@ test('failed activation during create and failed delete leave selection and rows
 })
 
 test('read errors and broken histories throw instead of becoming an empty library', () => {
-  expect(() => commands.activateBoard('missing')).toThrow(CommandError)
+  expect(() => commands.activateBoard('missing')).toThrow(
+    expect.objectContaining({
+      code: 'command.missing',
+      userMessage: 'This board is no longer available.',
+    })
+  )
+
   commands.createBoard('Main')
   database.native.exec("INSERT INTO moves SELECT id, 2, 'e2e4' FROM boards")
   expect(() => readActiveBoard(database.db)).toThrow('Board history is incomplete')
   database.native.exec('DROP TABLE settings')
   expect(() => readSettings(database.db)).toThrow()
   expect(() => readActiveBoard(database.db)).toThrow()
+})
+
+test('feedback opt-outs validate, commit independently and roll back on write failure', () => {
+  const id = commands.createBoard('Saved')
+
+  move('e2e4')
+
+  const before = active()
+
+  commands.setAnalysisProfile('deep')
+  commands.setShowSuggestionArrow(false)
+  expect(commands.setMoveFeedback('moveSounds', false)).toBe(true)
+  expect(readSettings(database.db)).toEqual({
+    analysisProfile: 'deep',
+    showSuggestionArrow: false,
+    moveSounds: false,
+    moveHaptics: true,
+  })
+
+  expect(commands.setMoveFeedback('moveHaptics', false)).toBe(true)
+  expect(() => commands.setMoveFeedback('other' as 'moveSounds', true)).toThrow(
+    expect.objectContaining({
+      code: 'command.invalid',
+      userMessage: 'Choose a valid feedback setting.',
+    })
+  )
+
+  expect(() => commands.setMoveFeedback('moveSounds', 1 as unknown as boolean)).toThrow(
+    expect.objectContaining({
+      code: 'command.invalid',
+      userMessage: 'Choose a valid feedback setting.',
+    })
+  )
+
+  expect(() => database.native.exec('UPDATE settings SET move_sounds = 2')).toThrow()
+  expect(() => database.native.exec('UPDATE settings SET move_haptics = -1')).toThrow()
+  database.native.exec(`CREATE TRIGGER fail_feedback BEFORE UPDATE ON settings
+    BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+
+  expect(() => commands.setMoveFeedback('moveSounds', true)).toThrow('disk full')
+  expect(readSettings(database.db)).toMatchObject({ moveSounds: false, moveHaptics: false })
+  expect(readBoard(database.db, id)).toEqual(before)
+  database.native.exec('DROP TRIGGER fail_feedback')
+  expect(commands.setMoveFeedback('moveSounds', true)).toBe(true)
+  database.native.exec('DELETE FROM settings')
+  expect(() => commands.setMoveFeedback('moveHaptics', true)).toThrow(
+    'Database settings are missing'
+  )
+
+  expect(() => readSettings(database.db)).toThrow('Database settings are missing')
+  expect(readBoard(database.db, id)).toEqual(before)
+})
+
+test('a failed additive feedback migration rolls back both columns and migration evidence', async () => {
+  const old = createExpoClient()
+
+  try {
+    await migrate(old.db, {
+      ...migrations,
+      journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, 2) },
+    })
+
+    old.native.exec(`UPDATE settings SET analysis_profile = 'deep', show_suggestion_arrow = 0;
+      ALTER TABLE settings ADD move_haptics integer DEFAULT 0`)
+
+    const before = old.native.prepare('SELECT * FROM settings').get()
+    const journal = old.native.prepare('SELECT * FROM __drizzle_migrations').all()
+
+    await expect(migrate(old.db, migrations)).rejects.toThrow()
+    expect(old.native.prepare('SELECT * FROM settings').get()).toEqual(before)
+    expect(old.native.prepare('SELECT * FROM __drizzle_migrations').all()).toEqual(journal)
+    expect(
+      old.native
+        .prepare('PRAGMA table_info(settings)')
+        .all()
+        .map(column => column.name)
+    ).not.toContain('move_sounds')
+  } finally {
+    old.native.close()
+  }
 })

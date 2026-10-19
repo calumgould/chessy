@@ -2,12 +2,11 @@ import { addDatabaseChangeListener } from 'expo-sqlite'
 import { useCallback, useEffect, useState } from 'react'
 
 import type { ChessConnection, ChessDatabase, LoadState } from '@/types/database'
-import { asError } from '@/utils/data/asError'
+import asError from '@/utils/errors/asError'
 
-import { useDatabase } from './useDatabase'
+import useDatabase from './useDatabase'
 
-/** Native update events can precede COMMIT; read only after the synchronous transaction returns. */
-export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly string[]) => {
+const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly string[]) => {
   const connection = useDatabase()
 
   const [attempt, setAttempt] = useState(0)
@@ -52,6 +51,7 @@ export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: read
       }
 
       queued = true
+      // Wait for the current save to finish before reading.
       queueMicrotask(() => {
         queued = false
         refresh()
@@ -73,3 +73,5 @@ export const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: read
 
   return { ...state, retry }
 }
+
+export default useDatabaseQuery

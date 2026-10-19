@@ -1,0 +1,71 @@
+import {
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+  BottomSheetModal,
+  type BottomSheetModalProps,
+} from '@gorhom/bottom-sheet'
+import { forwardRef, useCallback } from 'react'
+import { useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
+
+export interface BaseBottomSheetModalProps extends BottomSheetModalProps {
+  onPresentedChange?: (presented: boolean) => void
+}
+
+const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalProps>(
+  ({ children, detached = false, onChange, onDismiss, onPresentedChange, ...modalProps }, ref) => {
+    const { colors } = useAppTheme()
+    const insets = useSafeAreaInsets()
+    const { height } = useWindowDimensions()
+    const backdrop = useCallback(
+      (props: BottomSheetBackdropProps) => (
+        <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.5} />
+      ),
+      []
+    )
+
+    return (
+      <BottomSheetModal
+        ref={ref}
+        enableDynamicSizing
+        enablePanDownToClose
+        detached={detached}
+        topInset={detached ? insets.top + Dimens.margin.medium : insets.top}
+        bottomInset={detached ? insets.bottom + Dimens.margin.medium : 0}
+        maxDynamicContentSize={detached ? undefined : Math.max(0, height - insets.top)}
+        style={
+          detached
+            ? {
+                marginLeft: insets.left + Dimens.margin.medium,
+                marginRight: insets.right + Dimens.margin.medium,
+              }
+            : undefined
+        }
+        keyboardBehavior='interactive'
+        keyboardBlurBehavior='restore'
+        enableBlurKeyboardOnGesture={false}
+        backgroundStyle={{ backgroundColor: colors.surface }}
+        handleIndicatorStyle={{ backgroundColor: colors.outlineVariant }}
+        backdropComponent={backdrop}
+        {...modalProps}
+        onChange={(index, position, type) => {
+          onPresentedChange?.(index >= 0)
+          onChange?.(index, position, type)
+        }}
+        onDismiss={() => {
+          onPresentedChange?.(false)
+          onDismiss?.()
+        }}
+      >
+        {children}
+      </BottomSheetModal>
+    )
+  }
+)
+
+BaseBottomSheetModal.displayName = 'BaseBottomSheetModal'
+
+export default BaseBottomSheetModal

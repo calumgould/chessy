@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
 
-import { createCommands } from '@/data/commands'
+import createCommands from '@/data/commands'
 
-import { useDatabase } from './useDatabase'
+import useDatabase from './useDatabase'
 
-export const useBoardCommands = () => {
+const useBoardCommands = () => {
   const { db } = useDatabase()
 
   return useMemo(() => createCommands(db), [db])
 }
+
+export default useBoardCommands

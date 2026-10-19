@@ -1,50 +1,75 @@
 import type { ReactNode } from 'react'
-import { type StyleProp, View, type ViewStyle } from 'react-native'
+import { View } from 'react-native'
+import { Text } from 'react-native-paper'
 
-import { VectorIcon } from '@/components/common/VectorIcon'
-import { useAppTheme } from '@/hooks/theme/useAppTheme'
-import { Dimens } from '@/theme/dimens'
+import VectorIcon from '@/components/common/VectorIcon'
+import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
+import type { GameStatus } from '@/types/games'
+import listGameStatus from '@/utils/chess/game/listGameStatus'
 
 type Props = {
   preview: ReactNode
-  previewStyle: Pick<ViewStyle, 'width' | 'maxWidth'>
-  style?: StyleProp<ViewStyle>
-  contentStyle?: StyleProp<ViewStyle>
-  children: ReactNode
+  title: string
+  fen: string
+  gameStatus: GameStatus
+  moveDetail?: string
 }
 
-export const BoardPreviewRow = ({
-  preview,
-  previewStyle,
-  style,
-  contentStyle,
-  children,
-}: Props) => {
+const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail }: Props) => {
   const { colors } = useAppTheme()
+  const status = listGameStatus(gameStatus, fen)
 
   return (
     <View
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: Dimens.spacing.medium,
-          paddingVertical: Dimens.spacing.medium,
-        },
-        style,
-      ]}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Dimens.margin.medium,
+        padding: Dimens.padding.medium,
+        backgroundColor: colors.surface,
+        borderRadius: Dimens.radius.medium,
+      }}
     >
-      <View
-        style={[{ borderRadius: Dimens.layout.cornerRadius / 2, overflow: 'hidden' }, previewStyle]}
-      >
+      <View style={{ width: '40%', borderRadius: Dimens.radius.small, overflow: 'hidden' }}>
         {preview}
       </View>
 
-      <View style={[{ flex: 1, minWidth: 0, gap: Dimens.spacing.small }, contentStyle]}>
-        {children}
+      <View style={{ flex: 1, minWidth: 0, gap: Dimens.margin.small }}>
+        <Text variant='titleMedium' style={{ color: colors.onSurface, fontWeight: '800' }}>
+          {title}
+        </Text>
+
+        <View
+          style={{
+            alignSelf: 'flex-start',
+            borderRadius: Dimens.radius.small,
+            paddingHorizontal: Dimens.padding.small,
+            paddingVertical: Dimens.padding.small / 2,
+            backgroundColor: status.inCheck ? colors.errorContainer : colors.primaryContainer,
+          }}
+        >
+          <Text
+            variant='labelLarge'
+            style={{
+              fontWeight: '700',
+              color: status.inCheck ? colors.onErrorContainer : colors.onPrimaryContainer,
+            }}
+          >
+            {status.label}
+          </Text>
+        </View>
+
+        {status.detail || moveDetail ? (
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            {[status.detail, moveDetail].filter(Boolean).join('\n')}
+          </Text>
+        ) : null}
       </View>
 
-      <VectorIcon name='chevron-right' color={colors.primary} />
+      <VectorIcon name='chevron-right' color={colors.primary} size={20} />
     </View>
   )
 }
+
+export default BoardPreviewRow

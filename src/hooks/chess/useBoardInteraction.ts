@@ -2,15 +2,20 @@ import { useFocusEffect } from '@react-navigation/native'
 import type { OnSquareActivate } from '@vibechess/chessboard-native'
 import { useCallback, useMemo, useState } from 'react'
 
-import { useBoardCommands } from '@/hooks/data/useBoardCommands'
-import { useDatabaseMutation } from '@/hooks/data/useDatabaseMutation'
+import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import type { EngineIdentity } from '@/types/analysis'
 import type { BoardLegalMove, BoardPosition, BoardRecord, Promotion } from '@/types/boards'
-import { isFinishedBoard } from '@/utils/chess/status'
+import type { OnMoveFeedback } from '@/types/feedback'
+import { isGameCompleted } from '@/utils/chess/board/status'
 
-export const useBoardInteraction = (board: BoardRecord | null, position: BoardPosition | null) => {
+const useBoardInteraction = (
+  board: BoardRecord | null,
+  position: BoardPosition | null,
+  onFeedback?: OnMoveFeedback
+) => {
   const commands = useBoardCommands()
-  const mutation = useDatabaseMutation()
+  const databaseMutation = useDatabaseMutation()
 
   const [selection, setSelection] = useState<{ identity: string; square: string } | null>(null)
   const [promotion, setPromotion] = useState<{
@@ -18,7 +23,8 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
     moves: BoardLegalMove[]
   } | null>(null)
 
-  const readOnly = useMemo(() => (board ? isFinishedBoard(board) : true), [board])
+  const readOnly = useMemo(() => (board ? isGameCompleted(board) : true), [board])
+
   const identity = board && position && !readOnly ? `${board.id}:${position.positionKey}` : ''
 
   if (selection && selection.identity !== identity) {
@@ -51,7 +57,7 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
       return
     }
 
-    const result = mutation.run(() =>
+    const result = databaseMutation.run(() =>
       commands.playMove({
         boardId: analyzedIdentity?.boardId ?? board.id,
         positionKey: analyzedIdentity?.positionKey ?? position.positionKey,
@@ -60,6 +66,7 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
     )
 
     if (result.ok) {
+      onFeedback?.({ sound: result.value, haptic: true })
       setSelection(null)
       setPromotion(null)
     }
@@ -116,7 +123,7 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
   }
 
   return {
-    error: mutation.error,
+    error: databaseMutation.error,
     selected,
     targets,
     promotionVisible: promotionMoves.length > 0,
@@ -126,3 +133,5 @@ export const useBoardInteraction = (board: BoardRecord | null, position: BoardPo
     cancelPromotion,
   }
 }
+
+export default useBoardInteraction
