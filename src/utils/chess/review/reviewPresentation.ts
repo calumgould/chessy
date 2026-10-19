@@ -17,7 +17,6 @@ import { colorToOrientation } from '@/utils/chess/board/orientation'
 import { playUci } from '@/utils/chess/board/position'
 import { isTerminalDraw } from '@/utils/chess/board/status'
 import { getSideToMove } from '@/utils/chess/history/ply'
-import formatLabel from '@/utils/formatLabel'
 
 export const reviewEvaluation = (
   score: EngineScore | undefined,
@@ -26,26 +25,26 @@ export const reviewEvaluation = (
 ): ReviewEvaluation => {
   if (terminal) {
     return {
-      label: `${formatLabel(terminal)}${terminal === 'draw' ? '' : ' · Checkmate'}`,
+      label: terminal === 'draw' ? '½–½' : terminal === 'white-wins' ? '1–0' : '0–1',
       whiteShare: terminal === 'draw' ? 0.5 : terminal === 'white-wins' ? 1 : 0,
     }
   }
 
   if (!score) {
-    return { label: 'Evaluation unavailable', whiteShare: null }
+    return { label: '—', whiteShare: null }
   }
 
   const sideToMove = getSideToMove(ply)
-  const label = formatWhiteScore(score, sideToMove)
+  const label = formatWhiteScore(score, sideToMove).replace(' pawns', '')
 
   if (score.bound !== 'exact' || (score.unit === 'mate' && score.value === 0)) {
-    return { label: `Uncertain · ${label} · White POV`, whiteShare: null }
+    return { label, whiteShare: null }
   }
 
   const whiteValue = score.value * (sideToMove === 'white' ? 1 : -1)
 
   return {
-    label: `${label} · White POV`,
+    label,
     whiteShare:
       score.unit === 'mate'
         ? whiteValue > 0

@@ -53,17 +53,17 @@ const evidence = (pgn: string): GameReview => {
 
 it('normalizes source positions to White and reverses bound direction for Black', () => {
   expect(reviewEvaluation(cp(250), 0)).toEqual({
-    label: '+2.50 pawns · White POV',
+    label: '+2.50',
     whiteShare: 0.625,
   })
 
   expect(reviewEvaluation(cp(250), 1)).toEqual({
-    label: '-2.50 pawns · White POV',
+    label: '-2.50',
     whiteShare: 0.375,
   })
 
   expect(reviewEvaluation(cp(250, 'lower'), 1)).toEqual({
-    label: 'Uncertain · ≤ -2.50 pawns · White POV',
+    label: '≤ -2.50',
     whiteShare: null,
   })
 
@@ -72,7 +72,7 @@ it('normalizes source positions to White and reverses bound direction for Black'
 
 it('clamps the linear visual scale without changing the score label', () => {
   expect(reviewEvaluation(cp(2000), 0)).toEqual({
-    label: '+20.00 pawns · White POV',
+    label: '+20.00',
     whiteShare: 1,
   })
 
@@ -82,7 +82,7 @@ it('clamps the linear visual scale without changing the score label', () => {
 
 it('keeps mate separate from cp and refuses a visual estimate for uncertain evidence', () => {
   expect(reviewEvaluation({ unit: 'mate', value: 3, bound: 'exact' }, 1)).toEqual({
-    label: 'Mate -3 · White POV',
+    label: 'Mate -3',
     whiteShare: 0,
   })
 
@@ -90,7 +90,7 @@ it('keeps mate separate from cp and refuses a visual estimate for uncertain evid
   expect(reviewEvaluation({ unit: 'mate', value: 0, bound: 'exact' }, 1).whiteShare).toBeNull()
   expect(reviewEvaluation({ unit: 'mate', value: 3, bound: 'lower' }, 0).whiteShare).toBeNull()
   expect(reviewEvaluation(undefined, 0)).toEqual({
-    label: 'Evaluation unavailable',
+    label: '—',
     whiteShare: null,
   })
 })
@@ -105,7 +105,7 @@ it('builds source-only frames and uses legal checkmate rather than a missing ter
   expect(frames[1].evaluation.whiteShare).toBe(0.45)
   expect(frames[4]).toMatchObject({
     lastMove: 'd8h4',
-    evaluation: { label: 'Black wins · Checkmate', whiteShare: 0 },
+    evaluation: { label: '0–1', whiteShare: 0 },
   })
 
   expect(new Chess(frames[4].fen).isCheckmate()).toBe(true)
@@ -119,7 +119,7 @@ it('shows a legal stalemate as a draw instead of missing evidence', () => {
   )
 
   expect(frames.at(-1)?.evaluation).toEqual({
-    label: 'Draw',
+    label: '½–½',
     whiteShare: 0.5,
   })
 })

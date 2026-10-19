@@ -21,19 +21,18 @@ const GameReviewMoveFeedback = ({
 
   return (
     <>
-      <View style={{ height: 48, justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text variant='labelLarge' numberOfLines={1} style={{ flex: 1 }}>
-            {evaluation.label}
-          </Text>
-        </View>
-
+      <View style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 10 }}>
         <View
+          accessible
+          accessibilityLabel={`White evaluation: ${evaluation.label}${evaluation.whiteShare === null ? ', uncertain or unavailable' : ''}`}
           style={{
-            height: 8,
+            height: 28 * fontScale,
             borderRadius: 4,
+            borderWidth: 1,
+            borderColor: colors.outline,
             overflow: 'hidden',
-            backgroundColor: colors.surfaceInset,
+            justifyContent: 'center',
+            backgroundColor: evaluation.whiteShare === null ? colors.surfaceInset : '#000000',
           }}
         >
           {evaluation.whiteShare !== null ? (
@@ -41,10 +40,27 @@ const GameReviewMoveFeedback = ({
               style={{
                 width: `${evaluation.whiteShare * 100}%`,
                 height: '100%',
-                backgroundColor: colors.evaluation,
+                backgroundColor: '#FFFFFF',
               }}
             />
           ) : null}
+
+          <Text
+            variant='labelLarge'
+            numberOfLines={1}
+            style={{
+              position: 'absolute',
+              maxWidth: '50%',
+              ...(evaluation.whiteShare !== null && evaluation.whiteShare >= 0.5
+                ? { left: 8, color: '#000000' }
+                : {
+                    right: 8,
+                    color: evaluation.whiteShare === null ? colors.onSurface : '#FFFFFF',
+                  }),
+            }}
+          >
+            {evaluation.label}
+          </Text>
         </View>
       </View>
 
