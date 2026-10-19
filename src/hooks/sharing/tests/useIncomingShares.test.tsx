@@ -3,8 +3,17 @@ import { act, cleanup, renderHook } from '@testing-library/react-native'
 import useImportDraft from '@/hooks/sharing/useImportDraft'
 import useImportFlow from '@/hooks/sharing/useImportFlow'
 import useIncomingShares from '@/hooks/sharing/useIncomingShares'
+import readAnalysis from '@/services/sharedChessComAnalysis'
 import type { IncomingShare, ReadSharedFile, SharedPgnDraft } from '@/types/sharing'
 
+jest.mock('@/services/sharedChessComAnalysis', () => ({ __esModule: true, default: jest.fn() }))
+
+const fetchAnalysis = jest.mocked(readAnalysis)
+const analysis: IncomingShare = {
+  type: 'weburl',
+  webUrl: 'https://www.chess.com/a/Ab12/analysis',
+  files: null,
+}
 const pgn = '1. e4 e5 *'
 const blank: IncomingShare = { type: null, text: null, files: null }
 const intent: IncomingShare = { type: 'text', text: pgn, files: null }
@@ -24,6 +33,7 @@ afterEach(async () => {
   await cleanup()
   reset.mockClear()
   deleteFile.mockReset()
+  fetchAnalysis.mockReset()
 })
 
 it('captures a cold receipt before readiness, then waits for manual dismissal without changing its draft', async () => {
@@ -264,6 +274,62 @@ it('rejects stale async file completion after cancellation and keeps later recei
   await act(() => finish(new TextEncoder().encode('1. d4 d5 *')))
   expect(result.current.incoming?.pgn).toBe(pgn)
   await unmount()
+})
+
+it('keeps remote receipts ordered and deduplicated while a later text share is ready', async () => {
+  let finish!: (pgn: string) => void
+
+  fetchAnalysis.mockImplementation(
+    async () =>
+      await new Promise(resolve => {
+        finish = resolve
+      })
+  )
+
+  const { result, rerender } = await renderHook(
+    ({ receipt, index }: { receipt: IncomingShare; index: number }) =>
+      useIncomingShares(source(receipt), url(index), read, deleteFile),
+    { initialProps: { receipt: analysis, index: 1 } }
+  )
+
+  await rerender({ receipt: { ...analysis }, index: 1 })
+  await rerender({ receipt: intent, index: 2 })
+  expect(fetchAnalysis).toHaveBeenCalledTimes(1)
+  expect(result.current.incoming).toBeNull()
+  await act(() => finish('1. d4 d5 *'))
+  expect(result.current.incoming?.pgn).toBe('1. d4 d5 *')
+  await act(() => result.current.acknowledge(result.current.incoming!.id))
+  expect(result.current.incoming?.pgn).toBe(pgn)
+})
+
+it('aborts remote work on acknowledgment and unmount and ignores late results', async () => {
+  const completions: ((pgn: string) => void)[] = []
+  const signals: AbortSignal[] = []
+
+  fetchAnalysis.mockImplementation(async (_, signal) => {
+    signals.push(signal)
+
+    return await new Promise(resolve => {
+      completions.push(resolve)
+    })
+  })
+
+  const { result, rerender, unmount } = await renderHook(
+    ({ receipt, index }: { receipt: IncomingShare; index: number }) =>
+      useIncomingShares(source(receipt), url(index), read, deleteFile),
+    { initialProps: { receipt: analysis, index: 1 } }
+  )
+
+  expect(signals[0].aborted).toBe(false)
+  await act(() => result.current.acknowledge('11111111-1111-1111-1111-000000000001'))
+  expect(signals[0].aborted).toBe(true)
+  await rerender({ receipt: intent, index: 2 })
+  await act(() => completions[0]('1. d4 d5 *'))
+  expect(result.current.incoming?.pgn).toBe(pgn)
+  await rerender({ receipt: { ...analysis }, index: 3 })
+  await unmount()
+  expect(signals[1].aborted).toBe(true)
+  await act(() => completions[1]('1. c4 e5 *'))
 })
 
 it('shows safe native errors without leaking payloads and leaves repeated/early dismissals idle', async () => {

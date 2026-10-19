@@ -2,6 +2,7 @@ import app from '@/constants/app.json'
 import type { DeleteSharedFile, IncomingShare, ReadSharedFile } from '@/types/sharing'
 import parsePgn, { maxPgnCharacters } from '@/utils/chess/game/pgn'
 import { isChessyError } from '@/utils/errors/ChessyError'
+import { chessComAnalysisUrl } from '@/utils/sharing/chessComAnalysis'
 
 export const maxSharedPgnBytes = 100_000
 
@@ -58,7 +59,8 @@ export const shareDeliveryId = (url: string | null, share: IncomingShare, error:
 export const normalizeIncomingPgn = async (
   share: IncomingShare,
   readFile: ReadSharedFile,
-  deleteFile: DeleteSharedFile
+  deleteFile: DeleteSharedFile,
+  readAnalysis?: (url: string) => Promise<string>
 ) => {
   const files = share.files ?? []
   const rejectFiles = (error: string) => {
@@ -137,8 +139,30 @@ export const normalizeIncomingPgn = async (
     return validatedText
   }
 
+  const link = share.webUrl ?? text.trim()
+  const analysisUrl = chessComAnalysisUrl(link)
+
+  if (analysisUrl) {
+    try {
+      if (readAnalysis) {
+        const draft = validateText(await readAnalysis(analysisUrl))
+
+        if (draft.error === null) {
+          return draft
+        }
+      }
+    } catch {
+      // A blocked or changed page must still offer a PGN export path.
+    }
+
+    return {
+      pgn: '',
+      error: `Could not import this Chess.com analysis link. In Chess.com, open Analysis → Options → Share, then share the PGN with ${app.name}.`,
+    }
+  }
+
   try {
-    const url = new URL(share.webUrl ?? text.trim())
+    const url = new URL(link)
 
     if (
       url.protocol === 'https:' &&

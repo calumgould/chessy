@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import readSharedChessComAnalysis from '@/services/sharedChessComAnalysis'
 import type {
   DeleteSharedFile,
   IncomingShare,
@@ -24,6 +25,7 @@ const useIncomingShares = (
   const seen = useRef<string[]>([])
   const previous = useRef<IncomingShare | string | null>(null)
   const lifetime = useRef({ active: false })
+  const requests = useRef(new Map<number, AbortController>())
 
   const [queue, setQueue] = useState<
     { id: string; generation: number; draft: SharedPgnDraft | null }[]
@@ -33,11 +35,18 @@ const useIncomingShares = (
 
   useEffect(() => {
     const owner = lifetime.current
+    const controllers = requests.current
 
     owner.active = true
 
     return () => {
       owner.active = false
+
+      for (const controller of controllers.values()) {
+        controller.abort()
+      }
+
+      controllers.clear()
     }
   }, [])
 
@@ -80,6 +89,9 @@ const useIncomingShares = (
     resetReceipt()
 
     const owner = lifetime.current
+    const controller = new AbortController()
+
+    requests.current.set(generation, controller)
 
     const normalize = async () => {
       let draft: Omit<SharedPgnDraft, 'id'>
@@ -87,15 +99,23 @@ const useIncomingShares = (
       try {
         draft = error
           ? { pgn: '', error: 'Could not receive this share. Export one PGN and share it again.' }
-          : await normalizeIncomingPgn(shareIntent, readFile, deleteFile)
+          : await normalizeIncomingPgn(shareIntent, readFile, deleteFile, link =>
+              readSharedChessComAnalysis(link, controller.signal)
+            )
       } catch {
         draft = {
           pgn: '',
           error: 'Could not receive this share. Export one PGN and share it again.',
         }
+      } finally {
+        requests.current.delete(generation)
       }
 
-      if (!owner.active || !pending.current.some(item => item.generation === generation)) {
+      if (
+        !owner.active ||
+        controller.signal.aborted ||
+        !pending.current.some(item => item.generation === generation)
+      ) {
         return
       }
 
@@ -123,6 +143,10 @@ const useIncomingShares = (
       return
     }
 
+    const generation = pending.current[0].generation
+
+    requests.current.get(generation)?.abort()
+    requests.current.delete(generation)
     pending.current = pending.current.slice(1)
     setQueue(pending.current)
   }, [])

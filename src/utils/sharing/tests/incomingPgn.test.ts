@@ -16,12 +16,15 @@ const attachment = (): IncomingShare => ({
 const read = jest.fn(async () => new TextEncoder().encode(pgn))
 
 const deleteFile = jest.fn()
+const readAnalysis = jest.fn(async () => pgn)
 const normalizeIncomingPgn = (share: IncomingShare, readFile: ReadSharedFile) =>
-  normalize(share, readFile, deleteFile)
+  normalize(share, readFile, deleteFile, readAnalysis)
 
 beforeEach(() => {
   read.mockClear()
   deleteFile.mockReset()
+  readAnalysis.mockReset()
+  readAnalysis.mockResolvedValue(pgn)
 })
 
 it('keeps PGN text, including a Site link extracted by the wrapper, for confirmation only', async () => {
@@ -96,6 +99,10 @@ it.each([
   'https://user:password@chess.com/game/live/123',
   'file:///private/secret.pgn',
   'chessy://dataUrl=anything',
+  'https://www.chess.com:8443/a/Ab12',
+  'https://user:password@www.chess.com/a/Ab12',
+  'https://www.chess.com/analysis/game/live/123',
+  'https://chess.com.evil.test/a/Ab12',
 ])('rejects unsupported URLs without opening, fetching or reading: %s', async url => {
   expect(await normalizeIncomingPgn(text(url), read)).toMatchObject({
     pgn: '',
@@ -103,6 +110,7 @@ it.each([
   })
 
   expect(read).not.toHaveBeenCalled()
+  expect(readAnalysis).not.toHaveBeenCalled()
 })
 
 it('recognizes an extracted Chess.com link with surrounding share text, and rejects unsupported empty media', async () => {
@@ -217,6 +225,55 @@ it('rejects actual oversize despite metadata, invalid UTF-8, binary files and fa
       throw new Error('private path')
     })
   ).toMatchObject({ error: expect.not.stringContaining('private path') })
+})
+
+it.each([
+  { ...text('https://chess.com/a/Ab12') },
+  {
+    type: 'weburl',
+    webUrl: 'https://www.chess.com/a/Ab12/analysis/?source=share#board',
+    files: null,
+  },
+  { ...text('See my analysis'), webUrl: 'https://www.chess.com/a/Ab12' },
+])('loads a recognized shared analysis link into the current PGN preview: %j', async share => {
+  expect(await normalizeIncomingPgn(share, read)).toEqual({ pgn, error: null })
+  expect(readAnalysis).toHaveBeenCalledWith('https://www.chess.com/a/Ab12/analysis')
+  expect(read).not.toHaveBeenCalled()
+})
+
+it.each([
+  '[Site "https://www.chess.com/a/Ab12/analysis"]\n\n1. e4 e5 *',
+  '{https://www.chess.com/a/Ab12}\n1. e4 e5 *',
+  '[Site "https://www.chess.com/a/Ab12"]\n1. e5 *',
+  '1. e4\u0000 e5 *',
+  'é'.repeat(50_001),
+])(
+  'never fetches an extracted analysis link when PGN or unsafe text takes precedence',
+  async pgn => {
+    await normalizeIncomingPgn({ ...text(pgn), webUrl: 'https://www.chess.com/a/Ab12' }, read)
+    expect(readAnalysis).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['not a game', '1. e5 *', 'é'.repeat(50_001), ' '.repeat(100_001), '1. e4\u0000 e5 *'])(
+  'validates fetched PGN with the existing parser and limits before offering a draft',
+  async remotePgn => {
+    readAnalysis.mockResolvedValue(remotePgn)
+    expect(await normalizeIncomingPgn(text('https://www.chess.com/a/Ab12'), read)).toEqual({
+      pgn: '',
+      error: expect.stringContaining('Analysis → Options → Share'),
+    })
+  }
+)
+
+it('offers safe PGN export steps after a fetch failure without leaking error details', async () => {
+  readAnalysis.mockRejectedValue(new Error('secret response body https://private.test/'))
+
+  const draft = await normalizeIncomingPgn(text('https://www.chess.com/a/Ab12'), read)
+
+  expect(draft).toEqual({ pgn: '', error: expect.stringContaining('Analysis → Options → Share') })
+  expect(draft.error).not.toContain('secret')
+  expect(draft.error).not.toContain('private.test')
 })
 
 it('uses native delivery nonces, with a bounded fingerprint fallback for missing identity', () => {
