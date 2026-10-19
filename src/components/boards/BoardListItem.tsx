@@ -49,7 +49,6 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
       >
         <BoardPreviewRow
           title={board.name}
-          players={board}
           fen={board.currentFen}
           gameStatus={board.gameStatus}
           preview={

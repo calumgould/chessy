@@ -1,6 +1,5 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { forwardRef } from 'react'
-import { Text } from 'react-native-paper'
 
 import ActionListItem from '@/components/common/ActionListItem'
 import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
@@ -21,9 +20,10 @@ const ReviewGamePickerModal = forwardRef<
   }
 >(({ games, loading, retry, onSelect, onPresentedChange, onDismiss }, ref) => {
   return (
-    <BottomSheetScrollModal ref={ref} baseProps={{ onPresentedChange, onDismiss }}>
-      <Text variant='titleLarge'>Review a game</Text>
-
+    <BottomSheetScrollModal
+      ref={ref}
+      baseProps={{ title: 'Review a game', onPresentedChange, onDismiss }}
+    >
       {retry ? (
         <ErrorView onRetry={retry} />
       ) : loading ? (

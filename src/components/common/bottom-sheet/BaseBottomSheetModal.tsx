@@ -16,6 +16,7 @@ import BottomSheetCloseHandle from './BottomSheetCloseHandle'
 
 export interface BaseBottomSheetModalProps extends BottomSheetModalProps {
   onClose?: () => void
+  title?: string
   onPresentedChange?: (presented: boolean) => void
 }
 
@@ -26,6 +27,7 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
       detached = false,
       handleComponent,
       onClose,
+      title,
       onChange,
       onDismiss,
       onPresentedChange,
@@ -45,9 +47,14 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
 
     const handle = useCallback(
       (props: BottomSheetHandleProps) => (
-        <BottomSheetCloseHandle {...props} handleComponent={handleComponent} onClose={onClose} />
+        <BottomSheetCloseHandle
+          {...props}
+          handleComponent={handleComponent}
+          onClose={onClose}
+          title={title}
+        />
       ),
-      [handleComponent, onClose]
+      [handleComponent, onClose, title]
     )
 
     return (

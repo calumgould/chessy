@@ -72,6 +72,7 @@ const ImportPgnSheet = forwardRef<
     <BottomSheetScrollModal
       ref={ref}
       baseProps={{
+        title: 'Import PGN',
         enableBlurKeyboardOnGesture: true,
         onClose,
         onPresentedChange,
@@ -89,8 +90,6 @@ const ImportPgnSheet = forwardRef<
         },
       }}
     >
-      <Text variant='titleLarge'>Import PGN</Text>
-
       {settings.status === 'error' ? (
         <ErrorView onRetry={settings.retry} />
       ) : settings.status !== 'ready' ? (

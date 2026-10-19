@@ -4,13 +4,19 @@ import { Text } from 'react-native-paper'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import type { BoardPlayers } from '@/types/boards'
 import type { MoveGrade } from '@/types/games'
 import type { countReviewGrades } from '@/utils/chess/review/reviewPresentation'
 import formatLabel from '@/utils/formatLabel'
 
 import ReviewGradeBadge from './ReviewGradeBadge'
 
-const GameReviewSummary = ({ counts }: { counts: ReturnType<typeof countReviewGrades> }) => {
+type Props = {
+  counts: ReturnType<typeof countReviewGrades>
+  players?: Partial<BoardPlayers> | null
+}
+
+const GameReviewSummary = ({ counts, players }: Props) => {
   const { colors } = useAppTheme()
   const gradeColors: Record<MoveGrade, string> = {
     brilliant: colors.reviewBrilliant,
@@ -28,13 +34,11 @@ const GameReviewSummary = ({ counts }: { counts: ReturnType<typeof countReviewGr
 
   return (
     <View style={{ gap: Dimens.margin.medium }}>
-      <Text variant='headlineMedium'>Game Review</Text>
-
       <View
         style={[
           styles.row,
           {
-            paddingBottom: Dimens.padding.medium,
+            paddingBottom: Dimens.padding.small,
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.outlineVariant,
           },
@@ -44,15 +48,35 @@ const GameReviewSummary = ({ counts }: { counts: ReturnType<typeof countReviewGr
           Moves
         </Text>
 
-        <Text variant='titleSmall' style={styles.columnHeading}>
-          White
-        </Text>
+        <View style={styles.columnHeading}>
+          <Text variant='titleSmall'>White</Text>
+
+          {players?.whitePlayer ? (
+            <Text
+              variant='bodySmall'
+              numberOfLines={2}
+              style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+            >
+              {players.whitePlayer}
+            </Text>
+          ) : null}
+        </View>
 
         <View style={styles.badge} />
 
-        <Text variant='titleSmall' style={styles.columnHeading}>
-          Black
-        </Text>
+        <View style={styles.columnHeading}>
+          <Text variant='titleSmall'>Black</Text>
+
+          {players?.blackPlayer ? (
+            <Text
+              variant='bodySmall'
+              numberOfLines={2}
+              style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+            >
+              {players.blackPlayer}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
       <View style={{ gap: Dimens.margin.small }}>
@@ -62,15 +86,15 @@ const GameReviewSummary = ({ counts }: { counts: ReturnType<typeof countReviewGr
               {formatLabel(grade)}
             </Text>
 
-            <Text variant='headlineMedium' style={[styles.count, { color: gradeColors[grade] }]}>
+            <Text variant='headlineSmall' style={[styles.count, { color: gradeColors[grade] }]}>
               {counts.white[grade]}
             </Text>
 
             <View style={styles.badge}>
-              <ReviewGradeBadge grade={grade} size={32} />
+              <ReviewGradeBadge grade={grade} size={28} />
             </View>
 
-            <Text variant='headlineMedium' style={[styles.count, { color: gradeColors[grade] }]}>
+            <Text variant='headlineSmall' style={[styles.count, { color: gradeColors[grade] }]}>
               {counts.black[grade]}
             </Text>
           </View>
@@ -84,24 +108,25 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: 36,
   },
   label: {
     flex: 2,
   },
   columnHeading: {
     flex: 1,
-    textAlign: 'center',
+    minWidth: 0,
+    alignItems: 'center',
   },
   badge: {
-    width: 32,
+    width: 28,
     alignItems: 'center',
   },
   count: {
     flex: 1,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
+    fontWeight: '600',
   },
 })
 

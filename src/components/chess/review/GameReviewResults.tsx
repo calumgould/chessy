@@ -173,6 +173,7 @@ const GameReviewResults = ({
       <GameReviewSummaryModal
         ref={sheet}
         counts={prepared?.counts ?? null}
+        players={board}
         onClose={close}
         onPresentedChange={setSummaryOpen}
       />
