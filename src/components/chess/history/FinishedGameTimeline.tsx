@@ -33,7 +33,9 @@ const FinishedGameTimeline = ({
   board,
   navigation,
   onFeedback,
+  autoplayIntervalMs,
 }: {
+  autoplayIntervalMs: number
   onFeedback: OnMoveFeedback
   board: SavedBoardRecord
   navigation: AnalysisScreenProps['navigation']
@@ -57,7 +59,8 @@ const FinishedGameTimeline = ({
       if (event) {
         onFeedback(event)
       }
-    }
+    },
+    autoplayIntervalMs
   )
 
   const [orientation, setOrientation] = useState(board.orientation)

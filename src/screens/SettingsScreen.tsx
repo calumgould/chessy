@@ -1,8 +1,12 @@
+import Slider from '@react-native-community/slider'
+import { useState } from 'react'
+import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import ActionListItem from '@/components/common/ActionListItem'
+import Button from '@/components/common/Button'
 import ErrorView from '@/components/common/ErrorView'
 import LoadingView from '@/components/common/LoadingView'
 import RaisedPanel from '@/components/common/RaisedPanel'
@@ -11,6 +15,7 @@ import stockfish from '@/constants/stockfish'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useSettings from '@/hooks/data/useSettings'
+import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { AnalysisProfile } from '@/types/settings'
 import formatLabel from '@/utils/formatLabel'
@@ -19,6 +24,24 @@ const SettingsScreen = () => {
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
   const settings = useSettings()
+
+  const { colors } = useAppTheme()
+
+  const [autoplayDraft, setAutoplayDraft] = useState<number | null>(null)
+  const [autoplayError, setAutoplayError] = useState<string | null>(null)
+
+  const saveAutoplayInterval = (intervalMs: number) => {
+    setAutoplayDraft(intervalMs)
+
+    const result = databaseMutation.run(() => commands.setAutoplayInterval(intervalMs))
+
+    if (result.ok) {
+      setAutoplayDraft(null)
+      setAutoplayError(null)
+    } else {
+      setAutoplayError(result.message)
+    }
+  }
 
   const changeProfile = (profile: AnalysisProfile) => {
     databaseMutation.run(() => commands.setAnalysisProfile(profile))
@@ -35,6 +58,8 @@ const SettingsScreen = () => {
   if (settings.status !== 'ready') {
     return <LoadingView />
   }
+
+  const autoplayIntervalMs = autoplayDraft ?? settings.data.autoplayIntervalMs
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
@@ -80,6 +105,48 @@ const SettingsScreen = () => {
               onValueChange: changeArrow,
             }}
           />
+        </RaisedPanel>
+
+        <RaisedPanel style={{ gap: Dimens.margin.small }}>
+          <Text variant='titleLarge'>Autoplay</Text>
+
+          <Text variant='bodyMedium'>
+            {(autoplayIntervalMs / 1000).toLocaleString()} seconds per move
+          </Text>
+
+          <Slider
+            accessibilityValue={{ text: `${autoplayIntervalMs / 1000} seconds per move` }}
+            minimumValue={0}
+            maximumValue={7}
+            step={1}
+            value={(2000 - autoplayIntervalMs) / 250}
+            onValueChange={value => setAutoplayDraft(2000 - value * 250)}
+            onSlidingComplete={value => saveAutoplayInterval(2000 - value * 250)}
+            minimumTrackTintColor={colors.primary}
+            maximumTrackTintColor={colors.outline}
+            thumbTintColor={colors.primary}
+            style={{ height: 44 }}
+          />
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text variant='labelMedium'>Slow</Text>
+
+            <Text variant='labelMedium'>Fast</Text>
+          </View>
+
+          {autoplayDraft !== null ? (
+            <>
+              {autoplayError ? (
+                <Text variant='bodyMedium' accessibilityRole='alert'>
+                  {autoplayError}
+                </Text>
+              ) : null}
+
+              <Button onPress={() => saveAutoplayInterval(autoplayDraft)}>
+                {autoplayError ? 'Retry saving speed' : 'Save speed'}
+              </Button>
+            </>
+          ) : null}
         </RaisedPanel>
 
         <RaisedPanel style={{ gap: Dimens.margin.small }}>

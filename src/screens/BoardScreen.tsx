@@ -84,6 +84,7 @@ const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
         key={active.data.id}
         navigation={navigation}
         board={active.data}
+        autoplayIntervalMs={settings.data.autoplayIntervalMs}
         onFeedback={feedback}
       />
     )

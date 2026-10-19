@@ -11,7 +11,8 @@ const useReviewPlayback = (
   lastPly: number,
   blocked = false,
   initialPly = 0,
-  onStep?: (step: PlaybackStep) => void
+  onStep?: (step: PlaybackStep) => void,
+  intervalMs = 500
 ) => {
   const focused = useIsFocused()
 
@@ -82,10 +83,10 @@ const useReviewPlayback = (
       if (ply !== value.ply) {
         latest.onStep?.({ from: value.ply, to: ply, autoplay: true })
       }
-    }, 500)
+    }, intervalMs)
 
     return () => clearInterval(timer)
-  }, [state.playing, state.source, focused, foreground, blocked, source, lastPly])
+  }, [state.playing, state.source, focused, foreground, blocked, source, lastPly, intervalMs])
 
   const select = useCallback(
     (ply: number, jump = false) => {

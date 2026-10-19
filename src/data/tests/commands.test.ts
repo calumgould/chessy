@@ -39,6 +39,7 @@ const active = () => {
 }
 
 const defaultPreferences = {
+  autoplayIntervalMs: 500,
   analysisProfile: 'standard',
   showSuggestionArrow: true,
   moveSounds: true,
@@ -192,6 +193,7 @@ test('rename, orientation, preferences and cursor no-ops perform no row writes',
   expect(commands.activateBoard(id)).toBe(false)
   expect(commands.setOrientation(id, 'white')).toBe(false)
   expect(commands.setCursor(id, 0)).toBe(false)
+  expect(commands.setAutoplayInterval(500)).toBe(false)
   expect(commands.setAnalysisProfile('standard')).toBe(false)
   expect(commands.setShowSuggestionArrow(true)).toBe(false)
   expect(commands.setMoveFeedback('moveSounds', true)).toBe(false)
@@ -342,6 +344,7 @@ test('feedback opt-outs validate, commit independently and roll back on write fa
   commands.setShowSuggestionArrow(false)
   expect(commands.setMoveFeedback('moveSounds', false)).toBe(true)
   expect(readSettings(database.db)).toEqual({
+    autoplayIntervalMs: 500,
     analysisProfile: 'deep',
     showSuggestionArrow: false,
     moveSounds: false,
@@ -380,6 +383,51 @@ test('feedback opt-outs validate, commit independently and roll back on write fa
 
   expect(() => readSettings(database.db)).toThrow('Database settings are missing')
   expect(readBoard(database.db, id)).toEqual(before)
+})
+
+test('migration retry preserves the saved autoplay speed and active board', async () => {
+  const id = commands.createBoard('Saved game')
+
+  move('e2e4')
+  commands.setAutoplayInterval(1250)
+  await migrate(database.db, migrations)
+
+  expect(readSettings(database.db)).toEqual({ ...defaultPreferences, autoplayIntervalMs: 1250 })
+  expect(readActiveBoard(database.db)).toMatchObject({ id, moves: ['e2e4'], cursor: 1 })
+  expect(database.native.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+})
+
+test('autoplay speed validates discrete intervals, avoids no-op writes and rolls back failures', () => {
+  for (const interval of [250, 500, 750, 1000, 1250, 1500, 1750, 2000]) {
+    commands.setAutoplayInterval(interval)
+    expect(readSettings(database.db).autoplayIntervalMs).toBe(interval)
+  }
+
+  const writes = database.native.prepare('SELECT total_changes() AS count').get()
+
+  expect(commands.setAutoplayInterval(2000)).toBe(false)
+  for (const interval of [0, 249, 300, 2001, 250.5, NaN, Infinity]) {
+    expect(() => commands.setAutoplayInterval(interval)).toThrow(
+      expect.objectContaining({ code: 'command.invalid' })
+    )
+  }
+
+  expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(writes)
+  for (const interval of [0, 300, 2250]) {
+    expect(() =>
+      database.native.exec(`UPDATE settings SET autoplay_interval_ms = ${interval}`)
+    ).toThrow()
+  }
+
+  database.native.exec(`CREATE TRIGGER fail_autoplay BEFORE UPDATE ON settings
+    BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+
+  expect(() => commands.setAutoplayInterval(250)).toThrow('disk full')
+  expect(readSettings(database.db).autoplayIntervalMs).toBe(2000)
+  database.native.exec('DROP TRIGGER fail_autoplay')
+  expect(commands.setAutoplayInterval(250)).toBe(true)
+  database.native.exec('DELETE FROM settings')
+  expect(() => commands.setAutoplayInterval(500)).toThrow('Database settings are missing')
 })
 
 test('a failed baseline migration rolls back schema and migration evidence', async () => {

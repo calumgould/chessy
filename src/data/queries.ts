@@ -26,6 +26,7 @@ export const readSettings = (db: ChessDatabase): Preferences => {
 
   return {
     analysisProfile: row.analysisProfile,
+    autoplayIntervalMs: row.autoplayIntervalMs,
     showSuggestionArrow: row.showSuggestionArrow,
     moveSounds: row.moveSounds,
     moveHaptics: row.moveHaptics,

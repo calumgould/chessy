@@ -4,6 +4,9 @@ Offline chess analysis for iPhone and iPad. Save multiple boards, import PGN gam
 get Stockfish move suggestions and review completed games. Boards, reviews and
 settings stay on your device.
 
+Settings includes a Slow–Fast autoplay slider for finished games and reviews.
+It saves your choice from 0.25 to 2 seconds per move; the default is 0.5 seconds.
+
 ## Tech
 
 - React Native, Expo and TypeScript
@@ -33,9 +36,8 @@ Each board keeps its name and optional White and Black player names. PGN imports
 suggest player names from the headers; you can edit them before saving or in board
 details. Edits leave the original imported PGN headers unchanged.
 
-The migrations use one fresh schema baseline. It does not upgrade older development
-databases. Choose a separate development data reset before using this baseline with
-an old database; the app does not reset saved data for you.
+The database uses one fresh development baseline. Installs that used an older
+baseline need a fresh local database; those databases have no upgrade path.
 
 ## Checks
 

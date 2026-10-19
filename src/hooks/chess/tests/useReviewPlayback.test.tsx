@@ -44,6 +44,44 @@ it('starts only on demand, steps every 500 ms and pauses at the last move', asyn
   expect(result.current).toMatchObject({ ply: 0, playing: true })
 })
 
+it.each([250, 2000])('steps at the configured %i ms interval', async intervalMs => {
+  const onStep = jest.fn()
+  const { result } = await renderHook(() =>
+    useReviewPlayback('game', 4, false, 0, onStep, intervalMs)
+  )
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(intervalMs - 1))
+  expect(result.current.ply).toBe(0)
+  await act(() => jest.advanceTimersByTime(1))
+  expect(result.current.ply).toBe(1)
+  expect(onStep).toHaveBeenCalledTimes(1)
+})
+
+it('replaces the timer on speed changes without moving or retaining the old cadence', async () => {
+  const onStep = jest.fn()
+  const { result, rerender } = await renderHook(
+    ({ intervalMs }: { intervalMs: number }) =>
+      useReviewPlayback('game', 4, false, 0, onStep, intervalMs),
+    { initialProps: { intervalMs: 500 } }
+  )
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(400))
+  await rerender({ intervalMs: 2000 })
+  expect(result.current).toMatchObject({ ply: 0, playing: true })
+  expect(onStep).not.toHaveBeenCalled()
+  await act(() => jest.advanceTimersByTime(1999))
+  expect(result.current.ply).toBe(0)
+  await act(() => jest.advanceTimersByTime(1))
+  expect(result.current.ply).toBe(1)
+  await rerender({ intervalMs: 250 })
+  expect(onStep).toHaveBeenCalledTimes(1)
+  await act(() => jest.advanceTimersByTime(250))
+  expect(result.current.ply).toBe(2)
+  expect(onStep).toHaveBeenCalledTimes(2)
+})
+
 it('manual selection and explicit pause stop playback, and clamp source steps', async () => {
   const { result } = await renderHook(() => useReviewPlayback('game', 4))
 

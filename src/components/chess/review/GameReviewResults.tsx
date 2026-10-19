@@ -55,13 +55,20 @@ const GameReviewResults = ({
 
   const playFeedback = useMoveFeedback(source, settings, blocked)
 
-  const playback = useReviewPlayback(source, board?.moves.length ?? 0, blocked, 0, step => {
-    const event = cursorFeedback(board?.moves ?? [], step.from, step.to, step.autoplay, step.jump)
+  const playback = useReviewPlayback(
+    source,
+    board?.moves.length ?? 0,
+    blocked,
+    0,
+    step => {
+      const event = cursorFeedback(board?.moves ?? [], step.from, step.to, step.autoplay, step.jump)
 
-    if (event) {
-      playFeedback(event)
-    }
-  })
+      if (event) {
+        playFeedback(event)
+      }
+    },
+    settings?.autoplayIntervalMs
+  )
 
   const { sheet, close } = useGameReviewSummary({
     evidenceKey,

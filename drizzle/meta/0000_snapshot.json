@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b4f71eed-7f19-4160-968c-2387ca8d734a",
+  "id": "6b6134d9-04da-4764-8125-de6203f745fc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "boards": {
@@ -261,6 +261,14 @@
           "autoincrement": false,
           "default": "'standard'"
         },
+        "autoplay_interval_ms": {
+          "name": "autoplay_interval_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 500
+        },
         "move_sounds": {
           "name": "move_sounds",
           "type": "integer",
@@ -308,6 +316,10 @@
         "settings_profile": {
           "name": "settings_profile",
           "value": "\"settings\".\"analysis_profile\" in ('quick', 'standard', 'deep')"
+        },
+        "settings_autoplay_interval": {
+          "name": "settings_autoplay_interval",
+          "value": "\"settings\".\"autoplay_interval_ms\" between 250 and 2000 and \"settings\".\"autoplay_interval_ms\" % 250 = 0"
         },
         "settings_sounds": {
           "name": "settings_sounds",

@@ -64,6 +64,7 @@ export const settings = sqliteTable(
     analysisProfile: text('analysis_profile', { enum: ['quick', 'standard', 'deep'] })
       .notNull()
       .default('standard'),
+    autoplayIntervalMs: integer('autoplay_interval_ms').notNull().default(500),
     moveSounds: integer('move_sounds', { mode: 'boolean' }).notNull().default(true),
     moveHaptics: integer('move_haptics', { mode: 'boolean' }).notNull().default(true),
     showSuggestionArrow: integer('show_suggestion_arrow', { mode: 'boolean' })
@@ -73,6 +74,10 @@ export const settings = sqliteTable(
   table => [
     check('settings_singleton', sql`${table.id} = 1`),
     check('settings_profile', sql`${table.analysisProfile} in ('quick', 'standard', 'deep')`),
+    check(
+      'settings_autoplay_interval',
+      sql`${table.autoplayIntervalMs} between 250 and 2000 and ${table.autoplayIntervalMs} % 250 = 0`
+    ),
     check('settings_sounds', sql`${table.moveSounds} in (0, 1)`),
     check('settings_haptics', sql`${table.moveHaptics} in (0, 1)`),
     check('settings_arrow', sql`${table.showSuggestionArrow} in (0, 1)`),

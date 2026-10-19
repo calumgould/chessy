@@ -3,7 +3,11 @@ import { and, asc, eq, gt, sql } from 'drizzle-orm'
 
 import { analysisProfileSchema } from '@/schemas/analysis'
 import { boardCursorSchema, boardNameSchema, boardOrientationSchema } from '@/schemas/boards'
-import { booleanSettingSchema, moveFeedbackSettingSchema } from '@/schemas/settings'
+import {
+  autoplayIntervalSchema,
+  booleanSettingSchema,
+  moveFeedbackSettingSchema,
+} from '@/schemas/settings'
 import type { MoveInput, BoardOrientation, BoardPlayers } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { GameReview, ValidatedGameReview } from '@/types/games'
@@ -436,6 +440,27 @@ const createCommands = (db: ChessDatabase) => ({
           .set({ [setting]: enabled })
           .where(eq(settings.id, 1))
           .run()
+
+        return true
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
+  setAutoplayInterval(autoplayIntervalMs: number): boolean {
+    if (!autoplayIntervalSchema.safeParse(autoplayIntervalMs).success) {
+      throw createChessyError('command.invalid', 'Choose a valid autoplay speed.', {
+        userMessage: 'Choose a valid autoplay speed.',
+      })
+    }
+
+    return db.transaction(
+      tx => {
+        if (readSettingsRow(tx).autoplayIntervalMs === autoplayIntervalMs) {
+          return false
+        }
+
+        tx.update(settings).set({ autoplayIntervalMs }).where(eq(settings.id, 1)).run()
 
         return true
       },
