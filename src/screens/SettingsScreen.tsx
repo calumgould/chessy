@@ -134,16 +134,14 @@ const SettingsScreen = () => {
             <Text variant='labelMedium'>Fast</Text>
           </View>
 
-          {autoplayDraft !== null ? (
+          {autoplayError && autoplayDraft !== null ? (
             <>
-              {autoplayError ? (
-                <Text variant='bodyMedium' accessibilityRole='alert'>
-                  {autoplayError}
-                </Text>
-              ) : null}
+              <Text variant='bodyMedium' accessibilityRole='alert'>
+                {autoplayError}
+              </Text>
 
               <Button onPress={() => saveAutoplayInterval(autoplayDraft)}>
-                {autoplayError ? 'Retry saving speed' : 'Save speed'}
+                Retry saving speed
               </Button>
             </>
           ) : null}

@@ -131,7 +131,7 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
           <EmptyView
             illustration='board'
             title='No boards yet'
-            description='Import a PGN or use + to create a board.'
+            description='Press + to create a board or import a PGN.'
           />
         }
       />

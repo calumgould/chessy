@@ -56,6 +56,7 @@ const HistoryScreen = () => {
       <ScrollView
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
+          ...(!board || board.moves.length === 0 ? { flexGrow: 1, justifyContent: 'center' } : {}),
           padding: Dimens.padding.medium,
           width: '100%',
           maxWidth: Dimens.contentWidth,
@@ -82,7 +83,7 @@ const HistoryScreen = () => {
           <EmptyView
             illustration='board'
             title='No active board'
-            description='Create or open a board in Boards.'
+            description='Press + to create a board or import a PGN, or open a saved board in Boards.'
           />
         )}
       </ScrollView>

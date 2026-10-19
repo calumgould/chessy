@@ -150,7 +150,10 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
   return (
     <SafeAreaView
       edges={{ left: true, right: true, bottom: true }}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{
+        flex: 1,
+        backgroundColor: colors.background,
+      }}
     >
       {!board ? (
         <EmptyView

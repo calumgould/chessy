@@ -24,6 +24,9 @@ const EmptyView = ({ title, description, illustration, compact = false }: Props)
         maxWidth: 400,
         alignSelf: 'center',
         padding: compact ? Dimens.padding.medium : Dimens.padding.large,
+        paddingBottom: compact
+          ? Dimens.padding.medium
+          : Dimens.padding.large + Dimens.padding.extraLarge,
         gap: compact ? Dimens.margin.medium : Dimens.margin.large,
         alignItems: 'center',
       }}

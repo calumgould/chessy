@@ -71,7 +71,7 @@ const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
           <EmptyView
             illustration='board'
             title='No active board'
-            description='Create or open a board in Boards.'
+            description='Press + to create a board or import a PGN, or open a saved board in Boards.'
           />
         </ScrollView>
       </SafeAreaView>
