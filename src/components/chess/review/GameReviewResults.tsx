@@ -138,6 +138,7 @@ const GameReviewResults = ({
             orientation={view.orientation}
             overlay={!progress ? prepared?.overlays[ply] : undefined}
             grade={!progress ? move?.grade : undefined}
+            animateMoves={!progress && Boolean(prepared)}
           />
         </View>
 

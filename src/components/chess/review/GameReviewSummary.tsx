@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import getReviewGradeColor from '@/theme/getReviewGradeColor'
 import type { BoardPlayers } from '@/types/boards'
 import type { MoveGrade } from '@/types/games'
 import type { countReviewGrades } from '@/utils/chess/review/reviewPresentation'
@@ -18,19 +19,6 @@ type Props = {
 
 const GameReviewSummary = ({ counts, players }: Props) => {
   const { colors } = useAppTheme()
-  const gradeColors: Record<MoveGrade, string> = {
-    brilliant: colors.reviewBrilliant,
-    great: colors.reviewGreat,
-    book: colors.reviewBook,
-    best: colors.primary,
-    excellent: colors.primary,
-    good: colors.onPrimaryContainer,
-    inaccuracy: colors.boardArrow,
-    mistake: colors.reviewMistake,
-    miss: colors.reviewBlunder,
-    blunder: colors.reviewBlunder,
-    unavailable: colors.onSurfaceVariant,
-  }
 
   return (
     <View style={{ gap: Dimens.margin.medium }}>
@@ -80,25 +68,30 @@ const GameReviewSummary = ({ counts, players }: Props) => {
       </View>
 
       <View style={{ gap: Dimens.margin.small }}>
-        {(Object.keys(gradeSymbols) as MoveGrade[]).map(grade => (
-          <View key={grade} style={styles.row}>
-            <Text variant='titleMedium' style={styles.label}>
-              {formatLabel(grade)}
-            </Text>
+        {(Object.keys(gradeSymbols) as MoveGrade[]).map(grade => {
+          const color =
+            grade === 'unavailable' ? colors.onSurfaceVariant : getReviewGradeColor(grade, colors)
 
-            <Text variant='headlineSmall' style={[styles.count, { color: gradeColors[grade] }]}>
-              {counts.white[grade]}
-            </Text>
+          return (
+            <View key={grade} style={styles.row}>
+              <Text variant='titleMedium' style={styles.label}>
+                {formatLabel(grade)}
+              </Text>
 
-            <View style={styles.badge}>
-              <ReviewGradeBadge grade={grade} size={28} />
+              <Text variant='headlineSmall' style={[styles.count, { color }]}>
+                {counts.white[grade]}
+              </Text>
+
+              <View style={styles.badge}>
+                <ReviewGradeBadge grade={grade} size={28} />
+              </View>
+
+              <Text variant='headlineSmall' style={[styles.count, { color }]}>
+                {counts.black[grade]}
+              </Text>
             </View>
-
-            <Text variant='headlineSmall' style={[styles.count, { color: gradeColors[grade] }]}>
-              {counts.black[grade]}
-            </Text>
-          </View>
-        ))}
+          )
+        })}
       </View>
     </View>
   )

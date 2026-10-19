@@ -1,6 +1,6 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import { useCallback, useEffect, useRef } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Text, TouchableRipple } from 'react-native-paper'
 
 import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
@@ -18,6 +18,26 @@ const pieceSymbols: Record<string, { white: string; black: string }> = {
   R: { white: '♜', black: '♖' },
   B: { white: '♝', black: '♗' },
   N: { white: '♞', black: '♘' },
+}
+
+const MovePairSeparator = ({ leadingItem }: { leadingItem: MovePill }) => {
+  const { colors } = useAppTheme()
+
+  if (getMoveSide(leadingItem.ply) !== 'black') {
+    return null
+  }
+
+  return (
+    <View
+      style={{
+        alignSelf: 'center',
+        height: 20,
+        width: StyleSheet.hairlineWidth,
+        marginHorizontal: Dimens.margin.small / 2,
+        backgroundColor: colors.outlineVariant,
+      }}
+    />
+  )
 }
 
 const MovePillStrip = ({
@@ -60,6 +80,7 @@ const MovePillStrip = ({
         recycleItems={false}
         initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
         columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
+        ItemSeparatorComponent={MovePairSeparator}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         style={{ flexGrow: 0, flexShrink: 0 }}
@@ -85,7 +106,7 @@ const MovePillStrip = ({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: Dimens.margin.small / 2,
-                  paddingHorizontal: Dimens.padding.medium,
+                  paddingHorizontal: Dimens.padding.small,
                   minHeight: 40,
                 }}
               >
@@ -123,9 +144,9 @@ const MovePillStrip = ({
                     style={{
                       position: 'absolute',
                       bottom: Dimens.padding.small / 2,
-                      left: Dimens.padding.medium,
-                      right: Dimens.padding.medium,
-                      height: 3,
+                      left: Dimens.padding.small,
+                      right: Dimens.padding.small,
+                      height: 2,
                       borderRadius: Dimens.radius.small,
                       backgroundColor: colors.outline,
                     }}

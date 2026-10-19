@@ -4,6 +4,7 @@ import { Image, View } from 'react-native'
 
 import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import getReviewGradeColor from '@/theme/getReviewGradeColor'
 import type { BoardOrientation } from '@/types/boards'
 import type { MoveGrade, MoveOverlay, SourceFrame } from '@/types/games'
 import { squarePlacement } from '@/utils/chess/review/reviewPresentation'
@@ -17,12 +18,14 @@ const SourceBoard = ({
   orientation,
   overlay,
   grade,
+  animateMoves = false,
 }: {
   boardId: string
   frame: SourceFrame
   orientation: BoardOrientation
   overlay?: MoveOverlay
   grade?: MoveGrade
+  animateMoves?: boolean
 }) => {
   const { colors } = useAppTheme()
 
@@ -31,6 +34,7 @@ const SourceBoard = ({
 
   const actual = frame.lastMove
   const preferred = overlay?.preferred
+  const highlightColor = grade ? `${getReviewGradeColor(grade, colors)}99` : colors.boardHighlight
 
   const annotations: BoardAnnotation[] = actual
     ? [
@@ -38,25 +42,28 @@ const SourceBoard = ({
           id: 'source-from',
           type: 'square',
           square: actual.slice(0, 2),
-          color: colors.boardHighlight,
+          color: highlightColor,
           layer: 'belowPieces',
         },
         {
           id: 'source-to',
           type: 'square',
           square: actual.slice(2, 4),
-          color: colors.boardHighlight,
+          color: highlightColor,
           layer: 'belowPieces',
-        },
-        {
-          id: 'source-move',
-          type: 'arrow',
-          from: actual.slice(0, 2),
-          to: actual.slice(2, 4),
-          color: colors.boardArrow,
         },
       ]
     : []
+
+  if (actual && !grade) {
+    annotations.push({
+      id: 'source-move',
+      type: 'arrow',
+      from: actual.slice(0, 2),
+      to: actual.slice(2, 4),
+      color: colors.boardArrow,
+    })
+  }
 
   if (preferred) {
     annotations.push({
@@ -92,7 +99,7 @@ const SourceBoard = ({
             pieceRenderers={stauntyPieceRenderers}
             annotations={annotations}
             interactionPermissions={{ drag: false }}
-            transitionDurationMs={0}
+            transitionDurationMs={animateMoves ? 160 : 0}
             theme={{
               lightSquare: { backgroundColor: colors.boardLight },
               darkSquare: { backgroundColor: colors.boardDark },
