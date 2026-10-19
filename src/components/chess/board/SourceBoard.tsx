@@ -27,6 +27,7 @@ const SourceBoard = ({
   const { colors } = useAppTheme()
 
   const [size, setSize] = useState(0)
+  const gradeBadgeSize = Math.min(26, size / 16)
 
   const actual = frame.lastMove
   const preferred = overlay?.preferred
@@ -136,9 +137,13 @@ const SourceBoard = ({
                 width: '12.5%',
                 height: '12.5%',
                 alignItems: 'flex-end',
+                transform: [
+                  { translateX: gradeBadgeSize / 2 },
+                  { translateY: -gradeBadgeSize / 2 },
+                ],
               }}
             >
-              <ReviewGradeBadge grade={grade} size={Math.min(26, size / 16)} />
+              <ReviewGradeBadge grade={grade} size={gradeBadgeSize} />
             </View>
           ) : null}
         </View>
