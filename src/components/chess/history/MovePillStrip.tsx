@@ -1,6 +1,6 @@
+import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import { type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { View } from 'react-native'
-import { ScrollView } from 'react-native-gesture-handler'
 import { Text, TouchableRipple } from 'react-native-paper'
 
 import Button from '@/components/common/Button'
@@ -21,67 +21,44 @@ const MovePillStrip = ({
 }) => {
   const { colors, fonts } = useAppTheme()
 
-  const strip = useRef<ScrollView>(null)
-  const layouts = useRef(new Map<number, { x: number; width: number }>())
-  const viewportWidth = useRef(0)
-  const contentWidth = useRef(0)
+  const strip = useRef<LegendListRef>(null)
+  const currentIndex = moves.findIndex(move => move.ply === cursor)
 
   const scrollToCurrent = useCallback(() => {
-    const layout = layouts.current.get(cursor)
-
-    if (!layout || !viewportWidth.current || !contentWidth.current) {
-      return
+    if (currentIndex >= 0) {
+      void strip.current?.scrollToIndex({
+        index: currentIndex,
+        viewPosition: 0.5,
+        animated: false,
+      })
     }
-
-    const x = Math.max(
-      0,
-      Math.min(
-        layout.x + layout.width / 2 - viewportWidth.current / 2,
-        contentWidth.current - viewportWidth.current
-      )
-    )
-
-    strip.current?.scrollTo({ x, animated: true })
-  }, [cursor])
+  }, [currentIndex])
 
   useEffect(() => {
     scrollToCurrent()
   }, [scrollToCurrent, moves])
 
   return (
-    <ScrollView
+    <LegendList
       ref={strip}
       testID='compact-history-strip'
       horizontal
+      data={moves}
+      extraData={cursor}
+      keyExtractor={move => String(move.ply)}
+      recycleItems={false}
+      initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
+      columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
       showsHorizontalScrollIndicator={false}
       style={{ flex: 1 }}
       contentContainerStyle={{
         alignItems: 'center',
-        gap: Dimens.margin.small / 2,
         paddingVertical: Dimens.padding.small,
       }}
-      onLayout={event => {
-        viewportWidth.current = event.nativeEvent.layout.width
-        scrollToCurrent()
-      }}
-      onContentSizeChange={width => {
-        contentWidth.current = width
-        scrollToCurrent()
-      }}
-    >
-      {moves.map(move => (
-        <View
-          key={move.ply}
-          onLayout={event => {
-            const { x, width } = event.nativeEvent.layout
-
-            layouts.current.set(move.ply, { x, width })
-
-            if (move.ply === cursor) {
-              scrollToCurrent()
-            }
-          }}
-        >
+      onLayout={scrollToCurrent}
+      onReady={scrollToCurrent}
+      renderItem={({ item: move }) => (
+        <View>
           {move.badge ? (
             <TouchableRipple
               borderless
@@ -127,8 +104,8 @@ const MovePillStrip = ({
             </Button>
           )}
         </View>
-      ))}
-    </ScrollView>
+      )}
+    />
   )
 }
 
