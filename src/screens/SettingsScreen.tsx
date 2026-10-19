@@ -117,7 +117,6 @@ const SettingsScreen = () => {
           </Text>
 
           <Slider
-            accessibilityValue={{ text: `${autoplayIntervalMs / 1000} seconds per move` }}
             minimumValue={0}
             maximumValue={7}
             step={1}
@@ -138,9 +137,7 @@ const SettingsScreen = () => {
 
           {autoplayError && autoplayDraft !== null ? (
             <>
-              <Text variant='bodyMedium' accessibilityRole='alert'>
-                {autoplayError}
-              </Text>
+              <Text variant='bodyMedium'>{autoplayError}</Text>
 
               <Button onPress={() => saveAutoplayInterval(autoplayDraft)}>
                 Retry saving speed

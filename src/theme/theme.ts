@@ -27,7 +27,7 @@ export const paperDarkTheme = {
     onEvaluation: '#24221F',
     whiteWin: '#FFFFFF',
     onWhiteWin: '#000000',
-    blackWin: '#000000',
+    blackWin: '#5F5955',
     onBlackWin: '#FFFFFF',
     error: '#FFB4AB',
     onError: '#690005',

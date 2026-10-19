@@ -148,6 +148,7 @@ const BoardContent = ({
                   selection={{ selectedSquare: selected, destinationSquares: targets }}
                   onSquareActivate={activateSquare}
                   interactionPermissions={{ drag: false }}
+                  transitionDurationMs={160}
                   annotations={annotations}
                   theme={{
                     lightSquare: { backgroundColor: colors.boardLight },

@@ -38,13 +38,12 @@ const BottomSheetCloseHandle = ({
         }}
       >
         {title ? (
-          <Text variant='titleLarge' accessibilityRole='header' style={{ flex: 1 }}>
+          <Text variant='titleLarge' style={{ flex: 1 }}>
             {title}
           </Text>
         ) : null}
 
         <IconButton
-          accessibilityLabel={title ? `Close ${title}` : 'Close sheet'}
           icon={({ color, size }) => <VectorIcon name='close' color={color} size={size} />}
           iconColor={colors.onSurfaceVariant}
           style={{ margin: 0, width: 44, height: 44 }}

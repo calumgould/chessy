@@ -60,7 +60,15 @@ const useReviewPlayback = (
       return
     }
 
-    const timer = setInterval(() => {
+    let pending = true
+
+    const timer = setTimeout(() => {
+      if (!pending) {
+        return
+      }
+
+      pending = false
+
       const value = current.current
       const latest = owner.current
 
@@ -85,8 +93,21 @@ const useReviewPlayback = (
       }
     }, intervalMs)
 
-    return () => clearInterval(timer)
-  }, [state.playing, state.source, focused, foreground, blocked, source, lastPly, intervalMs])
+    return () => {
+      pending = false
+      clearTimeout(timer)
+    }
+  }, [
+    state.ply,
+    state.playing,
+    state.source,
+    focused,
+    foreground,
+    blocked,
+    source,
+    lastPly,
+    intervalMs,
+  ])
 
   const select = useCallback(
     (ply: number, jump = false) => {

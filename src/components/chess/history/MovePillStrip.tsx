@@ -7,7 +7,7 @@ import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { MoveGrade } from '@/types/games'
-import { formatMoveLabel, getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
+import { getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
 import { getMoveSide } from '@/utils/chess/history/ply'
 
 type MovePill = { ply: number; san: string; visible?: boolean; grade?: MoveGrade }
@@ -95,9 +95,6 @@ const MovePillStrip = ({
             <TouchableRipple
               borderless
               testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
-              accessibilityRole='button'
-              accessibilityLabel={formatMoveLabel(move.ply, move.san, { numberBlackMoves: true })}
-              accessibilityState={{ selected: cursor === move.ply }}
               onPress={() => onCursor(move.ply, true)}
               style={{ borderRadius: Dimens.radius.medium }}
             >

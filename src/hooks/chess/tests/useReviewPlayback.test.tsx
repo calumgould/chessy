@@ -1,4 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react-native'
+import { useLayoutEffect } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 
 import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
@@ -10,8 +11,8 @@ jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }
 
 beforeEach(() => {
   jest.useFakeTimers()
-  jest.spyOn(global, 'setInterval')
-  jest.spyOn(global, 'clearInterval')
+  jest.spyOn(global, 'setTimeout')
+  jest.spyOn(global, 'clearTimeout')
   mockFocused = true
   AppState.currentState = 'active'
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
@@ -39,7 +40,7 @@ it('starts only on demand, steps every 500 ms and pauses at the last move', asyn
   expect(result.current.ply).toBe(1)
   await act(() => jest.advanceTimersByTime(500))
   expect(result.current).toMatchObject({ ply: 2, playing: false })
-  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  expect(clearTimeout).toHaveBeenCalledWith(jest.mocked(setTimeout).mock.results.at(-1)?.value)
   await act(() => result.current.toggle())
   expect(result.current).toMatchObject({ ply: 0, playing: true })
 })
@@ -56,6 +57,113 @@ it.each([250, 2000])('steps at the configured %i ms interval', async intervalMs 
   await act(() => jest.advanceTimersByTime(1))
   expect(result.current.ply).toBe(1)
   expect(onStep).toHaveBeenCalledTimes(1)
+})
+
+it('waits for each committed ply before scheduling the next autoplay step', async () => {
+  const onStep = jest.fn()
+  const committedPlies: number[] = []
+  const { result } = await renderHook(() => {
+    const playback = useReviewPlayback('game', 4, false, 0, onStep, 250)
+
+    useLayoutEffect(() => {
+      committedPlies.push(playback.ply)
+    }, [playback.ply])
+
+    return playback
+  })
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(1100))
+  expect(result.current.ply).toBe(1)
+  expect(onStep).toHaveBeenCalledTimes(1)
+  expect(committedPlies).toEqual([0, 1])
+  await act(() => jest.advanceTimersByTime(249))
+  expect(result.current.ply).toBe(1)
+  await act(() => jest.advanceTimersByTime(1))
+  expect(result.current.ply).toBe(2)
+  expect(committedPlies).toEqual([0, 1, 2])
+})
+
+it('commits every ply in order during a full 250 ms playback', async () => {
+  const onStep = jest.fn()
+  const committedPlies: number[] = []
+  const { result } = await renderHook(() => {
+    const playback = useReviewPlayback('game', 120, false, 0, onStep, 250)
+
+    useLayoutEffect(() => {
+      committedPlies.push(playback.ply)
+    }, [playback.ply])
+
+    return playback
+  })
+
+  await act(() => result.current.toggle())
+
+  for (let ply = 1; ply <= 120; ply++) {
+    await act(() => jest.advanceTimersByTime(250))
+    expect(result.current.ply).toBe(ply)
+  }
+
+  expect(committedPlies).toEqual(Array.from({ length: 121 }, (_, ply) => ply))
+  expect(onStep.mock.calls.map(([event]) => event)).toEqual(
+    Array.from({ length: 120 }, (_, from) => ({ from, to: from + 1, autoplay: true }))
+  )
+
+  expect(result.current.playing).toBe(false)
+
+  await act(() => jest.advanceTimersByTime(1000))
+  expect(onStep).toHaveBeenCalledTimes(120)
+})
+
+it('rejects duplicate queued callbacks and callbacks from replaced or unmounted timers', async () => {
+  const onStep = jest.fn()
+  const { result, rerender, unmount } = await renderHook(
+    ({ intervalMs }: { intervalMs: number }) =>
+      useReviewPlayback('game', 4, false, 0, onStep, intervalMs),
+    { initialProps: { intervalMs: 250 } }
+  )
+
+  await act(() => result.current.toggle())
+
+  const queued = jest.mocked(setTimeout).mock.calls.findLast(([, delay]) => delay === 250)![0]
+
+  await act(() => {
+    queued()
+    queued()
+    queued()
+  })
+
+  expect(result.current.ply).toBe(1)
+  expect(onStep).toHaveBeenCalledTimes(1)
+
+  const replaced = jest.mocked(setTimeout).mock.calls.findLast(([, delay]) => delay === 250)![0]
+
+  await rerender({ intervalMs: 2000 })
+  await act(() => replaced())
+  expect(result.current.ply).toBe(1)
+  expect(onStep).toHaveBeenCalledTimes(1)
+
+  const unmounted = jest.mocked(setTimeout).mock.calls.findLast(([, delay]) => delay === 2000)![0]
+
+  await unmount()
+  await act(() => unmounted())
+  expect(onStep).toHaveBeenCalledTimes(1)
+})
+
+it('uses the latest step callback without restarting the pending timer', async () => {
+  const first = jest.fn()
+  const latest = jest.fn()
+  const { result, rerender } = await renderHook(
+    ({ onStep }: { onStep: typeof first }) => useReviewPlayback('game', 4, false, 0, onStep, 250),
+    { initialProps: { onStep: first } }
+  )
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(200))
+  await rerender({ onStep: latest })
+  await act(() => jest.advanceTimersByTime(50))
+  expect(first).not.toHaveBeenCalled()
+  expect(latest).toHaveBeenCalledWith({ from: 0, to: 1, autoplay: true })
 })
 
 it('replaces the timer on speed changes without moving or retaining the old cadence', async () => {
@@ -171,7 +279,7 @@ it.each(['blur', 'background', 'inactive'] as const)(
     await rerender({})
     await act(() => jest.advanceTimersByTime(3000))
     expect(result.current).toMatchObject({ ply: 1, playing: false })
-    expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+    expect(clearTimeout).toHaveBeenCalledWith(jest.mocked(setTimeout).mock.results.at(-1)?.value)
   }
 )
 
@@ -186,7 +294,7 @@ it('stays paused after batched inactive and active events until explicitly playe
   })
 
   expect(result.current).toMatchObject({ ply: 1, playing: false })
-  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  expect(clearTimeout).toHaveBeenCalledWith(jest.mocked(setTimeout).mock.results.at(-1)?.value)
   await act(() => jest.advanceTimersByTime(3000))
   expect(result.current).toMatchObject({ ply: 1, playing: false })
   await act(() => result.current.toggle())
@@ -240,7 +348,7 @@ it('discards playback on source replacement and clears timers on unmount', async
   expect(result.current.ply).toBe(0)
   await act(() => result.current.toggle())
   await unmount()
-  expect(clearInterval).toHaveBeenCalledWith(jest.mocked(setInterval).mock.results.at(-1)?.value)
+  expect(clearTimeout).toHaveBeenCalledWith(jest.mocked(setTimeout).mock.results.at(-1)?.value)
 })
 
 it('emits one explicit event per actual step, never on mount, restart, reset or blocked selection', async () => {
@@ -264,7 +372,10 @@ it('emits one explicit event per actual step, never on mount, restart, reset or 
   await act(() => result.current.toggle())
   expect(result.current.ply).toBe(0)
   expect(onStep).toHaveBeenCalledTimes(count)
-  await act(() => jest.advanceTimersByTime(1500))
+  for (let ply = 1; ply <= 3; ply++) {
+    await act(() => jest.advanceTimersByTime(500))
+  }
+
   expect(onStep.mock.calls.slice(count).map(([event]) => event)).toEqual([
     { from: 0, to: 1, autoplay: true },
     { from: 1, to: 2, autoplay: true },

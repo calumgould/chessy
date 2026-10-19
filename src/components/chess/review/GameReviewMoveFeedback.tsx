@@ -23,8 +23,6 @@ const GameReviewMoveFeedback = ({
     <>
       <View style={{ minHeight: 40, justifyContent: 'center', paddingVertical: 6 }}>
         <View
-          accessible
-          accessibilityLabel={`White evaluation: ${evaluation.label}${evaluation.whiteShare === null ? ', uncertain or unavailable' : ''}`}
           style={{
             height: 28 * fontScale,
             borderRadius: 4,
@@ -32,7 +30,7 @@ const GameReviewMoveFeedback = ({
             borderColor: colors.outline,
             overflow: 'hidden',
             justifyContent: 'center',
-            backgroundColor: evaluation.whiteShare === null ? colors.surfaceInset : '#000000',
+            backgroundColor: evaluation.whiteShare === null ? colors.surfaceInset : colors.blackWin,
           }}
         >
           {evaluation.whiteShare !== null ? (

@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 
-import { stauntyPieceSources } from '@/components/chess/board/StauntyPieces'
 import RaisedPanel from '@/components/common/RaisedPanel'
 import VectorIcon from '@/components/common/VectorIcon'
 import useAppTheme from '@/hooks/theme/useAppTheme'
@@ -31,7 +30,7 @@ const GameResultCard = ({
 }) => {
   const theme = useAppTheme()
 
-  const { colors } = theme
+  const { colors, fonts } = theme
 
   const playersLabel = gamePlayersLabel(players)
 
@@ -96,8 +95,6 @@ const GameResultCard = ({
 
         {playersLabel ? (
           <View
-            accessible
-            accessibilityLabel={playersLabel}
             style={{
               flexDirection: 'row',
               flexWrap: 'wrap',
@@ -113,12 +110,16 @@ const GameResultCard = ({
                 gap: Dimens.margin.small / 2,
               }}
             >
-              <Image
-                accessible={false}
-                source={stauntyPieceSources.w.k}
-                resizeMode='contain'
-                style={{ width: 20, height: 20 }}
-              />
+              <Text
+                style={{
+                  fontSize: fonts.bodyMedium.fontSize * 1.35,
+                  lineHeight: fonts.bodyMedium.lineHeight,
+                  fontWeight: '400',
+                  color: colors.onSurfaceVariant,
+                }}
+              >
+                ♚
+              </Text>
 
               <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}>
                 {players?.whitePlayer || 'White'}
@@ -137,12 +138,16 @@ const GameResultCard = ({
                 gap: Dimens.margin.small / 2,
               }}
             >
-              <Image
-                accessible={false}
-                source={stauntyPieceSources.b.k}
-                resizeMode='contain'
-                style={{ width: 20, height: 20 }}
-              />
+              <Text
+                style={{
+                  fontSize: fonts.bodyMedium.fontSize * 1.35,
+                  lineHeight: fonts.bodyMedium.lineHeight,
+                  fontWeight: '400',
+                  color: colors.onSurfaceVariant,
+                }}
+              >
+                ♔
+              </Text>
 
               <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}>
                 {players?.blackPlayer || 'Black'}

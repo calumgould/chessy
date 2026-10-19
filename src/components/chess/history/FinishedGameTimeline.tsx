@@ -98,7 +98,12 @@ const FinishedGameTimeline = ({
         }}
       >
         <View style={{ width: '100%', aspectRatio: 1 }}>
-          <SourceBoard boardId={`finished-${board.id}`} frame={frame} orientation={orientation} />
+          <SourceBoard
+            boardId={`finished-${board.id}`}
+            frame={frame}
+            orientation={orientation}
+            animateMoves
+          />
         </View>
 
         <View
