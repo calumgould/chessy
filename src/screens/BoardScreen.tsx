@@ -61,6 +61,8 @@ const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
         style={{ flex: 1, backgroundColor: colors.background }}
       >
         <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           contentInsetAdjustmentBehavior='automatic'
           contentContainerStyle={{
             flexGrow: 1,

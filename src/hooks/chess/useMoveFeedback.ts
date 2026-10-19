@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native'
 import { createAudioPlayer, preload, setAudioModeAsync } from 'expo-audio'
-import { impactAsync, ImpactFeedbackStyle, selectionAsync } from 'expo-haptics'
+import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 
@@ -57,7 +57,7 @@ const useMoveFeedback = (
             AppState.currentState === 'active',
           configureAudio: async () => {
             await setAudioModeAsync({
-              playsInSilentMode: false,
+              playsInSilentMode: true,
               interruptionMode: 'mixWithOthers',
               allowsRecording: false,
               shouldPlayInBackground: false,
@@ -66,13 +66,9 @@ const useMoveFeedback = (
           preload: sound => preload(sounds[sound]),
           createPlayer: sound => createAudioPlayer(sounds[sound]),
           haptic: async sound => {
-            if (sound === 'navigation') {
-              await selectionAsync()
-            } else {
-              await impactAsync(
-                sound === 'capture' ? ImpactFeedbackStyle.Medium : ImpactFeedbackStyle.Light
-              )
-            }
+            await impactAsync(
+              sound === 'capture' ? ImpactFeedbackStyle.Heavy : ImpactFeedbackStyle.Medium
+            )
           },
         },
         settings

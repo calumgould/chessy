@@ -61,6 +61,8 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
         <LoadingView />
       ) : (
         <LegendList
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           data={rows}
           keyExtractor={row => row.key}
           getItemType={row => row.type}

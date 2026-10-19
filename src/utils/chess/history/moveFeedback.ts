@@ -5,20 +5,23 @@ export const cursorFeedback = (
   moves: readonly string[],
   from: number,
   to: number,
-  autoplay = false,
-  jump = false
+  jump = false,
+  san?: string
 ): MoveFeedback | null => {
   if (from === to || from < 0 || to < 0 || from > moves.length || to > moves.length) {
     return null
   }
 
   if (jump || to !== from + 1) {
-    return { sound: 'navigation', haptic: !autoplay }
+    return { sound: 'navigation', haptic: true }
   }
 
-  const move = playUci(replayMoves(moves.slice(0, from)), moves[from])
+  const capture =
+    san !== undefined
+      ? san.includes('x')
+      : Boolean(playUci(replayMoves(moves.slice(0, from)), moves[from]).captured)
 
-  return { sound: move.captured ? 'capture' : 'move', haptic: !autoplay }
+  return { sound: capture ? 'capture' : 'move', haptic: true }
 }
 
 export const createFeedbackGate = () => {

@@ -10,9 +10,9 @@ import type { VectorIconName } from '@/types/icons'
 type HistoryControl = {
   icon: VectorIconName
   id: string
+  label: string
   disabled: boolean
   onPress: () => void
-  iconColor?: string
 }
 
 type Props = {
@@ -20,6 +20,7 @@ type Props = {
   cursor: number
   lastPly: number
   onCursor: (cursor: number, jump?: boolean) => void
+  onStep?: (direction: -1 | 1) => void
   onFlip: () => void
   canPlaySuggestedMove: boolean
   onPlaySuggestedMove: () => void
@@ -32,6 +33,7 @@ const HistoryControls = ({
   cursor,
   lastPly,
   onCursor,
+  onStep,
   onFlip,
   canPlaySuggestedMove,
   onPlaySuggestedMove,
@@ -45,74 +47,92 @@ const HistoryControls = ({
     {
       icon: 'skip-previous',
       id: 'history-first',
-      disabled: cursor === 0,
+      label: 'First move',
+      disabled: playing || cursor === 0,
       onPress: () => onCursor(0, true),
     },
     {
       icon: 'chevron-left',
       id: 'undo-move',
-      disabled: cursor === 0,
-      onPress: () => onCursor(cursor - 1),
+      label: 'Previous move',
+      disabled: playing || cursor === 0,
+      onPress: () => (onStep ? onStep(-1) : onCursor(cursor - 1)),
     },
     {
       icon: playing ? 'pause' : 'play',
       id: 'play-suggested-move',
+      label: onTogglePlayback ? (playing ? 'Pause playback' : 'Play moves') : 'Play suggested move',
       disabled: onTogglePlayback ? lastPly === 0 : !canPlaySuggestedMove,
       onPress: onTogglePlayback ?? onPlaySuggestedMove,
-      iconColor: colors.onPrimary,
     },
     {
       icon: 'chevron-right',
       id: 'redo-move',
-      disabled: cursor === lastPly,
-      onPress: () => onCursor(cursor + 1),
+      label: 'Next move',
+      disabled: playing || cursor === lastPly,
+      onPress: () => (onStep ? onStep(1) : onCursor(cursor + 1)),
     },
     {
       icon: 'skip-next',
       id: 'history-last',
-      disabled: cursor === lastPly,
+      label: 'Last move',
+      disabled: playing || cursor === lastPly,
       onPress: () => onCursor(lastPly, true),
     },
-    { icon: 'swap-vertical', id: 'flip-board', disabled: false, onPress: onFlip },
+    {
+      icon: 'swap-vertical',
+      id: 'flip-board',
+      label: 'Flip board',
+      disabled: playing,
+      onPress: onFlip,
+    },
   ]
 
   return (
     <View
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        columnGap: Dimens.margin.small,
-        rowGap: Dimens.margin.small,
+        width: '100%',
+        gap: Dimens.margin.small,
         paddingTop: Dimens.padding.small,
         paddingBottom: Dimens.padding.large,
       }}
     >
-      <Text
-        variant='labelMedium'
-        testID='position-status'
-        style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}
-      >
-        {status}
-      </Text>
+      {status ? (
+        <Text
+          variant='labelMedium'
+          testID='position-status'
+          style={{ color: colors.onSurfaceVariant }}
+        >
+          {status}
+        </Text>
+      ) : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: 'auto' }}>
-        {controls.map((control: HistoryControl) => (
-          <IconButton
-            key={control.id}
-            testID={control.id}
-            disabled={control.disabled}
-            onPress={control.onPress}
-            iconColor={control.iconColor}
-            variant={control.id === 'play-suggested-move' ? 'raised' : undefined}
-            style={{
-              margin: 0,
-              marginHorizontal: control.id === 'play-suggested-move' ? Dimens.margin.small / 2 : 0,
-            }}
-            icon={({ size, color }) => <VectorIcon name={control.icon} size={size} color={color} />}
-          />
-        ))}
+      <View style={{ flexDirection: 'row', width: '100%', gap: Dimens.margin.small / 2 }}>
+        {controls.map((control: HistoryControl) => {
+          const primary = control.id === 'play-suggested-move'
+
+          return (
+            <IconButton
+              key={control.id}
+              testID={control.id}
+              accessibilityLabel={control.label}
+              disabled={control.disabled}
+              onPress={control.onPress}
+              containerColor={primary ? colors.primary : colors.elevation.level2}
+              iconColor={primary ? colors.onPrimary : colors.onSurface}
+              variant='raised'
+              style={{
+                flex: 1,
+                height: 48,
+                margin: 0,
+                borderTopColor: primary ? colors.onPrimaryContainer : colors.outlineVariant,
+              }}
+              icon={({ size, color }) => (
+                <VectorIcon name={control.icon} size={size} color={color} />
+              )}
+            />
+          )
+        })}
       </View>
     </View>
   )

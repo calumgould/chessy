@@ -54,6 +54,8 @@ const HistoryScreen = () => {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
           ...(!board || board.moves.length === 0 ? { flexGrow: 1, justifyContent: 'center' } : {}),
@@ -71,7 +73,7 @@ const HistoryScreen = () => {
               const result = databaseMutation.run(() => commands.setCursor(board.id, cursor))
 
               if (result.ok && result.value) {
-                const event = cursorFeedback(board.moves, board.cursor, cursor, false, jump)
+                const event = cursorFeedback(board.moves, board.cursor, cursor, jump)
 
                 if (event) {
                   feedback(event)

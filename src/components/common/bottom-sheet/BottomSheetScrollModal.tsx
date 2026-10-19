@@ -29,6 +29,8 @@ const BottomSheetScrollModal = forwardRef<BottomSheetModal, BottomSheetScrollMod
         <BottomSheetScrollView
           keyboardShouldPersistTaps='handled'
           {...scrollViewProps}
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           contentContainerStyle={[
             {
               padding: contentPadding,

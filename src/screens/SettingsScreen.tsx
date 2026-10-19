@@ -64,6 +64,8 @@ const SettingsScreen = () => {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
           padding: Dimens.padding.medium,

@@ -84,6 +84,8 @@ const BoardContent = ({
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         key={board.id}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{

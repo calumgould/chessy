@@ -34,6 +34,12 @@ exports named.
   `node_modules/@typescript/old/lib` for its language server, not the
   `typescript` compatibility shim. A passing CLI does not verify editor diagnostics.
 
+## Documentation
+
+Keep `README.md` focused on setup, running the app and checks. Do not add feature
+notes, UI behaviour, bug-fix summaries or changelog entries unless asked. Update it
+only when a task changes documented setup or commands, or makes existing text wrong.
+
 ## Focused guidance
 
 Load only the skill for the area being changed:

@@ -123,6 +123,8 @@ const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPla
                 style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}
               >
                 <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  showsHorizontalScrollIndicator={false}
                   testID={line.rank === 1 ? 'analysis-continuation' : undefined}
                   horizontal
                   style={{ flex: 1, minWidth: 0 }}

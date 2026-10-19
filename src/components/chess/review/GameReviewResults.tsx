@@ -61,7 +61,13 @@ const GameReviewResults = ({
     blocked,
     0,
     step => {
-      const event = cursorFeedback(board?.moves ?? [], step.from, step.to, step.autoplay, step.jump)
+      const event = cursorFeedback(
+        board?.moves ?? [],
+        step.from,
+        step.to,
+        step.jump,
+        sourceFrames[step.to]?.san
+      )
 
       if (event) {
         playFeedback(event)
@@ -110,6 +116,8 @@ const GameReviewResults = ({
   return (
     <>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         style={{
           flex: 1,
           width: '100%',
@@ -158,10 +166,11 @@ const GameReviewResults = ({
                   cursor={ply}
                   lastPly={prepared.moves.length}
                   onCursor={playback.select}
+                  onStep={playback.step}
                   onFlip={flipBoard}
                   canPlaySuggestedMove={false}
                   onPlaySuggestedMove={() => {}}
-                  onTogglePlayback={playback.toggle}
+                  onTogglePlayback={playback.playing ? playback.pause : playback.toggle}
                   playing={playback.playing}
                 />
               </>

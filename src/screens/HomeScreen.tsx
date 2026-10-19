@@ -95,6 +95,8 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       <SectionList
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         sections={sections}
         renderSectionHeader={({ section }) => (
           <View style={{ paddingBottom: Dimens.padding.small }}>

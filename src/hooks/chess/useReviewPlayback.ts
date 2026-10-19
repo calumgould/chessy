@@ -109,6 +109,8 @@ const useReviewPlayback = (
     [source, lastPly]
   )
 
+  const step = useCallback((direction: -1 | 1) => select(current.current.ply + direction), [select])
+
   const pause = useCallback(() => {
     current.current = { ...current.current, playing: false }
     setState(current.current)
@@ -136,6 +138,7 @@ const useReviewPlayback = (
     ply: state.source === source ? state.ply : startPly,
     playing: state.playing && focused && foreground && !blocked,
     select,
+    step,
     pause,
     toggle,
   }

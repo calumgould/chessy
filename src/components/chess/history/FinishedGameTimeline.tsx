@@ -54,7 +54,7 @@ const FinishedGameTimeline = ({
     review.status !== 'ready',
     board.cursor,
     step => {
-      const event = cursorFeedback(board.moves, step.from, step.to, step.autoplay, step.jump)
+      const event = cursorFeedback(board.moves, step.from, step.to, step.jump, frames[step.to]?.san)
 
       if (event) {
         onFeedback(event)
@@ -86,10 +86,12 @@ const FinishedGameTimeline = ({
 
   return (
     <SafeAreaView
-      edges={{ left: true, right: true, bottom: true }}
+      edges={{ left: true, right: true }}
       style={{ flex: 1, backgroundColor: colors.background }}
     >
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         style={{ flex: 1 }}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
@@ -120,13 +122,14 @@ const FinishedGameTimeline = ({
           cursor={playback.ply}
           lastPly={board.moves.length}
           onCursor={playback.select}
+          onStep={playback.step}
           onFlip={() => {
             playback.pause()
             setOrientation(value => getOppositeOrientation(value))
           }}
           canPlaySuggestedMove={false}
           onPlaySuggestedMove={() => {}}
-          onTogglePlayback={playback.toggle}
+          onTogglePlayback={playback.playing ? playback.pause : playback.toggle}
           playing={playback.playing}
         />
 

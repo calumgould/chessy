@@ -17,7 +17,7 @@ const PromotionDialog = ({ visible, onPromote, onCancel }: Props) => {
         <Dialog.Title>Choose a promotion</Dialog.Title>
 
         <Dialog.ScrollArea>
-          <ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
             {(['q', 'r', 'b', 'n'] as const).map(piece => (
               <Button key={piece} testID={`promote-${piece}`} onPress={() => onPromote(piece)}>
                 {{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[piece]}

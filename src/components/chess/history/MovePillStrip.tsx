@@ -50,6 +50,7 @@ const MovePillStrip = ({
       initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
       columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
       showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
       style={{ flex: 1 }}
       contentContainerStyle={{
         alignItems: 'center',

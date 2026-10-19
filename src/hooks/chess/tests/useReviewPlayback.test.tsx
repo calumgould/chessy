@@ -98,6 +98,55 @@ it('manual selection and explicit pause stop playback, and clamp source steps', 
   expect(result.current.ply).toBe(0)
 })
 
+it('keeps every rapid manual step before the next render and clamps at both ends', async () => {
+  const onStep = jest.fn()
+  const { result } = await renderHook(() => useReviewPlayback('game', 4, false, 0, onStep))
+
+  await act(() => {
+    result.current.step(1)
+    result.current.step(1)
+    result.current.step(1)
+  })
+
+  expect(result.current.ply).toBe(3)
+  expect(onStep.mock.calls.map(([event]) => event.to)).toEqual([1, 2, 3])
+  await act(() => {
+    result.current.step(1)
+    result.current.step(1)
+  })
+
+  expect(result.current.ply).toBe(4)
+  await act(() => {
+    result.current.step(-1)
+    result.current.step(-1)
+    result.current.step(1)
+    result.current.step(-1)
+    result.current.step(-1)
+    result.current.step(-1)
+    result.current.step(-1)
+  })
+
+  expect(result.current).toMatchObject({ ply: 0, playing: false })
+  expect(onStep.mock.calls.map(([event]) => event.to)).toEqual([1, 2, 3, 4, 3, 2, 3, 2, 1, 0])
+})
+
+it('pauses between autoplay moves and resumes from the same position', async () => {
+  const onStep = jest.fn()
+  const { result } = await renderHook(() => useReviewPlayback('game', 4, false, 0, onStep))
+
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(750))
+  expect(result.current).toMatchObject({ ply: 1, playing: true })
+  await act(() => result.current.pause())
+  await act(() => jest.advanceTimersByTime(3000))
+  expect(result.current).toMatchObject({ ply: 1, playing: false })
+  expect(onStep).toHaveBeenCalledTimes(1)
+  await act(() => result.current.toggle())
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current).toMatchObject({ ply: 2, playing: true })
+  expect(onStep).toHaveBeenCalledTimes(2)
+})
+
 it.each(['blur', 'background', 'inactive'] as const)(
   'pauses on %s and does not resume on return',
   async cause => {
