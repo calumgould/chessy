@@ -2,6 +2,8 @@ import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import Button, { type ButtonProps } from '@/components/common/Button'
+import StateIllustration from '@/components/common/StateIllustration'
+import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 
 type Props = {
@@ -20,24 +22,48 @@ const ErrorView = ({
   retryLabel = 'Retry',
   retryButtonProps,
   titleTestID,
-}: Props) => (
-  <View
-    style={{
-      padding: Dimens.padding.large,
-      alignItems: 'center',
-      gap: Dimens.margin.medium,
-    }}
-  >
-    <Text testID={titleTestID}>{title}</Text>
+}: Props) => {
+  const { colors } = useAppTheme()
 
-    {description ? <Text>{description}</Text> : null}
+  return (
+    <View
+      style={{
+        width: '100%',
+        maxWidth: 400,
+        alignSelf: 'center',
+        padding: Dimens.padding.large,
+        alignItems: 'center',
+        gap: Dimens.margin.large,
+      }}
+    >
+      <StateIllustration kind='question' />
 
-    {onRetry ? (
-      <Button {...retryButtonProps} onPress={onRetry}>
-        {retryLabel}
-      </Button>
-    ) : null}
-  </View>
-)
+      <View style={{ gap: Dimens.margin.small, alignSelf: 'stretch' }}>
+        <Text
+          variant='titleLarge'
+          testID={titleTestID}
+          style={{ color: colors.onSurface, textAlign: 'center' }}
+        >
+          {title}
+        </Text>
+
+        {description ? (
+          <Text
+            variant='bodyMedium'
+            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+          >
+            {description}
+          </Text>
+        ) : null}
+      </View>
+
+      {onRetry ? (
+        <Button mode='contained' {...retryButtonProps} onPress={onRetry}>
+          {retryLabel}
+        </Button>
+      ) : null}
+    </View>
+  )
+}
 
 export default ErrorView

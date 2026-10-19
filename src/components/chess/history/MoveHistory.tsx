@@ -42,6 +42,8 @@ const MoveHistory = ({ board, onCursor, compact = false }: Props) => {
 
       {history.length === 0 ? (
         <EmptyView
+          illustration='history'
+          compact
           title='No moves yet'
           description='Play a move on the board to start its history.'
         />

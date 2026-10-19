@@ -76,6 +76,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
           ItemSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
           ListEmptyComponent={
             <EmptyView
+              illustration='review'
               title='No completed games'
               description='Finish a game or import one with a result.'
             />

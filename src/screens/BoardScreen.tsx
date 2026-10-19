@@ -68,7 +68,11 @@ const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
             gap: Dimens.margin.medium,
           }}
         >
-          <EmptyView title='No active board' description='Create or open a board in Boards.' />
+          <EmptyView
+            illustration='board'
+            title='No active board'
+            description='Create or open a board in Boards.'
+          />
         </ScrollView>
       </SafeAreaView>
     )

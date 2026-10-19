@@ -1,31 +1,49 @@
 import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 
+import StateIllustration, {
+  type StateIllustrationKind,
+} from '@/components/common/StateIllustration'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 
-type Props = { title: string; description?: string }
+type Props = {
+  title: string
+  description?: string
+  illustration?: StateIllustrationKind
+  compact?: boolean
+}
 
-const EmptyView = ({ title, description }: Props) => {
+const EmptyView = ({ title, description, illustration, compact = false }: Props) => {
   const { colors } = useAppTheme()
 
   return (
     <View
       style={{
-        padding: Dimens.padding.large,
-        gap: Dimens.margin.small,
+        width: '100%',
+        maxWidth: 400,
+        alignSelf: 'center',
+        padding: compact ? Dimens.padding.medium : Dimens.padding.large,
+        gap: compact ? Dimens.margin.medium : Dimens.margin.large,
         alignItems: 'center',
       }}
     >
-      <Text variant='titleLarge' style={{ color: colors.onSurface, textAlign: 'center' }}>
-        {title}
-      </Text>
+      {illustration ? <StateIllustration kind={illustration} compact={compact} /> : null}
 
-      {description ? (
-        <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
-          {description}
+      <View style={{ gap: Dimens.margin.small, alignSelf: 'stretch' }}>
+        <Text variant='titleLarge' style={{ color: colors.onSurface, textAlign: 'center' }}>
+          {title}
         </Text>
-      ) : null}
+
+        {description ? (
+          <Text
+            variant='bodyMedium'
+            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+          >
+            {description}
+          </Text>
+        ) : null}
+      </View>
     </View>
   )
 }

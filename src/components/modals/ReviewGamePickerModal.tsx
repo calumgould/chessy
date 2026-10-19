@@ -29,7 +29,7 @@ const ReviewGamePickerModal = forwardRef<
       ) : loading ? (
         <LoadingView />
       ) : games.length === 0 ? (
-        <EmptyView title='No completed games to review.' />
+        <EmptyView illustration='review' compact title='No completed games to review.' />
       ) : (
         games.map((game, index) => (
           <ActionListItem

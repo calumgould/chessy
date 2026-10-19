@@ -79,7 +79,11 @@ const HistoryScreen = () => {
             }}
           />
         ) : (
-          <EmptyView title='No active board' description='Create or open a board in Boards.' />
+          <EmptyView
+            illustration='board'
+            title='No active board'
+            description='Create or open a board in Boards.'
+          />
         )}
       </ScrollView>
     </SafeAreaView>

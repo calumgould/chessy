@@ -78,7 +78,8 @@ const AppContent = () => {
                     }}
                   >
                     <ErrorView
-                      title='Could not read saved data. Please try again.'
+                      title='Could not load saved data'
+                      description='Please try loading again.'
                       titleTestID='boards-load-error'
                       onRetry={startup.retry}
                       retryLabel='Retry loading'

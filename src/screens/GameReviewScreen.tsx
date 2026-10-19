@@ -153,7 +153,11 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
       style={{ flex: 1, backgroundColor: colors.background }}
     >
       {!board ? (
-        <EmptyView title='Game unavailable' description='It may have been deleted.' />
+        <EmptyView
+          illustration='question'
+          title='Game unavailable'
+          description='It may have been deleted.'
+        />
       ) : (
         <GameReviewResults
           settings={resource.data.settings}

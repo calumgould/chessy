@@ -128,7 +128,11 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
         ItemSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
         SectionSeparatorComponent={() => <View style={{ height: Dimens.margin.small }} />}
         ListEmptyComponent={
-          <EmptyView title='No boards yet' description='Import a PGN or use + to create a board.' />
+          <EmptyView
+            illustration='board'
+            title='No boards yet'
+            description='Import a PGN or use + to create a board.'
+          />
         }
       />
 
