@@ -30,12 +30,6 @@ Chessy needs a native development build; it does not run in Expo Go. After the
 first build, use `yarn start` to run Metro. Rebuild with `yarn ios` when native
 modules or config change.
 
-## Saved data
-
-Each board keeps its name and optional White and Black player names. PGN imports
-suggest player names from the headers; you can edit them before saving or in board
-details. Edits leave the original imported PGN headers unchanged.
-
 The database uses one fresh development baseline. Installs that used an older
 baseline need a fresh local database; those databases have no upgrade path.
 
