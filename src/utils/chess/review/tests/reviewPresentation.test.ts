@@ -82,7 +82,7 @@ it('clamps the linear visual scale without changing the score label', () => {
 
 it('keeps mate separate from cp and refuses a visual estimate for uncertain evidence', () => {
   expect(reviewEvaluation({ unit: 'mate', value: 3, bound: 'exact' }, 1)).toEqual({
-    label: 'Mate -3',
+    label: 'M-3',
     whiteShare: 0,
   })
 
@@ -93,6 +93,18 @@ it('keeps mate separate from cp and refuses a visual estimate for uncertain evid
     label: '—',
     whiteShare: null,
   })
+})
+
+it.each<[number, number, EngineScore['bound'], string]>([
+  [3, 0, 'exact', 'M3'],
+  [-3, 0, 'exact', 'M-3'],
+  [3, 1, 'exact', 'M-3'],
+  [-3, 1, 'exact', 'M3'],
+  [0, 0, 'exact', 'M0'],
+  [3, 0, 'lower', 'M3 (lower bound)'],
+  [3, 1, 'lower', 'M-3 (upper bound)'],
+])('uses compact mate labels for value %i at ply %i with %s bound', (value, ply, bound, label) => {
+  expect(reviewEvaluation({ unit: 'mate', value, bound }, ply).label).toBe(label)
 })
 
 it('builds source-only frames and uses legal checkmate rather than a missing terminal score', () => {

@@ -35,7 +35,9 @@ export const reviewEvaluation = (
   }
 
   const sideToMove = getSideToMove(ply)
-  const label = formatWhiteScore(score, sideToMove).replace(' pawns', '')
+  const label = formatWhiteScore(score, sideToMove)
+    .replace(' pawns', '')
+    .replace(/^Mate \+?/, 'M')
 
   if (score.bound !== 'exact' || (score.unit === 'mate' && score.value === 0)) {
     return { label, whiteShare: null }
