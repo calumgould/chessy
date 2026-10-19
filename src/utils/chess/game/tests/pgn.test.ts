@@ -20,6 +20,8 @@ test('imports only ordered mainline moves and preserves Chess.com headers and re
 
   expect(parsed).toEqual({
     suggestedName: 'Alice vs Bob',
+    whitePlayer: 'Alice',
+    blackPlayer: 'Bob',
     headers: {
       Event: 'Live Chess',
       Site: 'Chess.com',
@@ -34,6 +36,24 @@ test('imports only ordered mainline moves and preserves Chess.com headers and re
 
   expect(replayMoves(parsed.moves).isCheckmate()).toBe(false)
 })
+
+test.each([
+  ['[White " Calum "]\n[Black " Dean "]', 'Calum', 'Dean'],
+  ['[White "?"]\n[Black "Dean"]', null, 'Dean'],
+  ['[White "Calum"]\n[Black " ? "]', 'Calum', null],
+  ['[White " "]', null, null],
+  ['', null, null],
+])(
+  'infers each optional player independently from headers: %s',
+  (headers, whitePlayer, blackPlayer) => {
+    const parsed = parsePgn(`${headers}\n1. e4 *`)
+
+    expect(parsed).toMatchObject({ whitePlayer, blackPlayer })
+    expect(parsed.suggestedName).toBe(
+      whitePlayer && blackPlayer ? `${whitePlayer} vs ${blackPlayer}` : 'Imported game'
+    )
+  }
+)
 
 test('imports the supplied 49-ply Chess.com game through Qxd8 checkmate', () => {
   const parsed = parsePgn(`[White "calumgould"]

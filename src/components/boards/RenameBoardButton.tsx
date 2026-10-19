@@ -10,10 +10,11 @@ import VectorIcon from '@/components/common/VectorIcon'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import type { BoardPlayers } from '@/types/boards'
 import { type LoadState } from '@/types/database'
 
 type Props = {
-  board: LoadState<{ id: string; name: string } | null> & { retry: () => void }
+  board: LoadState<({ id: string; name: string } & BoardPlayers) | null> & { retry: () => void }
 }
 
 const RenameBoardButton = ({ board }: Props) => {
@@ -25,12 +26,16 @@ const RenameBoardButton = ({ board }: Props) => {
   const [visible, setVisible] = useState(false)
   const [boardId, setBoardId] = useState<string | null>(null)
   const [name, setName] = useState('')
+  const [whitePlayer, setWhitePlayer] = useState('')
+  const [blackPlayer, setBlackPlayer] = useState('')
 
   const canEdit = board.status === 'ready' && !!board.data && board.data.id === boardId
 
   const openRename = () => {
     databaseMutation.clearError()
     setName(board.data?.name ?? '')
+    setWhitePlayer(board.data?.whitePlayer ?? '')
+    setBlackPlayer(board.data?.blackPlayer ?? '')
     setBoardId(board.data?.id ?? null)
     setVisible(true)
   }
@@ -40,7 +45,11 @@ const RenameBoardButton = ({ board }: Props) => {
       return
     }
 
-    if (databaseMutation.run(() => commands.renameBoard(boardId, name)).ok) {
+    if (
+      databaseMutation.run(() =>
+        commands.updateBoardDetails(boardId, name, { whitePlayer, blackPlayer })
+      ).ok
+    ) {
       setVisible(false)
     }
   }
@@ -49,6 +58,7 @@ const RenameBoardButton = ({ board }: Props) => {
     <>
       <IconButton
         testID='rename-board'
+        accessibilityLabel='Edit board details'
         disabled={board.status === 'ready' && !board.data}
         iconColor={colors.onSurface}
         size={24}
@@ -65,7 +75,7 @@ const RenameBoardButton = ({ board }: Props) => {
           style={{ flex: 1 }}
         >
           <Dialog visible={visible} onDismiss={() => setVisible(false)} testID='board-dialog'>
-            <Dialog.Title>Rename board</Dialog.Title>
+            <Dialog.Title>Board details</Dialog.Title>
 
             <Dialog.Content>
               {board.status === 'error' ? (
@@ -79,21 +89,40 @@ const RenameBoardButton = ({ board }: Props) => {
                   )}
 
                   {board.data && boardId === null && (
-                    <Button onPress={openRename}>Rename {board.data.name}</Button>
+                    <Button onPress={openRename}>Edit {board.data.name}</Button>
                   )}
 
                   {boardId !== null && (
-                    <TextInput
-                      mode='outlined'
-                      label='Board name'
-                      value={name}
-                      onChangeText={setName}
-                      disabled={!canEdit}
-                      autoFocus
-                      selectTextOnFocus
-                      testID='board-name'
-                      onSubmitEditing={saveName}
-                    />
+                    <>
+                      <TextInput
+                        mode='outlined'
+                        label='Board name'
+                        value={name}
+                        onChangeText={setName}
+                        disabled={!canEdit}
+                        autoFocus
+                        selectTextOnFocus
+                        testID='board-name'
+                      />
+
+                      <TextInput
+                        mode='outlined'
+                        label='White player (optional)'
+                        value={whitePlayer}
+                        onChangeText={setWhitePlayer}
+                        disabled={!canEdit}
+                        autoCorrect={false}
+                      />
+
+                      <TextInput
+                        mode='outlined'
+                        label='Black player (optional)'
+                        value={blackPlayer}
+                        onChangeText={setBlackPlayer}
+                        disabled={!canEdit}
+                        autoCorrect={false}
+                      />
+                    </>
                   )}
                 </>
               )}
@@ -109,7 +138,7 @@ const RenameBoardButton = ({ board }: Props) => {
                 disabled={!canEdit || !name.trim()}
                 onPress={saveName}
               >
-                Save name
+                Save details
               </Button>
             </Dialog.Actions>
           </Dialog>

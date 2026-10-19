@@ -2,6 +2,7 @@ import { Chess, DEFAULT_POSITION } from 'chess.js'
 
 import { maxGamePlies, maxPgnCharacters, pgnInputSchema } from '@/schemas/games'
 import type { ParsedPgn } from '@/types/games'
+import playerName from '@/utils/chess/game/playerName'
 import createChessyError from '@/utils/errors/ChessyError'
 
 export { maxGamePlies, maxPgnCharacters } from '@/schemas/games'
@@ -66,12 +67,12 @@ const parsePgn = (pgn: string): ParsedPgn => {
       throw new Error('Unsupported game history')
     }
 
-    const white = headers.White?.trim()
-    const black = headers.Black?.trim()
+    const whitePlayer = playerName(headers.White)
+    const blackPlayer = playerName(headers.Black)
     const suggestedName =
-      white && white !== '?' && black && black !== '?' ? `${white} vs ${black}` : 'Imported game'
+      whitePlayer && blackPlayer ? `${whitePlayer} vs ${blackPlayer}` : 'Imported game'
 
-    return { headers, moves, suggestedName }
+    return { headers, moves, suggestedName, whitePlayer, blackPlayer }
   } catch (cause) {
     throw createChessyError(
       'command.invalid',

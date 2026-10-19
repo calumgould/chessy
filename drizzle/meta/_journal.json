@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1792146102853,
-      "tag": "0000_curly_blackheart",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1792168864415,
-      "tag": "0001_orange_vampiro",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1792285405200,
-      "tag": "0002_overjoyed_spitfire",
+      "when": 1792417360422,
+      "tag": "0000_cool_shinobi_shaw",
       "breakpoints": true
     }
   ]

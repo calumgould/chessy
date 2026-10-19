@@ -123,6 +123,8 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
   return {
     id: row.id,
     name: row.name,
+    whitePlayer: row.whitePlayer,
+    blackPlayer: row.blackPlayer,
     cursor: row.cursor,
     orientation: row.orientation,
     createdAt: row.createdAt,

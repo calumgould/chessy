@@ -1,3 +1,4 @@
+import type { BoardPlayers } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
 
 export const gameResultDescriptions: Record<
@@ -14,5 +15,20 @@ export const getGameResultDescription = (status: GameStatus): string =>
     ? gameResultDescriptions[status.reason]
     : `Saved result: ${status.result}.`
 
-export const getGameResultLabel = (result: GameStatus['result']): string =>
-  result === '1/2-1/2' ? 'Draw' : result === '1-0' ? 'White wins' : 'Black wins'
+export const getGameResultLabel = (
+  result: GameStatus['result'],
+  players?: Partial<BoardPlayers>
+): string => {
+  if (result === '1/2-1/2') {
+    return 'Draw'
+  }
+
+  if (result === '*') {
+    return 'Unfinished'
+  }
+
+  const color = result === '1-0' ? 'White' : 'Black'
+  const name = result === '1-0' ? players?.whitePlayer : players?.blackPlayer
+
+  return name ? `${name} (${color}) wins` : `${color} wins`
+}

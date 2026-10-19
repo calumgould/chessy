@@ -32,20 +32,31 @@ const ImportPgnSheet = forwardRef<
 
   const draft = useImportDraft(incoming)
 
-  const { pgn, name, setPgn, setName } = draft
+  const {
+    pgn,
+    name,
+    whitePlayer,
+    blackPlayer,
+    canImport,
+    validationError,
+    setPgn,
+    setName,
+    setWhitePlayer,
+    setBlackPlayer,
+  } = draft
 
   const submitting = useRef(false)
   const committed = useRef(false)
 
   const importGame = () => {
-    if (submitting.current || settings.status !== 'ready') {
+    if (submitting.current || settings.status !== 'ready' || !canImport) {
       return
     }
 
     submitting.current = true
 
     const result = databaseMutation.run(() =>
-      commands.importPgn(pgn, name.trim() ? name : undefined)
+      commands.importPgn(pgn, name.trim() ? name : undefined, { whitePlayer, blackPlayer })
     )
 
     if (result.ok) {
@@ -101,6 +112,8 @@ const ImportPgnSheet = forwardRef<
         <>
           {incoming?.error && pgn === incoming.pgn ? (
             <Text style={{ color: colors.error }}>{incoming.error}</Text>
+          ) : validationError ? (
+            <Text style={{ color: colors.error }}>{validationError}</Text>
           ) : null}
 
           <TextInput
@@ -108,6 +121,24 @@ const ImportPgnSheet = forwardRef<
             label='Board name (optional)'
             value={name}
             onChangeText={setName}
+            mode='outlined'
+            autoCorrect={false}
+            render={props => <BottomSheetTextInput {...props} />}
+          />
+
+          <TextInput
+            label='White player (optional)'
+            value={whitePlayer}
+            onChangeText={setWhitePlayer}
+            mode='outlined'
+            autoCorrect={false}
+            render={props => <BottomSheetTextInput {...props} />}
+          />
+
+          <TextInput
+            label='Black player (optional)'
+            value={blackPlayer}
+            onChangeText={setBlackPlayer}
             mode='outlined'
             autoCorrect={false}
             render={props => <BottomSheetTextInput {...props} />}
@@ -128,7 +159,12 @@ const ImportPgnSheet = forwardRef<
             render={props => <BottomSheetTextInput {...props} />}
           />
 
-          <Button testID='import-pgn-submit' mode='contained' onPress={importGame}>
+          <Button
+            testID='import-pgn-submit'
+            mode='contained'
+            onPress={importGame}
+            disabled={!canImport}
+          >
             Import game
           </Button>
         </>

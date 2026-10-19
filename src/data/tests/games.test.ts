@@ -79,6 +79,8 @@ test('import atomically stores a named, active board, ordered history, end previ
   expect(readActiveBoard(database.db)).toMatchObject({
     id,
     name: 'Alice vs Bob',
+    whitePlayer: 'Alice',
+    blackPlayer: 'Bob',
     cursor: 2,
     moves: ['e2e4', 'e7e5'],
     orientation: 'white',
@@ -99,6 +101,42 @@ test('import atomically stores a named, active board, ordered history, end previ
 
   expect(readGameReview(database.db, id)).toBeNull()
   expect(readBoard(database.db, commands.importPgn('1. d4 *', '  My game  '))?.name).toBe('My game')
+})
+
+test('imported players can be edited or cleared without changing header provenance', () => {
+  const id = commands.importPgn(pgn, 'My game', {
+    whitePlayer: ' Calum ',
+    blackPlayer: ' ',
+  })
+
+  expect(readBoard(database.db, id)).toMatchObject({ whitePlayer: 'Calum', blackPlayer: null })
+  expect(readReviewGames(database.db)[0]).toMatchObject({
+    id,
+    name: 'My game',
+    whitePlayer: 'Calum',
+    blackPlayer: null,
+  })
+
+  expect(readBoardSummaries(database.db)[0]).toMatchObject({
+    whitePlayer: 'Calum',
+    blackPlayer: null,
+  })
+
+  commands.updateBoardDetails(id, 'Still my game', { whitePlayer: null, blackPlayer: ' Dean ' })
+  expect(readSelectedReviewData(database.db, id).board).toMatchObject({
+    whitePlayer: null,
+    blackPlayer: 'Dean',
+  })
+
+  expect(readGameMetadata(database.db, id)?.headers).toEqual({
+    White: 'Alice',
+    Black: 'Bob',
+    Result: '0-1',
+  })
+
+  const partial = commands.importPgn('[White "?"]\n[Black "Dean"]\n1. d4 *')
+
+  expect(readBoard(database.db, partial)).toMatchObject({ whitePlayer: null, blackPlayer: 'Dean' })
 })
 
 test.each(['', '1. e5 *', `${pgn}\n${pgn}`, ' '.repeat(100001), '[White "Nobody"]\n*'])(
@@ -126,7 +164,10 @@ test.each([
   database.native.exec(`CREATE TRIGGER fail_import BEFORE ${operation} ON ${table}
     BEGIN SELECT RAISE(ABORT, 'disk failure'); END`)
 
-  expect(() => commands.importPgn(pgn)).toThrow('disk failure')
+  expect(() =>
+    commands.importPgn(pgn, 'Edited import', { whitePlayer: 'Calum', blackPlayer: 'Dean' })
+  ).toThrow('disk failure')
+
   expect(readActiveBoard(database.db)?.id).toBe(id)
   expect(readBoardSummaries(database.db)).toHaveLength(1)
   expect(database.native.prepare('SELECT * FROM moves').all()).toEqual([])
@@ -159,13 +200,13 @@ test('cursor, name, orientation and active selection do not invalidate or block 
   const review = reviewFor(readBoard(database.db, id)!.moves)
 
   commands.setCursor(id, 0)
-  commands.renameBoard(id, 'Renamed')
+  commands.updateBoardDetails(id, 'Renamed', { whitePlayer: 'Calum', blackPlayer: 'Dean' })
   commands.setOrientation(id, 'black')
   commands.createBoard('Other')
   expect(commands.saveGameReview(id, review)).toBe(true)
   expect(readGameReview(database.db, id)).toEqual(review)
   commands.setCursor(id, 1)
-  commands.renameBoard(id, 'Again')
+  commands.updateBoardDetails(id, 'Again', { whitePlayer: null, blackPlayer: null })
   commands.setOrientation(id, 'white')
   expect(readGameReview(database.db, id)).toEqual(review)
 })
@@ -675,71 +716,38 @@ test('failed initial review save can retry without persisting partial evidence',
   expect(commands.saveGameReview(id, review)).toBe(true)
 })
 
-test.each([1, 2])(
-  'upgrading %i existing migrations preserves boards, history and preferences',
-  async count => {
-    const old = createExpoClient()
+test('one fresh baseline creates the full schema and retry preserves saved data', async () => {
+  expect(migrations.journal.entries).toHaveLength(1)
+  expect(Object.keys(migrations.migrations)).toEqual(['m0000'])
+  expect(
+    database.native
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+      .all()
+      .map(row => row.name)
+      .sort()
+  ).toEqual([
+    '__drizzle_migrations',
+    'boards',
+    'game_metadata',
+    'game_reviews',
+    'moves',
+    'settings',
+  ])
 
-    try {
-      await migrate(old.db, {
-        ...migrations,
-        journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, count) },
-      })
+  const id = commands.importPgn(pgn, 'Saved', { whitePlayer: 'Calum', blackPlayer: 'Dean' })
+  const review = reviewFor(readBoard(database.db, id)!.moves)
 
-      old.native
-        .prepare(
-          `INSERT INTO boards (id, name, cursor, orientation, created_at, updated_at, current_fen, last_move_san)
-      VALUES ('saved', 'Existing board', 1, 'black', 10, 20, ?, 'e4')`
-        )
-        .run(replayMoves(['e2e4']).fen())
+  commands.saveGameReview(id, review)
 
-      old.native.exec(`INSERT INTO moves VALUES ('saved', 1, 'e2e4');
-      UPDATE settings SET active_board_id = 'saved', analysis_profile = 'deep', show_suggestion_arrow = 0`)
+  const before = readSelectedReviewData(database.db, id)
 
-      if (count === 2) {
-        old.native
-          .prepare('INSERT INTO game_reviews VALUES (?, ?)')
-          .run('saved', JSON.stringify(reviewFor(['e2e4'])))
+  await migrate(database.db, migrations)
+  await migrate(database.db, migrations)
 
-        old.native
-          .prepare('INSERT INTO game_metadata VALUES (?, ?, ?)')
-          .run('saved', 30, JSON.stringify({ White: 'Alice', Black: 'Bob' }))
-      }
-
-      const before = [
-        'boards',
-        'moves',
-        ...(count === 2 ? ['game_reviews', 'game_metadata'] : []),
-      ].map(table => old.native.prepare(`SELECT * FROM ${table}`).all())
-
-      await migrate(old.db, migrations)
-      await migrate(old.db, migrations)
-
-      const after = [
-        'boards',
-        'moves',
-        ...(count === 2 ? ['game_reviews', 'game_metadata'] : []),
-      ].map(table => old.native.prepare(`SELECT * FROM ${table}`).all())
-
-      expect(after).toEqual(before)
-      expect(readActiveBoard(old.db)).toMatchObject({
-        id: 'saved',
-        name: 'Existing board',
-        moves: ['e2e4'],
-        cursor: 1,
-        orientation: 'black',
-      })
-
-      expect(readSelectedReviewData(old.db, 'saved').settings).toEqual({
-        analysisProfile: 'deep',
-        showSuggestionArrow: false,
-        moveSounds: true,
-        moveHaptics: true,
-      })
-
-      expect(Boolean(readGameReview(old.db, 'saved'))).toBe(count === 2)
-    } finally {
-      old.native.close()
-    }
-  }
-)
+  expect(readSelectedReviewData(database.db, id)).toEqual(before)
+  expect(readActiveBoard(database.db)).toMatchObject({
+    id,
+    whitePlayer: 'Calum',
+    blackPlayer: 'Dean',
+  })
+})

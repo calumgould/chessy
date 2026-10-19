@@ -45,7 +45,12 @@ export type BoardHistoryEntry = {
   visible: boolean
 }
 
-export type BoardRecord = {
+export type BoardPlayers = {
+  whitePlayer: string | null
+  blackPlayer: string | null
+}
+
+export type BoardRecord = Partial<BoardPlayers> & {
   id: string
   name: string
   moves: string[]
@@ -56,7 +61,7 @@ export type BoardRecord = {
   gameStatus?: GameStatus
 }
 
-export type SavedBoardRecord = BoardRecord & { gameStatus: GameStatus }
+export type SavedBoardRecord = BoardRecord & BoardPlayers & { gameStatus: GameStatus }
 
 export type MoveInput = { boardId: string; positionKey: string; uci: string }
 

@@ -215,6 +215,48 @@ test('rename, orientation, preferences and cursor no-ops perform no row writes',
   })
 })
 
+test('board details trim, clear, avoid no-op writes and roll back on failure', () => {
+  const id = commands.createBoard('Main')
+
+  expect(active()).toMatchObject({ whitePlayer: null, blackPlayer: null })
+  expect(
+    commands.updateBoardDetails(id, ' Main ', { whitePlayer: ' Calum ', blackPlayer: ' Dean ' })
+  ).toBe(true)
+
+  const before = active()
+  const writes = database.native.prepare('SELECT total_changes() AS count').get()
+
+  expect(
+    commands.updateBoardDetails(id, 'Main', { whitePlayer: 'Calum', blackPlayer: 'Dean' })
+  ).toBe(false)
+
+  expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(writes)
+
+  database.native.exec(`CREATE TRIGGER fail_details BEFORE UPDATE ON boards
+    BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+
+  expect(() =>
+    commands.updateBoardDetails(id, 'Changed', { whitePlayer: null, blackPlayer: null })
+  ).toThrow('disk full')
+
+  expect(active()).toEqual(before)
+  database.native.exec('DROP TRIGGER fail_details')
+
+  expect(commands.updateBoardDetails(id, ' Changed ', { whitePlayer: ' ', blackPlayer: '?' })).toBe(
+    true
+  )
+
+  expect(active()).toMatchObject({ name: 'Changed', whitePlayer: null, blackPlayer: null })
+  expect(() =>
+    commands.updateBoardDetails(id, ' ', { whitePlayer: 'Lost', blackPlayer: null })
+  ).toThrow('Enter a board name.')
+
+  expect(active()).toMatchObject({ name: 'Changed', whitePlayer: null, blackPlayer: null })
+  expect(() =>
+    commands.updateBoardDetails('missing', 'Name', { whitePlayer: null, blackPlayer: null })
+  ).toThrow('no longer available')
+})
+
 test('deletion cascades moves, keeps nonactive selection and falls back to first remaining', () => {
   const first = commands.createBoard('First')
 
@@ -340,31 +382,24 @@ test('feedback opt-outs validate, commit independently and roll back on write fa
   expect(readBoard(database.db, id)).toEqual(before)
 })
 
-test('a failed additive feedback migration rolls back both columns and migration evidence', async () => {
-  const old = createExpoClient()
+test('a failed baseline migration rolls back schema and migration evidence', async () => {
+  const fresh = createExpoClient()
 
   try {
-    await migrate(old.db, {
-      ...migrations,
-      journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, 2) },
-    })
-
-    old.native.exec(`UPDATE settings SET analysis_profile = 'deep', show_suggestion_arrow = 0;
-      ALTER TABLE settings ADD move_haptics integer DEFAULT 0`)
-
-    const before = old.native.prepare('SELECT * FROM settings').get()
-    const journal = old.native.prepare('SELECT * FROM __drizzle_migrations').all()
-
-    await expect(migrate(old.db, migrations)).rejects.toThrow()
-    expect(old.native.prepare('SELECT * FROM settings').get()).toEqual(before)
-    expect(old.native.prepare('SELECT * FROM __drizzle_migrations').all()).toEqual(journal)
+    fresh.native.exec('CREATE TABLE settings (id integer PRIMARY KEY)')
+    await expect(migrate(fresh.db, migrations)).rejects.toThrow()
+    expect(fresh.native.prepare('SELECT * FROM __drizzle_migrations').all()).toEqual([])
     expect(
-      old.native
+      fresh.native.prepare("SELECT name FROM sqlite_master WHERE name = 'boards'").all()
+    ).toEqual([])
+
+    expect(
+      fresh.native
         .prepare('PRAGMA table_info(settings)')
         .all()
         .map(column => column.name)
-    ).not.toContain('move_sounds')
+    ).toEqual(['id'])
   } finally {
-    old.native.close()
+    fresh.native.close()
   }
 })

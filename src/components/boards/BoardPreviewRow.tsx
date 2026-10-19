@@ -5,7 +5,9 @@ import { Text } from 'react-native-paper'
 import VectorIcon from '@/components/common/VectorIcon'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import type { BoardPlayers } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
+import gamePlayersLabel from '@/utils/chess/game/gamePlayersLabel'
 import listGameStatus from '@/utils/chess/game/listGameStatus'
 
 type Props = {
@@ -14,11 +16,13 @@ type Props = {
   fen: string
   gameStatus: GameStatus
   moveDetail?: string
+  players?: Partial<BoardPlayers>
 }
 
-const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail }: Props) => {
+const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail, players }: Props) => {
   const { colors } = useAppTheme()
-  const status = listGameStatus(gameStatus, fen)
+  const status = listGameStatus(gameStatus, fen, players)
+  const matchup = gamePlayersLabel(players)
 
   return (
     <View
@@ -39,6 +43,12 @@ const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail }: Props)
         <Text variant='titleMedium' style={{ color: colors.onSurface, fontWeight: '800' }}>
           {title}
         </Text>
+
+        {matchup ? (
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            {matchup}
+          </Text>
+        ) : null}
 
         <View
           style={{

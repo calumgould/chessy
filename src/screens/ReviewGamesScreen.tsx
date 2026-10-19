@@ -156,6 +156,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
               >
                 <BoardPreviewRow
                   title={game.name}
+                  players={game}
                   fen={game.finalFen}
                   gameStatus={game.gameStatus}
                   moveDetail={`${moveCount} ${moveCount === 1 ? 'move' : 'moves'}`}

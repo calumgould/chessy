@@ -6,6 +6,8 @@ export const boards = sqliteTable(
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
+    whitePlayer: text('white_player'),
+    blackPlayer: text('black_player'),
     cursor: integer('cursor').notNull().default(0),
     orientation: text('orientation', { enum: ['white', 'black'] })
       .notNull()

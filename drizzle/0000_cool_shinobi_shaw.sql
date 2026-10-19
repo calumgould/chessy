@@ -1,6 +1,8 @@
 CREATE TABLE `boards` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
+	`white_player` text,
+	`black_player` text,
 	`cursor` integer DEFAULT 0 NOT NULL,
 	`orientation` text DEFAULT 'white' NOT NULL,
 	`created_at` integer NOT NULL,
@@ -14,6 +16,19 @@ CREATE TABLE `boards` (
 );
 --> statement-breakpoint
 CREATE INDEX `boards_creation_order` ON `boards` (`created_at`,`id`);--> statement-breakpoint
+CREATE TABLE `game_metadata` (
+	`board_id` text PRIMARY KEY NOT NULL,
+	`imported_at` integer NOT NULL,
+	`headers_json` text NOT NULL,
+	FOREIGN KEY (`board_id`) REFERENCES `boards`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE TABLE `game_reviews` (
+	`board_id` text PRIMARY KEY NOT NULL,
+	`review_json` text NOT NULL,
+	FOREIGN KEY (`board_id`) REFERENCES `boards`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
 CREATE TABLE `moves` (
 	`board_id` text NOT NULL,
 	`ply` integer NOT NULL,
@@ -27,10 +42,14 @@ CREATE TABLE `settings` (
 	`id` integer PRIMARY KEY DEFAULT 1 NOT NULL,
 	`active_board_id` text,
 	`analysis_profile` text DEFAULT 'standard' NOT NULL,
+	`move_sounds` integer DEFAULT true NOT NULL,
+	`move_haptics` integer DEFAULT true NOT NULL,
 	`show_suggestion_arrow` integer DEFAULT true NOT NULL,
 	FOREIGN KEY (`active_board_id`) REFERENCES `boards`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "settings_singleton" CHECK("settings"."id" = 1),
 	CONSTRAINT "settings_profile" CHECK("settings"."analysis_profile" in ('quick', 'standard', 'deep')),
+	CONSTRAINT "settings_sounds" CHECK("settings"."move_sounds" in (0, 1)),
+	CONSTRAINT "settings_haptics" CHECK("settings"."move_haptics" in (0, 1)),
 	CONSTRAINT "settings_arrow" CHECK("settings"."show_suggestion_arrow" in (0, 1))
 );
 --> statement-breakpoint

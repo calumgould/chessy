@@ -4,7 +4,7 @@ import { and, asc, eq, gt, sql } from 'drizzle-orm'
 import { analysisProfileSchema } from '@/schemas/analysis'
 import { boardCursorSchema, boardNameSchema, boardOrientationSchema } from '@/schemas/boards'
 import { booleanSettingSchema, moveFeedbackSettingSchema } from '@/schemas/settings'
-import type { MoveInput, BoardOrientation } from '@/types/boards'
+import type { MoveInput, BoardOrientation, BoardPlayers } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { GameReview, ValidatedGameReview } from '@/types/games'
 import type { DeepReadonly } from '@/types/readonly'
@@ -12,6 +12,7 @@ import type { AnalysisProfile } from '@/types/settings'
 import { playUci, positionKey, replayMoves, visibleMoves } from '@/utils/chess/board/position'
 import { isGameCompleted } from '@/utils/chess/board/status'
 import parsePgn from '@/utils/chess/game/pgn'
+import playerName from '@/utils/chess/game/playerName'
 import validateGameReview from '@/utils/chess/review/review'
 import createChessyError from '@/utils/errors/ChessyError'
 
@@ -45,7 +46,7 @@ const requireBoardRow = (db: ChessDatabase, id: string) => {
 const updatedAt = (previous: number) => Math.max(Date.now(), previous + 1)
 
 const createCommands = (db: ChessDatabase) => ({
-  importPgn(pgn: string, name?: string): string {
+  importPgn(pgn: string, name?: string, players?: Partial<BoardPlayers>): string {
     const parsed = parsePgn(pgn)
     const trimmed = validName(name ?? parsed.suggestedName)
     const chess = replayMoves(parsed.moves)
@@ -60,6 +61,12 @@ const createCommands = (db: ChessDatabase) => ({
           .values({
             id: sql`lower(hex(randomblob(16)))`,
             name: trimmed,
+            whitePlayer: playerName(
+              players?.whitePlayer === undefined ? parsed.whitePlayer : players.whitePlayer
+            ),
+            blackPlayer: playerName(
+              players?.blackPlayer === undefined ? parsed.blackPlayer : players.blackPlayer
+            ),
             cursor: parsed.moves.length,
             createdAt: at,
             updatedAt: at,
@@ -185,6 +192,36 @@ const createCommands = (db: ChessDatabase) => ({
 
         tx.update(boards)
           .set({ name: trimmed, updatedAt: updatedAt(board.updatedAt) })
+          .where(eq(boards.id, id))
+          .run()
+
+        return true
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
+  updateBoardDetails(id: string, name: string, players: BoardPlayers): boolean {
+    const details = {
+      name: validName(name),
+      whitePlayer: playerName(players.whitePlayer),
+      blackPlayer: playerName(players.blackPlayer),
+    }
+
+    return db.transaction(
+      tx => {
+        const board = requireBoardRow(tx, id)
+
+        if (
+          board.name === details.name &&
+          board.whitePlayer === details.whitePlayer &&
+          board.blackPlayer === details.blackPlayer
+        ) {
+          return false
+        }
+
+        tx.update(boards)
+          .set({ ...details, updatedAt: updatedAt(board.updatedAt) })
           .where(eq(boards.id, id))
           .run()
 

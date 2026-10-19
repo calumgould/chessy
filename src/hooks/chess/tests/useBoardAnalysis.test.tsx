@@ -247,7 +247,7 @@ test('late success and rejection from a cancelled foreground owner cannot overwr
   expect(result.current.snapshot.status).toBe('analyzing')
 })
 
-test('equivalent database snapshots, rename, flip and redo do not restart; profile does', async () => {
+test('equivalent database snapshots, name edits, flip and redo do not restart; profile does', async () => {
   const current = { ...board, moves: ['e2e4', 'e7e5'], cursor: 1 }
   const { rerender } = await renderHook(
     ({ current, profile }: { current: BoardRecord; profile: AnalysisProfile }) =>
@@ -259,6 +259,8 @@ test('equivalent database snapshots, rename, flip and redo do not restart; profi
     current: {
       ...current,
       name: 'Renamed',
+      whitePlayer: 'Calum',
+      blackPlayer: 'Dean',
       orientation: 'black',
       updatedAt: 20,
       moves: ['e2e4', 'c7c5'],
