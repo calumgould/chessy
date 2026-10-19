@@ -30,7 +30,7 @@ export type GameStatus =
   | {
       finished: true
       result: '1-0' | '0-1' | '1/2-1/2'
-      reason: 'checkmate' | 'stalemate' | 'insufficient-material' | 'declared'
+      reason: 'checkmate' | 'stalemate' | 'insufficient-material' | 'declared' | 'resignation'
     }
 
 export type MoveGrade =

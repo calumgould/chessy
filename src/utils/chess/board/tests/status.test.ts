@@ -20,6 +20,10 @@ test.each(['1-0', '0-1', '1/2-1/2'] as const)(
   }
 )
 
+test('resignation still rejects illegal saved history', () => {
+  expect(() => getGameStatus(['e2e5'], undefined, 'white')).toThrow()
+})
+
 test('legal final outcome overrides a conflicting header, while claimable repetition stays ongoing', () => {
   expect(getGameStatus(['f2f3', 'e7e5', 'g2g4', 'd8h4'], { Result: '1-0' })).toEqual({
     finished: true,

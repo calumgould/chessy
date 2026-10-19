@@ -716,9 +716,8 @@ test('failed initial review save can retry without persisting partial evidence',
   expect(commands.saveGameReview(id, review)).toBe(true)
 })
 
-test('one fresh baseline creates the full schema and retry preserves saved data', async () => {
-  expect(migrations.journal.entries).toHaveLength(1)
-  expect(Object.keys(migrations.migrations)).toEqual(['m0000'])
+test('bundled migrations create the full schema and retry preserves saved data', async () => {
+  expect(Object.keys(migrations.migrations)).toHaveLength(migrations.journal.entries.length)
   expect(
     database.native
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
@@ -750,4 +749,39 @@ test('one fresh baseline creates the full schema and retry preserves saved data'
     whitePlayer: 'Calum',
     blackPlayer: 'Dean',
   })
+})
+
+test('resignation preserves full-line review evidence and its existing statistics source', () => {
+  const id = commands.createBoard('Manual')
+
+  move(id, 'e2e4')
+  move(id, 'e7e5')
+
+  const review = reviewFor(readBoard(database.db, id)!.moves)
+
+  commands.saveGameReview(id, review)
+
+  const board = readBoard(database.db, id)!
+
+  expect(
+    commands.resignBoard({ boardId: id, positionKey: positionKey(board), resignedSide: 'white' })
+  ).toBe(true)
+
+  expect(readGameReview(database.db, id)).toEqual(review)
+  expect(readSelectedReviewData(database.db, id)).toMatchObject({
+    board: { moves: review.sourceMoves, gameStatus: { reason: 'resignation', result: '0-1' } },
+    review,
+  })
+
+  expect(readReviewGames(database.db).find(game => game.id === id)).toMatchObject({
+    completed: true,
+    imported: false,
+    hasReview: true,
+    moveCount: 2,
+  })
+
+  const count = database.native.prepare('SELECT total_changes() AS count').get()
+
+  expect(commands.saveGameReview(id, review)).toBe(false)
+  expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(count)
 })

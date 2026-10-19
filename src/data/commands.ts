@@ -8,7 +8,7 @@ import {
   booleanSettingSchema,
   moveFeedbackSettingSchema,
 } from '@/schemas/settings'
-import type { MoveInput, BoardOrientation, BoardPlayers } from '@/types/boards'
+import type { MoveInput, ResignInput, BoardOrientation, BoardPlayers } from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { GameReview, ValidatedGameReview } from '@/types/games'
 import type { DeepReadonly } from '@/types/readonly'
@@ -342,6 +342,56 @@ const createCommands = (db: ChessDatabase) => ({
             updatedAt: updatedAt(board.updatedAt),
           })
           .where(eq(boards.id, id))
+          .run()
+
+        return true
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
+  resignBoard(input: ResignInput): boolean {
+    if (input.resignedSide !== 'white' && input.resignedSide !== 'black') {
+      throw createChessyError('command.invalid', 'Choose White or Black to resign.', {
+        userMessage: 'Choose White or Black to resign.',
+      })
+    }
+
+    return db.transaction(
+      tx => {
+        const board = readBoard(tx, input.boardId)
+
+        if (
+          !board ||
+          readSettingsRow(tx).activeBoardId !== input.boardId ||
+          positionKey(board) !== input.positionKey
+        ) {
+          throw createChessyError('command.stale', 'The board changed. Choose resignation again.', {
+            userMessage: 'The board changed. Choose resignation again.',
+          })
+        }
+
+        if (board.cursor !== board.moves.length) {
+          throw createChessyError('command.invalid', 'Go to the last saved move to resign.', {
+            userMessage: 'Go to the last saved move to resign.',
+          })
+        }
+
+        const row = requireBoardRow(tx, board.id)
+
+        if (row.resignedSide === input.resignedSide) {
+          return false
+        }
+
+        if (isGameCompleted(board)) {
+          throw createChessyError('command.invalid', 'This game is already finished.', {
+            userMessage: 'This game is already finished.',
+          })
+        }
+
+        tx.update(boards)
+          .set({ resignedSide: input.resignedSide, updatedAt: updatedAt(row.updatedAt) })
+          .where(eq(boards.id, board.id))
           .run()
 
         return true

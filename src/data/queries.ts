@@ -119,6 +119,10 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     throw new Error('Board history is incomplete')
   }
 
+  if (row.resignedSide !== null && row.resignedSide !== 'white' && row.resignedSide !== 'black') {
+    throw new Error('Board resignation is invalid')
+  }
+
   const moves = row.moves.map(move => move.uci)
 
   return {
@@ -133,7 +137,8 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     moves,
     gameStatus: getGameStatus(
       moves,
-      row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined
+      row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined,
+      row.resignedSide
     ),
   }
 }

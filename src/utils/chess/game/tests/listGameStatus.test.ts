@@ -2,6 +2,7 @@ import { Chess, DEFAULT_POSITION } from 'chess.js'
 
 import { replayMoves } from '@/utils/chess/board/position'
 import { getGameStatus, legalGameStatus } from '@/utils/chess/board/status'
+import { getGameResultDescription } from '@/utils/chess/game/gameResultDescription'
 import listGameStatus from '@/utils/chess/game/listGameStatus'
 
 test.each([
@@ -46,4 +47,22 @@ test.each([
   const fen = replayMoves(moves).fen()
 
   expect(listGameStatus(getGameStatus([]), fen)).toEqual({ label, detail: null, inCheck })
+})
+
+test.each([
+  ['white', 'Black wins', 'White resigned.'],
+  ['black', 'White wins', 'Black resigned.'],
+] as const)('labels %s resignation with the winner and losing side', (side, label, description) => {
+  const status = getGameStatus(['e2e4'], undefined, side)
+
+  expect(listGameStatus(status, DEFAULT_POSITION)).toEqual({
+    label,
+    detail: 'Resignation',
+    inCheck: false,
+  })
+
+  expect(getGameResultDescription(status)).toBe(description)
+  expect(
+    listGameStatus(status, DEFAULT_POSITION, { whitePlayer: 'Alice', blackPlayer: 'Bob' }).label
+  ).toBe(side === 'white' ? 'Bob (Black) wins' : 'Alice (White) wins')
 })

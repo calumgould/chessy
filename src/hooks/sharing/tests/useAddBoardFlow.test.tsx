@@ -10,6 +10,7 @@ const game: ReviewGameSummary = {
   name: 'Finished game',
   whitePlayer: null,
   blackPlayer: null,
+  resignedSide: null,
   cursor: 1,
   orientation: 'white',
   createdAt: 1,

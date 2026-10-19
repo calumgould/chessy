@@ -8,6 +8,7 @@ export const boards = sqliteTable(
     name: text('name').notNull(),
     whitePlayer: text('white_player'),
     blackPlayer: text('black_player'),
+    resignedSide: text('resigned_side', { enum: ['white', 'black'] }),
     cursor: integer('cursor').notNull().default(0),
     orientation: text('orientation', { enum: ['white', 'black'] })
       .notNull()

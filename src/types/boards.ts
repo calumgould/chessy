@@ -63,6 +63,12 @@ export type BoardRecord = Partial<BoardPlayers> & {
 
 export type SavedBoardRecord = BoardRecord & BoardPlayers & { gameStatus: GameStatus }
 
+export type ResignInput = {
+  boardId: string
+  positionKey: string
+  resignedSide: BoardOrientation
+}
+
 export type MoveInput = { boardId: string; positionKey: string; uci: string }
 
 export type BoardCommands = ReturnType<typeof createCommands>

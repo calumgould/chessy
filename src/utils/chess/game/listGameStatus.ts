@@ -10,6 +10,7 @@ const listGameStatus = (status: GameStatus, fen: string, players?: Partial<Board
       stalemate: 'Stalemate',
       'insufficient-material': 'Insufficient material',
       declared: 'Declared result',
+      resignation: 'Resignation',
     }[status.reason]
 
     return {

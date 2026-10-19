@@ -3,6 +3,7 @@ CREATE TABLE `boards` (
 	`name` text NOT NULL,
 	`white_player` text,
 	`black_player` text,
+	`resigned_side` text,
 	`cursor` integer DEFAULT 0 NOT NULL,
 	`orientation` text DEFAULT 'white' NOT NULL,
 	`created_at` integer NOT NULL,

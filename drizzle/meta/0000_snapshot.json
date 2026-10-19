@@ -35,6 +35,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "resigned_side": {
+          "name": "resigned_side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "cursor": {
           "name": "cursor",
           "type": "integer",

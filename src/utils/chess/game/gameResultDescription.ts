@@ -2,7 +2,7 @@ import type { BoardPlayers } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
 
 export const gameResultDescriptions: Record<
-  Exclude<GameStatus['reason'], 'declared' | null>,
+  Exclude<GameStatus['reason'], 'declared' | 'resignation' | null>,
   string
 > = {
   checkmate: 'The king is in check with no legal escape.',
@@ -11,9 +11,11 @@ export const gameResultDescriptions: Record<
 }
 
 export const getGameResultDescription = (status: GameStatus): string =>
-  status.reason && status.reason !== 'declared'
-    ? gameResultDescriptions[status.reason]
-    : `Saved result: ${status.result}.`
+  status.reason === 'resignation'
+    ? `${status.result === '1-0' ? 'Black' : 'White'} resigned.`
+    : status.reason && status.reason !== 'declared'
+      ? gameResultDescriptions[status.reason]
+      : `Saved result: ${status.result}.`
 
 export const getGameResultLabel = (
   result: GameStatus['result'],

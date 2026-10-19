@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 
-import type { BoardPosition } from '@/types/boards'
+import type { BoardOrientation, BoardPosition } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
 import formatLabel from '@/utils/formatLabel'
 
@@ -25,9 +25,20 @@ export const legalGameStatus = (chess: Chess): GameStatus => {
 
 export const getGameStatus = (
   sourceMoves: readonly string[],
-  headers?: Readonly<Record<string, string>>
+  headers?: Readonly<Record<string, string>>,
+  resignedSide?: BoardOrientation | null
 ): GameStatus => {
-  const legal = legalGameStatus(replayMoves(sourceMoves))
+  const chess = replayMoves(sourceMoves)
+
+  if (resignedSide) {
+    return {
+      finished: true,
+      result: resignedSide === 'white' ? '0-1' : '1-0',
+      reason: 'resignation',
+    }
+  }
+
+  const legal = legalGameStatus(chess)
 
   if (legal.finished) {
     return legal
