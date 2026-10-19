@@ -3,10 +3,10 @@ import type { MoveGrade, ReviewedMove } from '@/types/games'
 const gradeSymbols: Record<MoveGrade, ReviewedMove['symbol']> = {
   brilliant: '!!',
   great: '!',
-  book: null,
   best: null,
   excellent: null,
   good: null,
+  book: null,
   inaccuracy: '?!',
   mistake: '?',
   miss: '×',
