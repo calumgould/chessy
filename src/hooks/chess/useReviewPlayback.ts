@@ -20,7 +20,12 @@ const useReviewPlayback = (
 
   const startPly = clampPly(initialPly, lastPly)
 
-  const [state, setState] = useState({ source, ply: startPly, playing: false })
+  const [state, setState] = useState({
+    source,
+    ply: startPly,
+    playing: false,
+    animateMoves: false,
+  })
 
   const current = useRef(state)
 
@@ -32,11 +37,11 @@ const useReviewPlayback = (
   })
 
   if (state.source !== source) {
-    const next = { source, ply: startPly, playing: false }
+    const next = { source, ply: startPly, playing: false, animateMoves: false }
 
     setState(next)
-  } else if (state.playing && (!focused || !foreground || blocked)) {
-    const next = { ...state, playing: false }
+  } else if ((state.playing || state.animateMoves) && (!focused || !foreground || blocked)) {
+    const next = { ...state, playing: false, animateMoves: false }
 
     setState(next)
   }
@@ -47,7 +52,7 @@ const useReviewPlayback = (
       setForeground(next === 'active')
 
       if (next !== 'active') {
-        current.current = { ...current.current, playing: false }
+        current.current = { ...current.current, playing: false, animateMoves: false }
         setState(current.current)
       }
     })
@@ -85,7 +90,13 @@ const useReviewPlayback = (
 
       const ply = Math.min(lastPly, value.ply + 1)
 
-      current.current = { ...value, ply, playing: ply < lastPly }
+      current.current = {
+        ...value,
+        ply,
+        playing: ply < lastPly,
+        animateMoves: ply - value.ply === 1,
+      }
+
       setState(current.current)
 
       if (ply !== value.ply) {
@@ -120,7 +131,13 @@ const useReviewPlayback = (
       const from = current.current.ply
       const to = clampPly(ply, lastPly)
 
-      current.current = { source, ply: to, playing: false }
+      current.current = {
+        source,
+        ply: to,
+        playing: false,
+        animateMoves: !jump && Math.abs(to - from) === 1,
+      }
+
       setState(current.current)
 
       if (from !== to) {
@@ -150,6 +167,7 @@ const useReviewPlayback = (
       source,
       ply: value.ply === lastPly ? 0 : value.ply,
       playing: !value.playing && lastPly > 0,
+      animateMoves: value.ply !== lastPly && value.animateMoves,
     }
 
     setState(current.current)
@@ -158,6 +176,8 @@ const useReviewPlayback = (
   return {
     ply: state.source === source ? state.ply : startPly,
     playing: state.playing && focused && foreground && !blocked,
+    animateMoves:
+      state.source === source && state.animateMoves && focused && foreground && !blocked,
     select,
     step,
     pause,

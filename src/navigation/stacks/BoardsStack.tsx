@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 
-import RenameBoardButton from '@/components/boards/RenameBoardButton'
+import BoardActionsButton from '@/components/boards/BoardActionsButton'
 import useActiveBoard from '@/hooks/data/useActiveBoard'
 import useStackOptions from '@/hooks/navigation/useStackOptions'
 import BoardScreen from '@/screens/BoardScreen'
@@ -22,7 +22,7 @@ const BoardsStack = () => {
         component={BoardScreen}
         options={{
           title: board.data?.name ?? 'Analysis',
-          headerRight: () => <RenameBoardButton board={board} />,
+          headerRight: () => <BoardActionsButton board={board} />,
         }}
       />
 

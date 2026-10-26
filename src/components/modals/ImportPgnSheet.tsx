@@ -1,7 +1,7 @@
 import { type BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet'
-import { forwardRef, useRef } from 'react'
-import { Keyboard } from 'react-native'
-import { Text, TextInput } from 'react-native-paper'
+import { forwardRef, useRef, useState } from 'react'
+import { Keyboard, View } from 'react-native'
+import { ActivityIndicator, Text, TextInput } from 'react-native-paper'
 
 import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
 import Button from '@/components/common/Button'
@@ -11,7 +11,9 @@ import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useSettings from '@/hooks/data/useSettings'
 import useImportDraft from '@/hooks/sharing/useImportDraft'
+import useImportSubmission from '@/hooks/sharing/useImportSubmission'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import Dimens from '@/theme/dimens'
 import type { SharedPgnDraft } from '@/types/sharing'
 
 const ImportPgnSheet = forwardRef<
@@ -30,7 +32,8 @@ const ImportPgnSheet = forwardRef<
   const databaseMutation = useDatabaseMutation()
   const settings = useSettings()
 
-  const draft = useImportDraft(incoming)
+  const [presented, setPresented] = useState(false)
+  const draft = useImportDraft(incoming, presented)
 
   const {
     pgn,
@@ -39,34 +42,39 @@ const ImportPgnSheet = forwardRef<
     blackPlayer,
     canImport,
     validationError,
+    validationPending,
     setPgn,
     setName,
     setWhitePlayer,
     setBlackPlayer,
   } = draft
 
-  const submitting = useRef(false)
   const committed = useRef(false)
-
-  const importGame = () => {
-    if (submitting.current || settings.status !== 'ready' || !canImport) {
-      return
-    }
-
-    submitting.current = true
-
-    const result = databaseMutation.run(() =>
-      commands.importPgn(pgn, name.trim() ? name : undefined, { whitePlayer, blackPlayer })
-    )
-
-    if (result.ok) {
+  const submission = useImportSubmission({
+    owner: JSON.stringify([incoming?.id ?? null, pgn]),
+    ready: presented && settings.status === 'ready' && canImport && !committed.current,
+    commit: snapshot =>
+      databaseMutation.run(() =>
+        commands.importPgn(snapshot.pgn, snapshot.name.trim() ? snapshot.name : undefined, {
+          whitePlayer: snapshot.whitePlayer,
+          blackPlayer: snapshot.blackPlayer,
+        })
+      ).ok,
+    onCommitted: () => {
       committed.current = true
       Keyboard.dismiss()
       onClose()
-    } else {
-      submitting.current = false
-    }
+    },
+  })
+
+  const close = () => {
+    submission.cancel()
+    draft.cancelValidation()
+    setPresented(false)
+    onClose()
   }
+
+  const importGame = () => submission.submit({ pgn, name, whitePlayer, blackPlayer })
 
   return (
     <BottomSheetScrollModal
@@ -74,10 +82,19 @@ const ImportPgnSheet = forwardRef<
       baseProps={{
         title: 'Import PGN',
         enableBlurKeyboardOnGesture: true,
-        onClose,
-        onPresentedChange,
+        onClose: close,
+        onAnimate: (_fromIndex, toIndex) => {
+          if (toIndex === -1) {
+            submission.cancel()
+          }
+        },
+        onPresentedChange: value => {
+          if (!value) submission.cancel()
+          setPresented(value)
+          onPresentedChange(value)
+        },
         onDismiss: () => {
-          submitting.current = false
+          submission.cancel()
           draft.dismiss(committed.current)
           databaseMutation.clearError()
 
@@ -102,7 +119,16 @@ const ImportPgnSheet = forwardRef<
             <Text style={{ color: colors.error }}>{validationError}</Text>
           ) : null}
 
+          {validationPending ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}>
+              <ActivityIndicator size='small' />
+
+              <Text>Checking PGN…</Text>
+            </View>
+          ) : null}
+
           <TextInput
+            editable={!submission.busy}
             testID='import-pgn-name'
             label='Board name (optional)'
             value={name}
@@ -113,6 +139,7 @@ const ImportPgnSheet = forwardRef<
           />
 
           <TextInput
+            editable={!submission.busy}
             label='White player (optional)'
             value={whitePlayer}
             onChangeText={setWhitePlayer}
@@ -122,6 +149,7 @@ const ImportPgnSheet = forwardRef<
           />
 
           <TextInput
+            editable={!submission.busy}
             label='Black player (optional)'
             value={blackPlayer}
             onChangeText={setBlackPlayer}
@@ -131,6 +159,7 @@ const ImportPgnSheet = forwardRef<
           />
 
           <TextInput
+            editable={!submission.busy}
             testID='import-pgn-input'
             label='PGN'
             value={pgn}
@@ -149,9 +178,10 @@ const ImportPgnSheet = forwardRef<
             testID='import-pgn-submit'
             mode='contained'
             onPress={importGame}
-            disabled={!canImport}
+            disabled={!canImport || submission.busy}
+            loading={submission.busy}
           >
-            Import game
+            {submission.busy ? 'Importing game…' : 'Import game'}
           </Button>
         </>
       )}

@@ -56,10 +56,10 @@ export const reviewEvaluation = (
   }
 }
 
-export const buildSourceFrames = (moves: readonly string[]): SourceFrame[] => {
+export const createSourceFrameBuilder = () => {
   const chess = new Chess()
 
-  return [null, ...moves].map(lastMove => {
+  return (lastMove: string | null): SourceFrame => {
     const san = lastMove ? playUci(chess, lastMove).san : 'Start'
 
     return {
@@ -76,7 +76,13 @@ export const buildSourceFrames = (moves: readonly string[]): SourceFrame[] => {
       },
       draw: isTerminalDraw(chess),
     }
-  })
+  }
+}
+
+export const buildSourceFrames = (moves: readonly string[]): SourceFrame[] => {
+  const nextFrame = createSourceFrameBuilder()
+
+  return [null, ...moves].map(nextFrame)
 }
 
 export const buildMoveOverlay = (

@@ -390,6 +390,46 @@ it('emits one explicit event per actual step, never on mount, restart, reset or 
   expect(result.current.ply).toBe(0)
 })
 
+it('animates only adjacent steps, not jumps, restart, source load or blocked transitions', async () => {
+  const { result, rerender } = await renderHook(
+    ({ source, blocked }: { source: string; blocked: boolean }) =>
+      useReviewPlayback(source, 4, blocked, 4),
+    { initialProps: { source: 'one', blocked: false } }
+  )
+
+  expect(result.current.animateMoves).toBe(false)
+  await act(() => result.current.select(0, true))
+  expect(result.current.animateMoves).toBe(false)
+  await act(() => result.current.step(1))
+  expect(result.current.animateMoves).toBe(true)
+  await act(() => result.current.step(-1))
+  expect(result.current.animateMoves).toBe(true)
+  await act(() => result.current.select(1, true))
+  expect(result.current.animateMoves).toBe(false)
+  await act(() => result.current.select(4))
+  expect(result.current.animateMoves).toBe(false)
+  await act(() => result.current.toggle())
+  expect(result.current).toMatchObject({ ply: 0, animateMoves: false })
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current).toMatchObject({ ply: 1, animateMoves: true })
+  await rerender({ source: 'one', blocked: true })
+  expect(result.current.animateMoves).toBe(false)
+  await rerender({ source: 'one', blocked: false })
+  expect(result.current.animateMoves).toBe(false)
+  await act(() => result.current.step(1))
+  await rerender({ source: 'two', blocked: false })
+  expect(result.current).toMatchObject({ ply: 4, animateMoves: false })
+})
+
+it('snaps a restart even for a one-ply game', async () => {
+  const { result } = await renderHook(() => useReviewPlayback('one', 1, false, 1))
+
+  await act(() => result.current.toggle())
+  expect(result.current).toMatchObject({ ply: 0, animateMoves: false })
+  await act(() => jest.advanceTimersByTime(500))
+  expect(result.current).toMatchObject({ ply: 1, animateMoves: true })
+})
+
 it('rejects stale selection and timer callbacks after source, blur and batched background changes', async () => {
   const onStep = jest.fn()
   const { result, rerender } = await renderHook(

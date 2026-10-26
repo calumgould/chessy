@@ -4,7 +4,6 @@ import { ScrollView } from 'react-native-gesture-handler'
 import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import ResignBoardButton from '@/components/boards/ResignBoardButton'
 import AnalysisPanel from '@/components/chess/analysis/AnalysisPanel'
 import LastMoveFeedback from '@/components/chess/analysis/LastMoveFeedback'
 import CheckmateBadges from '@/components/chess/board/CheckmateBadges'
@@ -180,8 +179,6 @@ const BoardContent = ({
                   if (explanation) playSuggestedMove(explanation.bestMove)
                 }}
               />
-
-              <ResignBoardButton key={board.id} board={board} />
 
               {position.insufficientMaterial ? (
                 <Text variant='bodyMedium'>Draw · Insufficient material for checkmate.</Text>

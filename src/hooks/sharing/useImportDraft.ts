@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
+import type { ParsedPgn } from '@/types/games'
 import type { SharedPgnDraft } from '@/types/sharing'
 import parsePgn from '@/utils/chess/game/pgn'
 import { isChessyError } from '@/utils/errors/ChessyError'
+import scheduleAfterPaint from '@/utils/scheduleAfterPaint'
 
 type Draft = {
   pgn: string
@@ -11,9 +13,18 @@ type Draft = {
   blackPlayer?: string
 }
 
-const useImportDraft = (incoming: SharedPgnDraft | null) => {
+const useImportDraft = (incoming: SharedPgnDraft | null, enabled = true) => {
   const [manual, setManual] = useState<Draft>({ pgn: '', name: '' })
   const [shared, setShared] = useState<(Draft & { id: string }) | null>(null)
+  const [validationSession, setValidationSession] = useState({
+    enabled,
+    id: incoming?.id,
+    active: true,
+  })
+
+  if (validationSession.enabled !== enabled || validationSession.id !== incoming?.id) {
+    setValidationSession({ enabled, id: incoming?.id, active: true })
+  }
 
   const draft: Draft & { id?: string } = incoming
     ? shared?.id === incoming.id
@@ -22,6 +33,8 @@ const useImportDraft = (incoming: SharedPgnDraft | null) => {
     : manual
 
   const update = (changes: Partial<Draft>) => {
+    setValidationSession(current => ({ ...current, active: true }))
+
     if (incoming) {
       setShared(current => ({
         ...(current?.id === incoming.id ? current : draft),
@@ -33,7 +46,12 @@ const useImportDraft = (incoming: SharedPgnDraft | null) => {
     }
   }
 
+  const cancelValidation = useRef<(() => void) | null>(null)
+
   const dismiss = (committed: boolean) => {
+    cancelValidation.current?.()
+    setValidationSession(current => ({ ...current, active: false }))
+
     if (incoming) {
       setShared(null)
     } else if (committed) {
@@ -41,27 +59,61 @@ const useImportDraft = (incoming: SharedPgnDraft | null) => {
     }
   }
 
-  const validation = useMemo(() => {
-    if (!draft.pgn.trim()) {
-      return { parsed: null, error: null }
+  const owner = JSON.stringify([incoming?.id ?? null, draft.pgn])
+  const [validated, setValidated] = useState<{
+    owner: string
+    parsed: ParsedPgn | null
+    error: string | null
+  } | null>(null)
+  const pgn = draft.pgn
+  const hasPgn = Boolean(pgn.trim())
+
+  useLayoutEffect(() => {
+    if (!enabled || !validationSession.active || !hasPgn) return
+
+    let cancelled = false
+    let cancelFrame: (() => void) | undefined
+    const timer = setTimeout(() => {
+      cancelFrame = scheduleAfterPaint(() => {
+        if (cancelled) return
+
+        try {
+          const parsed = parsePgn(pgn)
+
+          if (!cancelled) setValidated({ owner, parsed, error: null })
+        } catch (error) {
+          if (!cancelled) {
+            setValidated({
+              owner,
+              parsed: null,
+              error: (isChessyError(error) && error.userMessage) || 'Paste one valid PGN game.',
+            })
+          }
+        }
+      })
+    }, 150)
+    const cancel = () => {
+      cancelled = true
+      clearTimeout(timer)
+      cancelFrame?.()
     }
 
-    try {
-      return { parsed: parsePgn(draft.pgn), error: null }
-    } catch (error) {
-      return {
-        parsed: null,
-        error: (isChessyError(error) && error.userMessage) || 'Paste one valid PGN game.',
-      }
-    }
-  }, [draft.pgn])
+    cancelValidation.current = cancel
+
+    return cancel
+  }, [enabled, validationSession.active, hasPgn, owner, pgn])
+
+  const validation = hasPgn && validated?.owner === owner ? validated : null
+  const validationPending = hasPgn && validation === null
 
   return {
     ...draft,
-    whitePlayer: draft.whitePlayer ?? validation.parsed?.whitePlayer ?? '',
-    blackPlayer: draft.blackPlayer ?? validation.parsed?.blackPlayer ?? '',
-    canImport: validation.error === null && Boolean(draft.pgn.trim()),
-    validationError: validation.error,
+    whitePlayer: draft.whitePlayer ?? validation?.parsed?.whitePlayer ?? '',
+    blackPlayer: draft.blackPlayer ?? validation?.parsed?.blackPlayer ?? '',
+    canImport: Boolean(validation?.parsed) && !validationPending,
+    validationPending,
+    validationError: validation?.error ?? null,
+    cancelValidation: () => cancelValidation.current?.(),
     setPgn: (pgn: string) => update({ pgn }),
     setName: (name: string) => update({ name }),
     setWhitePlayer: (whitePlayer: string) => update({ whitePlayer }),

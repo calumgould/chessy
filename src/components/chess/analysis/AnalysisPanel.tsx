@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native'
 import { Button, Text } from 'react-native-paper'
 
 import GameResultCard from '@/components/chess/history/GameResultCard'
+import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import ErrorView from '@/components/common/ErrorView'
 import IconButton from '@/components/common/IconButton'
 import LoadingView from '@/components/common/LoadingView'
@@ -11,6 +12,7 @@ import VectorIcon from '@/components/common/VectorIcon'
 import type useBoardAnalysis from '@/hooks/chess/useBoardAnalysis'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import { useCommonStyles } from '@/theme/styles'
 import type { BoardPosition } from '@/types/boards'
 import { formatWhiteScore } from '@/utils/chess/analysis/formatScore'
 import { gameResultDescriptions } from '@/utils/chess/game/gameResultDescription'
@@ -31,6 +33,7 @@ type CardProps = Pick<Props, 'position' | 'onPlayMove'> & {
 
 const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: CardProps) => {
   const { colors } = useAppTheme()
+  const commonStyles = useCommonStyles()
 
   return (
     <View
@@ -50,33 +53,33 @@ const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: Ca
           gap: Dimens.margin.small,
         }}
       >
-        <Text
-          testID={line.rank === 1 ? 'suggested-move' : undefined}
-          variant='titleMedium'
-          style={{ color: colors.primary }}
-        >
-          {`${grade ? formatLabel(grade) : line.rank === 1 ? 'Best' : line.rank} · ${line.san[0]}`}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}>
+          {grade ? <ReviewGradeBadge grade={grade} /> : null}
+
+          <Text
+            testID={line.rank === 1 ? 'suggested-move' : undefined}
+            variant='titleMedium'
+            style={{ color: colors.primary }}
+          >
+            {`${grade ? formatLabel(grade) : line.rank === 1 ? 'Best' : line.rank} · ${line.san[0]}`}
+          </Text>
+        </View>
 
         <Text
           testID={line.rank === 1 ? 'analysis-score' : undefined}
           variant='labelMedium'
-          style={{
-            flexShrink: 1,
-            color: colors.onEvaluation,
-            backgroundColor: colors.evaluation,
-            borderRadius: Dimens.radius.small,
-            paddingHorizontal: Dimens.padding.small,
-            paddingVertical: Dimens.padding.small / 2,
-          }}
+          style={commonStyles.evaluationPill}
         >
           {formatWhiteScore(line.score, position.turn)}
         </Text>
       </View>
 
       {lossCp !== undefined ? (
-        <Text variant='bodySmall'>
-          {`${(lossCp / 100).toFixed(2)} pawns evaluation cost vs best for ${formatLabel(position.turn)}.${grade === 'mistake' || grade === 'blunder' ? ' Deliberate learning example, not a recommendation.' : ''}`}
+        <Text
+          variant='labelMedium'
+          style={[commonStyles.evaluationPill, { alignSelf: 'flex-start' }]}
+        >
+          {`Drop: ${(lossCp / 100).toFixed(2)} pawns`}
         </Text>
       ) : null}
 
@@ -157,11 +160,6 @@ const MovesByGrade = ({
 
       {expanded ? (
         <>
-          <Text variant='bodySmall'>
-            Grade estimates from the current search. Searching all legal moves at the same node
-            budget may reduce depth. Evaluation cost is relative to the player to move.
-          </Text>
-
           {moves.map((line, index) => (
             <SuggestionCard
               key={line.grade}

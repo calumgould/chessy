@@ -2,12 +2,14 @@ import type { NavigationProp } from '@react-navigation/native'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
+import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
 import SourceBoard from '@/components/chess/board/SourceBoard'
 import Button from '@/components/common/Button'
 import ErrorView from '@/components/common/ErrorView'
 import LoadingView from '@/components/common/LoadingView'
+import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'
 import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
 import useGameReviewPresence from '@/hooks/data/useGameReviewPresence'
 import useAppTheme from '@/hooks/theme/useAppTheme'
@@ -18,7 +20,6 @@ import type { AnalysisScreenProps, HomeTabsParamList } from '@/types/navigation'
 import { getOppositeOrientation } from '@/utils/chess/board/orientation'
 import { getGameResultDescription } from '@/utils/chess/game/gameResultDescription'
 import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
-import { buildSourceFrames } from '@/utils/chess/review/reviewPresentation'
 import formatLabel from '@/utils/formatLabel'
 
 import GameResultCard from './GameResultCard'
@@ -40,17 +41,24 @@ const FinishedGameTimeline = ({
 
   const review = useGameReviewPresence(board.id)
 
-  const frames = useMemo(() => buildSourceFrames(board.moves), [board.moves])
+  const preparation = usePreparedSourceFrames(board.id, board.moves, review.status === 'ready')
+  const frames = preparation.frames
 
   const source = JSON.stringify([board.id, board.moves])
 
   const playback = useReviewPlayback(
     source,
     board.moves.length,
-    review.status !== 'ready',
+    review.status !== 'ready' || preparation.status !== 'ready',
     board.cursor,
     step => {
-      const event = cursorFeedback(board.moves, step.from, step.to, step.jump, frames[step.to]?.san)
+      const event = cursorFeedback(
+        board.moves,
+        step.from,
+        step.to,
+        step.jump,
+        frames?.[step.to]?.san
+      )
 
       if (event) {
         onFeedback(event)
@@ -61,21 +69,34 @@ const FinishedGameTimeline = ({
 
   const [orientation, setOrientation] = useState(board.orientation)
 
-  const pills = useMemo(() => frames.map((frame, ply) => ({ ply, san: frame.san })), [frames])
+  const pills = useMemo(
+    () => frames?.map((frame, ply) => ({ ply, san: frame.san })) ?? [],
+    [frames]
+  )
 
   const status = board.gameStatus
 
   const reason =
     status.reason && status.reason !== 'declared' ? formatLabel(status.reason) : 'Declared result'
 
-  const frame = frames[playback.ply]
+  const frame = frames?.[playback.ply]
 
   if (review.status === 'error') {
     return <ErrorView onRetry={review.retry} />
   }
 
-  if (review.status !== 'ready') {
-    return <LoadingView />
+  if (preparation.status === 'error') {
+    return <ErrorView onRetry={preparation.retry} />
+  }
+
+  if (review.status !== 'ready' || preparation.status !== 'ready' || !frame) {
+    return (
+      <View style={{ alignItems: 'center' }}>
+        <LoadingView />
+
+        <Text>Opening game…</Text>
+      </View>
+    )
   }
 
   return (
@@ -102,7 +123,7 @@ const FinishedGameTimeline = ({
             boardId={`finished-${board.id}`}
             frame={frame}
             orientation={orientation}
-            animateMoves
+            animateMoves={playback.animateMoves}
           />
         </View>
 

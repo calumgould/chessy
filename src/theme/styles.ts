@@ -13,6 +13,14 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
       borderTopColor: colors.outlineVariant,
       borderRadius: Dimens.radius.medium,
     },
+    evaluationPill: {
+      flexShrink: 1,
+      color: colors.onEvaluation,
+      backgroundColor: colors.evaluation,
+      borderRadius: Dimens.radius.small,
+      paddingHorizontal: Dimens.padding.small,
+      paddingVertical: Dimens.padding.small / 2,
+    },
     raisedButton: {
       borderRadius: Dimens.radius.small,
       borderTopWidth: 1,
