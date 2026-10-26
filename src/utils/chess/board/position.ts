@@ -4,9 +4,10 @@ import { uciMoveSchema } from '@/schemas/analysis'
 import type { BoardHistoryEntry, BoardPosition, BoardRecord } from '@/types/boards'
 import { colorToOrientation } from '@/utils/chess/board/orientation'
 
-export const visibleMoves = (board: BoardRecord): string[] => board.moves.slice(0, board.cursor)
+export const visibleMoves = (board: Pick<BoardRecord, 'moves' | 'cursor'>): string[] =>
+  board.moves.slice(0, board.cursor)
 
-export const positionKey = (board: BoardRecord): string =>
+export const positionKey = (board: Pick<BoardRecord, 'moves' | 'cursor'>): string =>
   JSON.stringify({ cursor: board.cursor, moves: visibleMoves(board) })
 
 export const playUci = (chess: Chess, uci: string): Move => {

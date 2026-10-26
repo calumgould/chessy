@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import ResignBoardButton from '@/components/boards/ResignBoardButton'
 import AnalysisPanel from '@/components/chess/analysis/AnalysisPanel'
+import LastMoveFeedback from '@/components/chess/analysis/LastMoveFeedback'
 import CheckmateBadges from '@/components/chess/board/CheckmateBadges'
 import { stauntyPieceRenderers } from '@/components/chess/board/StauntyPieces'
 import HistoryControls from '@/components/chess/history/HistoryControls'
@@ -196,6 +197,15 @@ const BoardContent = ({
             </View>
 
             <View style={{ gap: Dimens.margin.medium, minWidth: 0 }}>
+              {analysis.lastMoveFeedback && analysis.lastMoveSan ? (
+                <LastMoveFeedback
+                  feedback={analysis.lastMoveFeedback}
+                  san={analysis.lastMoveSan}
+                  ply={board.cursor}
+                  onRetry={analysis.retryLastMove}
+                />
+              ) : null}
+
               <AnalysisPanel {...analysis} position={position} onPlayMove={playSuggestedMove} />
             </View>
           </View>

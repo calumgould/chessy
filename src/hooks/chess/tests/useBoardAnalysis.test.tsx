@@ -7,7 +7,7 @@ import type { AnalysisResult, AnalysisState } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
 import type { AnalysisProfile } from '@/types/settings'
 import * as explanations from '@/utils/chess/analysis/explanations'
-import { positionKey } from '@/utils/chess/board/position'
+import { positionKey, replayMoves } from '@/utils/chess/board/position'
 
 let mockFocused = true
 
@@ -437,4 +437,339 @@ test('same-cursor different history replaces the request even when the board ID 
   await act(() => old.resolve(answer(0)))
   expect(result.current.snapshot.identity?.requestId).toBe(analyze.mock.calls[1][0].requestId)
   expect(result.current.snapshot.analysis).toBeNull()
+})
+
+const legalAnswer = (index: number, preferred?: string, value = 20): AnalysisResult => {
+  const moves = analyze.mock.calls[index][1]
+  const bestMove = preferred ?? replayMoves(moves).moves({ verbose: true })[0].lan
+
+  return {
+    ...analyze.mock.calls[index][0],
+    complete: true,
+    bestMove,
+    lines: [{ rank: 1, depth: 8, pv: [bestMove], score: { unit: 'cp', value, bound: 'exact' } }],
+  }
+}
+
+test('reopen publishes current suggestions before a serialized prior-prefix backfill and keeps them through grading failure/retry', async () => {
+  const currentSearch = pending()
+  const priorSearch = pending()
+  const current = { ...board, moves: ['e2e4', 'e7e5'], cursor: 2 }
+  const { result, rerender } = await renderHook(
+    ({ current }: { current: BoardRecord }) => useBoardAnalysis(current, false, 'quick'),
+    { initialProps: { current } }
+  )
+
+  expect(analyze).toHaveBeenCalledTimes(1)
+  expect(analyze.mock.calls[0][4]).toBe(256)
+  expect(result.current.lastMoveSan).toBe('e5')
+  await act(() => currentSearch.resolve(legalAnswer(0, 'g1f3')))
+
+  const suggestions = result.current.snapshot
+
+  expect(result.current.explanation?.bestMove).toBe('g1f3')
+  expect(result.current.lastMoveFeedback?.status).toBe('analyzing')
+  expect(analyze.mock.calls[1][1]).toEqual(['e2e4'])
+  expect(analyze.mock.calls[1][4]).toBeUndefined()
+  expect(analyze.mock.calls[1][0].requestId).not.toBe(analyze.mock.calls[0][0].requestId)
+  await rerender({
+    current: {
+      ...current,
+      name: 'Renamed',
+      orientation: 'black',
+      moves: [...current.moves, 'g1f3'],
+    },
+  })
+
+  expect(analyze).toHaveBeenCalledTimes(2)
+  await act(() => priorSearch.reject(new Error('private backfill failure')))
+  expect(result.current.snapshot).toBe(suggestions)
+  expect(result.current.lastMoveFeedback).toMatchObject({ status: 'error', move: null })
+  expect(result.current.lastMoveFeedback?.error).not.toContain('private')
+
+  const retrySearch = pending()
+
+  await act(() => result.current.retryLastMove())
+  expect(analyze).toHaveBeenCalledTimes(3)
+  expect(analyze.mock.calls[2][1]).toEqual(['e2e4'])
+  expect(result.current.snapshot).toBe(suggestions)
+  await act(() => retrySearch.resolve(legalAnswer(2, 'e7e5')))
+  expect(result.current.lastMoveFeedback).toMatchObject({
+    status: 'ready',
+    move: { playedSan: 'e5', grade: 'book' },
+  })
+
+  expect(result.current.snapshot).toBe(suggestions)
+})
+
+test('reuses the immediate completed prefix for manual moves, undo and redo, without grading cursor zero', async () => {
+  const first = pending()
+  const { result, rerender } = await renderHook(
+    ({ current }: { current: BoardRecord }) => useBoardAnalysis(current, false, 'standard'),
+    { initialProps: { current: board } }
+  )
+
+  expect(result.current.lastMoveFeedback).toBeNull()
+  await act(() => first.resolve(legalAnswer(0, 'e2e4')))
+
+  const second = pending()
+  const current = { ...board, moves: ['d2d4', 'd7d5'], cursor: 1 }
+
+  await rerender({ current })
+  await act(() => second.resolve(legalAnswer(1, 'd7d5')))
+  expect(analyze).toHaveBeenCalledTimes(2)
+  expect(result.current.lastMoveFeedback).toMatchObject({
+    status: 'ready',
+    move: { ply: 1, playedSan: 'd4', preferredSan: 'e4' },
+  })
+
+  const third = pending()
+
+  await rerender({ current: { ...current, cursor: 2 } })
+  expect(result.current.lastMoveFeedback?.move).toBeNull()
+  await act(() => third.resolve(legalAnswer(2, 'g1f3')))
+  expect(analyze).toHaveBeenCalledTimes(3)
+  expect(result.current.lastMoveFeedback).toMatchObject({
+    status: 'ready',
+    move: { ply: 2, playedSan: 'd5' },
+  })
+
+  for (const cursor of [1, 2]) {
+    const search = pending()
+
+    await rerender({ current: { ...current, cursor } })
+
+    const index = analyze.mock.calls.length - 1
+
+    await act(() => search.resolve(legalAnswer(index, cursor === 1 ? 'd7d5' : 'g1f3')))
+    expect(result.current.lastMoveFeedback?.move?.ply).toBe(cursor)
+    expect(analyze.mock.calls.length).toBe(index + 1)
+  }
+})
+
+test.each(['blur', 'background'] as const)(
+  'resumes interrupted backfill after %s without rerunning completed suggestions, and ignores the late response',
+  async kind => {
+    const currentSearch = pending()
+    const interrupted = pending()
+    const current = { ...board, moves: ['e2e4'], cursor: 1 }
+    const { result, rerender } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+
+    await act(() => currentSearch.resolve(legalAnswer(0, 'e7e5')))
+
+    const suggestions = result.current.snapshot
+    const interrupt = async (active: boolean) => {
+      if (kind === 'blur') {
+        mockFocused = active
+        await rerender({})
+      } else {
+        await act(() => changeAppState(active ? 'active' : 'background'))
+      }
+    }
+
+    await interrupt(false)
+    expect(analyze.mock.calls[1][3].aborted).toBe(true)
+    expect(result.current.snapshot).toBe(suggestions)
+    expect(result.current.lastMoveFeedback?.status).toBe('idle')
+
+    const resumed = pending()
+
+    await interrupt(true)
+    expect(analyze).toHaveBeenCalledTimes(3)
+    expect(analyze.mock.calls[2][1]).toEqual([])
+    expect(result.current.snapshot).toBe(suggestions)
+    await act(() => interrupted.resolve(legalAnswer(1, 'd2d4', 500)))
+    expect(result.current.lastMoveFeedback?.move).toBeNull()
+    await act(() => resumed.resolve(legalAnswer(2, 'e2e4')))
+    expect(result.current.lastMoveFeedback).toMatchObject({
+      status: 'ready',
+      move: { playedSan: 'e4', grade: 'book' },
+    })
+
+    await interrupt(false)
+    await interrupt(true)
+    expect(analyze).toHaveBeenCalledTimes(3)
+  }
+)
+
+test('fast replacement aborts only the active stage and never queues skipped-ply grading or publishes old feedback', async () => {
+  const firstCurrent = pending()
+  const firstPrior = pending()
+  const skipped = pending()
+  const latest = pending()
+  const current = { ...board, moves: ['e2e4'], cursor: 1 }
+  const { result, rerender } = await renderHook(
+    ({ current }: { current: BoardRecord }) => useBoardAnalysis(current, false, 'quick'),
+    { initialProps: { current } }
+  )
+
+  await act(() => firstCurrent.resolve(legalAnswer(0, 'e7e5')))
+  await rerender({ current: { ...current, moves: ['e2e4', 'e7e5'], cursor: 2 } })
+  expect(analyze.mock.calls[1][3].aborted).toBe(true)
+  await rerender({ current: { ...current, moves: ['d2d4', 'd7d5', 'g1f3'], cursor: 3 } })
+  expect(analyze.mock.calls[2][3].aborted).toBe(true)
+  await act(() => firstPrior.reject(new Error('old failure')))
+  await act(() => skipped.resolve(legalAnswer(2, 'g1f3')))
+  expect(result.current.lastMoveFeedback?.move).toBeNull()
+  expect(analyze).toHaveBeenCalledTimes(4)
+
+  const latestPrior = pending()
+
+  await act(() => latest.resolve(legalAnswer(3, 'g8f6')))
+  expect(analyze.mock.calls[4][1]).toEqual(['d2d4', 'd7d5'])
+  await act(() => latestPrior.resolve(legalAnswer(4, 'g1f3')))
+  expect(result.current.lastMoveFeedback).toMatchObject({
+    status: 'ready',
+    move: { ply: 3, playedSan: 'Nf3' },
+  })
+
+  expect(analyze).toHaveBeenCalledTimes(5)
+})
+
+test.each(['board', 'profile', 'branch'] as const)(
+  '%s changes cannot reuse another prior-prefix cache entry',
+  async kind => {
+    analyze.mockImplementation(async (identity, moves) => ({
+      ...identity,
+      complete: true,
+      bestMove: replayMoves(moves).moves({ verbose: true })[0].lan,
+      lines: [
+        {
+          rank: 1,
+          depth: 8,
+          pv: [replayMoves(moves).moves({ verbose: true })[0].lan],
+          score: { unit: 'cp', value: 0, bound: 'exact' },
+        },
+      ],
+    }))
+
+    const current = { ...board, moves: ['e2e4', 'e7e5'], cursor: 1 }
+    const { result, rerender } = await renderHook(
+      ({ current, profile }: { current: BoardRecord; profile: AnalysisProfile }) =>
+        useBoardAnalysis(current, false, profile),
+      { initialProps: { current, profile: 'quick' as AnalysisProfile } }
+    )
+
+    expect(analyze).toHaveBeenCalledTimes(2)
+    await rerender({ current: { ...current, cursor: 2 }, profile: 'quick' })
+    expect(analyze).toHaveBeenCalledTimes(3)
+    expect(result.current.lastMoveFeedback?.move?.ply).toBe(2)
+    await rerender({
+      current: {
+        ...current,
+        cursor: 2,
+        ...(kind === 'board'
+          ? { id: 'other' }
+          : kind === 'branch'
+            ? { moves: ['d2d4', 'd7d5'] }
+            : {}),
+      },
+      profile: kind === 'profile' ? 'deep' : 'quick',
+    })
+
+    expect(analyze).toHaveBeenCalledTimes(5)
+    expect(analyze.mock.calls[4][1]).toEqual(kind === 'branch' ? ['d2d4'] : ['e2e4'])
+    expect(analyze.mock.calls[4][0].boardId).toBe(kind === 'board' ? 'other' : board.id)
+    expect(analyze.mock.calls[4][2]).toBe(kind === 'profile' ? 1000000 : 25000)
+    expect(result.current.lastMoveFeedback?.move?.playedSan).toBe(kind === 'branch' ? 'd5' : 'e5')
+  }
+)
+
+test.each(['null', 'identity', 'incomplete'] as const)(
+  'unusable %s backfill stays unavailable and retries only grading',
+  async kind => {
+    const currentSearch = pending()
+    const prior = pending()
+    const current = { ...board, moves: ['e2e4'], cursor: 1 }
+    const { result } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+
+    await act(() => currentSearch.resolve(legalAnswer(0, 'e7e5')))
+
+    const suggestions = result.current.snapshot
+    const invalid = legalAnswer(1, 'e2e4')
+
+    if (kind === 'identity') invalid.requestId = 'stale'
+    if (kind === 'incomplete') invalid.complete = false
+    await act(() => prior.resolve(kind === 'null' ? null : invalid))
+    expect(result.current.lastMoveFeedback).toMatchObject({ status: 'unavailable', move: null })
+    expect(result.current.snapshot).toBe(suggestions)
+    await act(() => result.current.retryLastMove())
+    expect(analyze).toHaveBeenCalledTimes(3)
+    expect(analyze.mock.calls[2][1]).toEqual([])
+    expect(result.current.snapshot).toBe(suggestions)
+  }
+)
+
+test('current-position failure starts no grading search and move-feedback retry restarts current analysis', async () => {
+  analyze.mockRejectedValueOnce(new Error('private current failure'))
+
+  const current = { ...board, moves: ['e2e4'], cursor: 1 }
+  const { result } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+
+  expect(analyze).toHaveBeenCalledTimes(1)
+  expect(result.current.snapshot.status).toBe('error')
+  expect(result.current.lastMoveFeedback).toMatchObject({ status: 'error', move: null })
+  await act(() => result.current.retryLastMove())
+  expect(analyze.mock.calls[1][1]).toEqual(['e2e4'])
+  expect(analyze.mock.calls[1][4]).toBe(256)
+})
+
+test('hides a completed grade on the first render of a replacement history', async () => {
+  const currentSearch = pending()
+  const prior = pending()
+  const rendered: (string | null)[] = []
+  const current = { ...board, moves: ['e2e4'], cursor: 1 }
+  const { result, rerender } = await renderHook(
+    ({ current }: { current: BoardRecord }) => {
+      const analysis = useBoardAnalysis(current, false, 'quick')
+
+      rendered.push(analysis.lastMoveFeedback?.move?.playedSan ?? null)
+
+      return analysis
+    },
+    { initialProps: { current } }
+  )
+
+  await act(() => currentSearch.resolve(legalAnswer(0, 'e7e5')))
+  await act(() => prior.resolve(legalAnswer(1, 'e2e4')))
+  expect(result.current.lastMoveFeedback?.move?.playedSan).toBe('e4')
+  rendered.length = 0
+  await rerender({ current: { ...current, moves: ['d2d4'] } })
+  expect(rendered[0]).toBeNull()
+  expect(result.current.lastMoveSan).toBe('d4')
+})
+
+test('valid bounded evidence finishes with an honest unavailable grade, not repeated searches', async () => {
+  const currentSearch = pending()
+  const prior = pending()
+  const current = { ...board, moves: ['e2e4'], cursor: 1 }
+  const { result } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+  const bounded = legalAnswer(0, 'e7e5')
+
+  bounded.lines[0].score.bound = 'lower'
+  await act(() => currentSearch.resolve(bounded))
+  await act(() => prior.resolve(legalAnswer(1, 'd2d4')))
+  expect(result.current.lastMoveFeedback).toMatchObject({
+    status: 'ready',
+    move: { grade: 'unavailable', lossCp: null },
+  })
+
+  expect(result.current.explanation?.bestMove).toBe('e7e5')
+  await act(() => changeAppState('background'))
+  await act(() => changeAppState('active'))
+  expect(analyze).toHaveBeenCalledTimes(2)
+})
+
+test('unmount aborts the active prior-prefix request', async () => {
+  const currentSearch = pending()
+  const prior = pending()
+  const current = { ...board, moves: ['e2e4'], cursor: 1 }
+  const { unmount } = await renderHook(() => useBoardAnalysis(current, false, 'quick'))
+
+  await act(() => currentSearch.resolve(legalAnswer(0, 'e7e5')))
+  expect(analyze.mock.calls[1][3].aborted).toBe(false)
+  await unmount()
+  expect(analyze.mock.calls[1][3].aborted).toBe(true)
+  await act(() => prior.resolve(legalAnswer(1, 'e2e4')))
+  expect(analyze).toHaveBeenCalledTimes(2)
 })

@@ -1,7 +1,7 @@
 import type { Color, Move } from 'chess.js'
 
-import type { EngineScore } from '@/types/analysis'
-import type { MoveGrade, ReviewPosition } from '@/types/games'
+import type { AnalysisResult, EngineScore } from '@/types/analysis'
+import type { MoveGrade } from '@/types/games'
 import type { DeepReadonly } from '@/types/readonly'
 
 // Formula from https://lichess.org/page/accuracy.
@@ -33,7 +33,7 @@ const materialChange = (moves: readonly Move[], side: Color): number =>
   }, 0)
 
 export const hasGreatAlternativeGap = (
-  position: DeepReadonly<ReviewPosition>,
+  position: DeepReadonly<Pick<AnalysisResult, 'lines'>>,
   legalMoveCount: number
 ): boolean => {
   const [first, second] = position.lines
