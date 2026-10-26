@@ -49,6 +49,7 @@ it('reviews every full-history prefix sequentially with unique review IDs and fi
   ])
 
   expect(native.analyze.mock.calls.every(([request]) => request.nodes === 25000)).toBe(true)
+  expect(native.analyze.mock.calls.every(([request]) => request.multiPV === 3)).toBe(true)
   expect(result).toMatchObject({
     engineVersion: expect.stringContaining('Stockfish 19'),
     sourceMoves: input.sourceMoves,
@@ -254,4 +255,22 @@ it('rejects invalid full histories before native work', async () => {
   ).rejects.toThrow()
 
   expect(native.prepare).not.toHaveBeenCalled()
+})
+
+it('rejects expanded live candidates instead of letting them change saved review evidence', async () => {
+  native.analyze.mockImplementation(async ({ requestId, moves }) => {
+    const result = answer(requestId, moves)
+    const legal = replayMoves(moves).moves({ verbose: true })
+
+    result.lines = legal.slice(0, 4).map((move, index) => ({
+      ...result.lines[0],
+      rank: index + 1,
+      pv: [move.lan],
+    }))
+
+    return result
+  })
+
+  await expect(runGameReview(input, new AbortController().signal)).rejects.toThrow()
+  expect(native.analyze).toHaveBeenCalledTimes(1)
 })

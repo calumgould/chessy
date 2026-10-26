@@ -1,3 +1,4 @@
+import { maxAnalysisLines } from '@/schemas/analysis'
 import stockfishResultSchema from '@/schemas/stockfish'
 import type { AnalysisResult, EngineIdentity } from '@/types/analysis'
 import Stockfish from '@modules/chessy-stockfish/src/ChessyStockfishModule'
@@ -6,8 +7,13 @@ const analyzePosition = async (
   identity: EngineIdentity & { requestId: string },
   moves: string[],
   nodes: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  multiPV = 3
 ): Promise<AnalysisResult | null> => {
+  if (!Number.isInteger(multiPV) || multiPV < 1 || multiPV > maxAnalysisLines) {
+    throw new Error('Invalid analysis candidate count')
+  }
+
   const cancel = async () => {
     try {
       await Stockfish.cancel(identity.requestId)
@@ -23,7 +29,7 @@ const analyzePosition = async (
       return null
     }
 
-    const value = await Stockfish.analyze({ requestId: identity.requestId, moves, nodes })
+    const value = await Stockfish.analyze({ requestId: identity.requestId, moves, nodes, multiPV })
 
     if (signal.aborted || value === null) {
       return null

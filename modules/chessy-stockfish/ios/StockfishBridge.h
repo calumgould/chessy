@@ -27,6 +27,7 @@ typedef void (^CSFCompletion)(CSFAnalysisResult * _Nullable result, NSError * _N
 - (void)analyzeWithRequestId:(NSString *)requestId
                      moves:(NSArray<NSString *> *)moves
                      nodes:(NSInteger)nodes
+                   multiPV:(NSInteger)multiPV
                 completion:(CSFCompletion)completion;
 - (void)cancelWithRequestId:(NSString *)requestId;
 - (void)disposeWithCompletion:(void (^)(void))completion;

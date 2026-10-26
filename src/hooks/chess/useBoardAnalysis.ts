@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AppState } from 'react-native'
 
 import analysisProfiles from '@/constants/settings'
+import { maxAnalysisLines } from '@/schemas/analysis'
 import analyzePosition from '@/services/stockfish'
 import type { AnalysisState } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
@@ -79,7 +80,13 @@ const useBoardAnalysis = (
           return
         }
 
-        const analysis = await analyzePosition(identity, moves, nodes, controller.signal)
+        const analysis = await analyzePosition(
+          identity,
+          moves,
+          nodes,
+          controller.signal,
+          maxAnalysisLines
+        )
 
         if (!controller.signal.aborted) {
           if (analysis?.complete) {

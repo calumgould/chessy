@@ -38,6 +38,7 @@ export const reviewPositionSchema = z.object({
   lines: z
     .array(
       engineLineSchema.extend({
+        rank: z.literal([1, 2, 3]),
         depth: z.int().min(1),
         score: engineScoreSchema.extend({ value: z.int() }),
         pv: z.array(uciMoveSchema).min(1).max(maxReviewPvPlies),

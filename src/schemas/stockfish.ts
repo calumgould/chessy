@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { engineLineSchema, engineScoreSchema } from './analysis'
+import { engineLineSchema, engineScoreSchema, maxAnalysisLines } from './analysis'
 
 const stockfishResultSchema = z.object({
   requestId: z.string(),
@@ -13,7 +13,7 @@ const stockfishResultSchema = z.object({
         score: engineScoreSchema.extend({ bound: z.enum(['exact', 'lowerbound', 'upperbound']) }),
       })
     )
-    .max(3),
+    .max(maxAnalysisLines),
 })
 
 export default stockfishResultSchema

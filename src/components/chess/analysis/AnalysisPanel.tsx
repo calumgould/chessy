@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
-import { Text } from 'react-native-paper'
+import { Button, Text } from 'react-native-paper'
 
 import GameResultCard from '@/components/chess/history/GameResultCard'
 import ErrorView from '@/components/common/ErrorView'
@@ -18,6 +19,164 @@ import formatLabel from '@/utils/formatLabel'
 type Props = ReturnType<typeof useBoardAnalysis> & {
   position: BoardPosition
   onPlayMove: (uci: string) => void
+}
+
+type Explanation = NonNullable<Props['explanation']>
+type CardProps = Pick<Props, 'position' | 'onPlayMove'> & {
+  line: Explanation['lines'][number]
+  index: number
+  grade?: Explanation['gradedMoves'][number]['grade']
+  lossCp?: number
+}
+
+const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: CardProps) => {
+  const { colors } = useAppTheme()
+
+  return (
+    <View
+      style={{
+        gap: Dimens.margin.small,
+        paddingTop: index === 0 ? 0 : Dimens.padding.medium,
+        borderTopWidth: index === 0 ? 0 : 1,
+        borderTopColor: colors.outlineVariant,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: Dimens.margin.small,
+        }}
+      >
+        <Text
+          testID={line.rank === 1 ? 'suggested-move' : undefined}
+          variant='titleMedium'
+          style={{ color: colors.primary }}
+        >
+          {`${grade ? formatLabel(grade) : line.rank === 1 ? 'Best' : line.rank} · ${line.san[0]}`}
+        </Text>
+
+        <Text
+          testID={line.rank === 1 ? 'analysis-score' : undefined}
+          variant='labelMedium'
+          style={{
+            flexShrink: 1,
+            color: colors.onEvaluation,
+            backgroundColor: colors.evaluation,
+            borderRadius: Dimens.radius.small,
+            paddingHorizontal: Dimens.padding.small,
+            paddingVertical: Dimens.padding.small / 2,
+          }}
+        >
+          {formatWhiteScore(line.score, position.turn)}
+        </Text>
+      </View>
+
+      {lossCp !== undefined ? (
+        <Text variant='bodySmall'>
+          {`${(lossCp / 100).toFixed(2)} pawns evaluation cost vs best for ${formatLabel(position.turn)}.${grade === 'mistake' || grade === 'blunder' ? ' Deliberate learning example, not a recommendation.' : ''}`}
+        </Text>
+      ) : null}
+
+      <Text variant='bodySmall'>{line.description}</Text>
+
+      {line.facts.length > 0 ? (
+        <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          {line.facts.join(' ')}
+        </Text>
+      ) : null}
+
+      <Text variant='labelSmall' style={{ color: colors.onSurfaceVariant }}>
+        Possible continuation
+      </Text>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          testID={line.rank === 1 ? 'analysis-continuation' : undefined}
+          horizontal
+          style={{ flex: 1, minWidth: 0 }}
+          contentContainerStyle={{
+            alignItems: 'center',
+            gap: Dimens.margin.small / 2,
+            paddingVertical: Dimens.padding.small,
+          }}
+        >
+          {line.san.map((san, ply) => (
+            <Text
+              key={ply}
+              variant={ply === 0 ? 'titleSmall' : 'bodyMedium'}
+              style={{
+                color: colors.onSurface,
+                backgroundColor: colors.surfaceInset,
+                borderRadius: Dimens.radius.small,
+                paddingHorizontal: Dimens.padding.small,
+                paddingVertical: Dimens.padding.small / 2,
+              }}
+            >
+              {san}
+            </Text>
+          ))}
+        </ScrollView>
+
+        <IconButton
+          variant='raised'
+          icon={({ size, color }) => <VectorIcon name='play' size={size} color={color} />}
+          style={{
+            flexShrink: 0,
+            margin: 0,
+            marginHorizontal: Dimens.margin.small / 2,
+          }}
+          onPress={() => onPlayMove(line.uci)}
+        />
+      </View>
+    </View>
+  )
+}
+
+const MovesByGrade = ({
+  moves,
+  position,
+  onPlayMove,
+}: Pick<Props, 'position' | 'onPlayMove'> & {
+  moves: Explanation['gradedMoves']
+}) => {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <View style={{ gap: Dimens.margin.small }}>
+      <Button
+        onPress={() => setExpanded(value => !value)}
+        icon={expanded ? 'chevron-up' : 'chevron-down'}
+      >
+        Moves by grade
+      </Button>
+
+      {expanded ? (
+        <>
+          <Text variant='bodySmall'>
+            Grade estimates from the current search. Searching all legal moves at the same node
+            budget may reduce depth. Evaluation cost is relative to the player to move.
+          </Text>
+
+          {moves.map((line, index) => (
+            <SuggestionCard
+              key={line.grade}
+              line={line}
+              grade={line.grade}
+              lossCp={line.lossCp}
+              index={index}
+              position={position}
+              onPlayMove={onPlayMove}
+            />
+          ))}
+        </>
+      ) : null}
+    </View>
+  )
 }
 
 const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPlayMove }: Props) => {
@@ -62,105 +221,23 @@ const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPla
       ) : (
         <>
           {explanation.lines.map((line, index) => (
-            <View
+            <SuggestionCard
               key={line.rank}
-              style={{
-                gap: Dimens.margin.small,
-                paddingTop: index === 0 ? 0 : Dimens.padding.medium,
-                borderTopWidth: index === 0 ? 0 : 1,
-                borderTopColor: colors.outlineVariant,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: Dimens.margin.small,
-                }}
-              >
-                <Text
-                  testID={line.rank === 1 ? 'suggested-move' : undefined}
-                  variant='titleMedium'
-                  style={{ color: colors.primary }}
-                >
-                  {`${line.rank === 1 ? 'Best' : line.rank} · ${line.san[0]}`}
-                </Text>
-
-                <Text
-                  testID={line.rank === 1 ? 'analysis-score' : undefined}
-                  variant='labelMedium'
-                  style={{
-                    flexShrink: 1,
-                    color: colors.onEvaluation,
-                    backgroundColor: colors.evaluation,
-                    borderRadius: Dimens.radius.small,
-                    paddingHorizontal: Dimens.padding.small,
-                    paddingVertical: Dimens.padding.small / 2,
-                  }}
-                >
-                  {formatWhiteScore(line.score, position.turn)}
-                </Text>
-              </View>
-
-              <Text variant='bodySmall'>{line.description}</Text>
-
-              {line.facts.length > 0 ? (
-                <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
-                  {line.facts.join(' ')}
-                </Text>
-              ) : null}
-
-              <Text variant='labelSmall' style={{ color: colors.onSurfaceVariant }}>
-                Possible continuation
-              </Text>
-
-              <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}
-              >
-                <ScrollView
-                  showsVerticalScrollIndicator={false}
-                  showsHorizontalScrollIndicator={false}
-                  testID={line.rank === 1 ? 'analysis-continuation' : undefined}
-                  horizontal
-                  style={{ flex: 1, minWidth: 0 }}
-                  contentContainerStyle={{
-                    alignItems: 'center',
-                    gap: Dimens.margin.small / 2,
-                    paddingVertical: Dimens.padding.small,
-                  }}
-                >
-                  {line.san.map((san, ply) => (
-                    <Text
-                      key={ply}
-                      variant={ply === 0 ? 'titleSmall' : 'bodyMedium'}
-                      style={{
-                        color: colors.onSurface,
-                        backgroundColor: colors.surfaceInset,
-                        borderRadius: Dimens.radius.small,
-                        paddingHorizontal: Dimens.padding.small,
-                        paddingVertical: Dimens.padding.small / 2,
-                      }}
-                    >
-                      {san}
-                    </Text>
-                  ))}
-                </ScrollView>
-
-                <IconButton
-                  variant='raised'
-                  icon={({ size, color }) => <VectorIcon name='play' size={size} color={color} />}
-                  style={{
-                    flexShrink: 0,
-                    margin: 0,
-                    marginHorizontal: Dimens.margin.small / 2,
-                  }}
-                  onPress={() => onPlayMove(line.uci)}
-                />
-              </View>
-            </View>
+              line={line}
+              index={index}
+              position={position}
+              onPlayMove={onPlayMove}
+            />
           ))}
+
+          {explanation.gradedMoves.length > 0 ? (
+            <MovesByGrade
+              key={JSON.stringify(snapshot.identity)}
+              moves={explanation.gradedMoves}
+              position={position}
+              onPlayMove={onPlayMove}
+            />
+          ) : null}
         </>
       )}
     </RaisedPanel>

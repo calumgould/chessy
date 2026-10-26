@@ -53,7 +53,8 @@ const useBoardController = (
     const { identity, analysis: result } = analysis.snapshot
 
     if (
-      !explanation?.lines.some(line => line.uci === uci) ||
+      !explanation ||
+      ![...explanation.lines, ...explanation.gradedMoves].some(line => line.uci === uci) ||
       !identity ||
       identity.boardId !== board.id ||
       identity.positionKey !== position.positionKey ||

@@ -11,10 +11,11 @@ export interface StockfishRequest {
   requestId: string
   moves: string[]
   nodes?: number
+  multiPV?: number
 }
 
 export interface StockfishLine {
-  rank: 1 | 2 | 3
+  rank: number
   pv: string[]
   score: { unit: 'cp' | 'mate'; value: number; bound: 'exact' | 'lowerbound' | 'upperbound' }
   depth: number

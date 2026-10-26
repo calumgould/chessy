@@ -2,8 +2,10 @@ import { Chess, type Move } from 'chess.js'
 
 import type { AnalysisResult, EngineScore } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
+import type { MoveGrade } from '@/types/games'
 import { colorToOrientation, getOppositeOrientation } from '@/utils/chess/board/orientation'
 import { positionKey, replayMoves, visibleMoves } from '@/utils/chess/board/position'
+import { exactCp, expectedPoints, gradePointLoss } from '@/utils/chess/review/moveGrading'
 import formatLabel from '@/utils/formatLabel'
 
 import validateAnalysisEvidence from './analysisEvidence'
@@ -152,7 +154,7 @@ export const explainAnalysis = (
   }
 
   try {
-    const lines = evidence.lines.map(line => {
+    const explainLine = (line: (typeof evidence.lines)[number]) => {
       const { moves } = line
       const firstMove = moves[0]
 
@@ -182,6 +184,34 @@ export const explainAnalysis = (
         facts,
         scoreText: describeScore(line.score, colorToOrientation(root.turn())),
       }
+    }
+
+    const lines = evidence.lines.filter(line => line.rank <= 3).map(explainLine)
+    const best = evidence.lines[0]
+    const bestCp = exactCp(best.score)
+    const grades = ['excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const
+    const selected = new Map<MoveGrade, { line: (typeof evidence.lines)[number]; lossCp: number }>()
+
+    if (bestCp !== null && best.depth > 0) {
+      for (const line of evidence.lines) {
+        const cp = exactCp(line.score)
+
+        if (line.rank <= 3 || cp === null || line.depth !== best.depth || cp > bestCp) {
+          continue
+        }
+
+        const grade = gradePointLoss(Math.max(0, expectedPoints(bestCp) - expectedPoints(cp)))
+
+        if (!selected.has(grade)) {
+          selected.set(grade, { line, lossCp: bestCp - cp })
+        }
+      }
+    }
+
+    const gradedMoves = grades.flatMap(grade => {
+      const candidate = selected.get(grade)
+
+      return candidate ? [{ ...explainLine(candidate.line), grade, lossCp: candidate.lossCp }] : []
     })
 
     const first = lines.find(line => line.rank === 1)!
@@ -191,6 +221,7 @@ export const explainAnalysis = (
       bestMoveSan: first.san[0],
       summary: `Stockfish prefers ${first.san[0]}${analysis.complete ? '' : ' so far'}. ${first.scoreText}`,
       lines,
+      gradedMoves,
     }
   } catch {
     return null

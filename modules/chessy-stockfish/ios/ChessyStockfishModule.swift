@@ -4,6 +4,7 @@ struct AnalysisRequest: Record {
   @Field var requestId: String = ""
   @Field var moves: [String] = []
   @Field var nodes: Int = 100_000
+  @Field var multiPV: Int = 3
 }
 
 public class ChessyStockfishModule: Module {
@@ -33,7 +34,7 @@ public class ChessyStockfishModule: Module {
     }
 
     AsyncFunction("analyze") { (request: AnalysisRequest, promise: Promise) in
-      self.bridge.analyze(withRequestId: request.requestId, moves: request.moves, nodes: request.nodes) { result, error in
+      self.bridge.analyze(withRequestId: request.requestId, moves: request.moves, nodes: request.nodes, multiPV: request.multiPV) { result, error in
         if let error {
           promise.reject(error)
           return

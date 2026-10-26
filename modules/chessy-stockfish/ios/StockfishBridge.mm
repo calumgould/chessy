@@ -158,9 +158,6 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
   engine->set_on_start([] {});
   engine->set_on_iter([](const Stockfish::Engine::InfoIter&) {});
   engine->set_tt_size(64);
-  std::istringstream multiPV("name MultiPV value 3");
-
-  engine->get_options().setoption(multiPV);
   engine->verify_network();
   _engine = std::move(engine);
 }
@@ -193,9 +190,10 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
 }
 
 - (void)analyzeWithRequestId:(NSString *)requestId moves:(NSArray<NSString *> *)moves
-                     nodes:(NSInteger)nodes completion:(CSFCompletion)completion {
-  if (requestId.length == 0 || nodes < 1000 || nodes > 1000000 || moves.count > 4096) {
-    completion(nil, BridgeError(@"Invalid analysis request or node budget (1000–1000000)."));
+                     nodes:(NSInteger)nodes multiPV:(NSInteger)multiPV completion:(CSFCompletion)completion {
+  if (requestId.length == 0 || nodes < 1000 || nodes > 1000000 || moves.count > 4096
+      || multiPV < 1 || multiPV > Stockfish::MAX_MOVES) {
+    completion(nil, BridgeError(@"Invalid analysis request, node budget (1000–1000000), or candidate count (1–256)."));
     return;
   }
 
@@ -216,6 +214,10 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
 
     try {
       [self ensureEngine];
+
+      std::istringstream option("name MultiPV value " + std::to_string(multiPV));
+
+      self->_engine->get_options().setoption(option);
 
       std::vector<std::string> replay;
 
@@ -245,7 +247,7 @@ static void SetScore(CSFAnalysisLine *result, const Stockfish::Score& score) {
       }
 
       NSUInteger expectedLines = std::min<Stockfish::usize>(
-        3, Stockfish::MoveList<Stockfish::LEGAL>(root).size());
+        multiPV, Stockfish::MoveList<Stockfish::LEGAL>(root).size());
       CSFAnalysisResult *result = [CSFAnalysisResult new];
       CSFAnalysisBatch *batch = [CSFAnalysisBatch new];
 

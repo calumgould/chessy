@@ -313,6 +313,7 @@ test('uses full visible history, not FEN or redo, and enforces the history cap w
 
   expect(analyze.mock.calls[0][1]).toEqual(moves.slice(0, 4))
   expect(analyze.mock.calls[0][2]).toBe(25000)
+  expect(analyze.mock.calls[0][4]).toBe(256)
 
   const atCap: BoardRecord = {
     ...board,

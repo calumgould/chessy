@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 
 import analysisProfiles from '@/constants/settings'
 import stockfish from '@/constants/stockfish'
-import { gameReviewVersion } from '@/schemas/games'
+import { gameReviewVersion, reviewPositionSchema } from '@/schemas/games'
 import type { BoardRecord } from '@/types/boards'
 import type { ValidatedGameReview, ReviewPosition, ReviewProgress } from '@/types/games'
 import type { AnalysisProfile } from '@/types/settings'
@@ -80,15 +80,17 @@ const runGameReview = async (
         throw new Error('No usable review evidence. Retry or choose a deeper analysis profile.')
       }
 
-      positions.push({
-        ply,
-        bestMove: evidence.bestMove,
-        lines: evidence.lines.map(({ moves: _moves, ...line }) => ({
-          ...line,
-          score: { ...line.score },
-          pv: line.pv.slice(0, maxReviewPvPlies),
-        })),
-      })
+      positions.push(
+        reviewPositionSchema.parse({
+          ply,
+          bestMove: evidence.bestMove,
+          lines: evidence.lines.map(({ moves: _moves, ...line }) => ({
+            ...line,
+            score: { ...line.score },
+            pv: line.pv.slice(0, maxReviewPvPlies),
+          })),
+        })
+      )
     }
 
     onProgress?.({ completedPositions: positions.length, totalPositions, ply })

@@ -41,6 +41,7 @@ it.each([
     requestId: 'unique',
     moves: ['f2f3', 'e7e5', 'g2g4'],
     nodes: 25000,
+    multiPV: 3,
   })
 
   expect(result).toEqual({
@@ -161,3 +162,37 @@ it('skips already-aborted requests and propagates native initialization errors',
     'missing network'
   )
 })
+
+it('forwards expanded candidate requests and accepts ranks through the live cap', async () => {
+  const value = rawResult()
+  const lines = Array.from({ length: 256 }, (_, index) => ({ ...value.lines[0], rank: index + 1 }))
+
+  native.analyze.mockResolvedValue({ ...value, lines })
+
+  const result = await analyzePosition(identity, [], 25000, new AbortController().signal, 256)
+
+  expect(native.analyze).toHaveBeenCalledWith({
+    requestId: 'unique',
+    moves: [],
+    nodes: 25000,
+    multiPV: 256,
+  })
+
+  expect(result?.lines).toHaveLength(256)
+  expect(result?.lines[255].rank).toBe(256)
+  native.analyze.mockResolvedValue({ ...value, lines: [...lines, { ...lines[0], rank: 257 }] })
+  await expect(
+    analyzePosition(identity, [], 25000, new AbortController().signal, 256)
+  ).rejects.toThrow()
+})
+
+it.each([0, 257, 1.5, NaN, Infinity])(
+  'rejects invalid candidate count %s before calling native',
+  async multiPV => {
+    await expect(
+      analyzePosition(identity, [], 25000, new AbortController().signal, multiPV)
+    ).rejects.toThrow('Invalid analysis candidate count')
+
+    expect(native.analyze).not.toHaveBeenCalled()
+  }
+)

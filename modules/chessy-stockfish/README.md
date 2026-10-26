@@ -4,7 +4,10 @@ Chessy's local iOS Expo module wraps Stockfish 19's C++ engine. The bundled NNUE
 network keeps analysis offline.
 
 The TypeScript API exposes `prepare`, `analyze`, `cancel` and `dispose`. Analysis
-replays the game's UCI moves and returns up to three ranked suggestions.
+replays the game's UCI moves and returns ranked candidates. The optional `multiPV`
+count defaults to three and accepts 1–256, capped by the number of legal moves.
+Interactive analysis requests all legal candidates; game review keeps three. The
+node budget stays fixed, so broader searches may reach less depth.
 
 ## Run
 

@@ -11,8 +11,10 @@ export const engineScoreSchema = z.object({
   bound: z.enum(['exact', 'lower', 'upper']),
 })
 
+export const maxAnalysisLines = 256
+
 export const engineLineSchema = z.object({
-  rank: z.literal([1, 2, 3]),
+  rank: z.int().min(1).max(maxAnalysisLines),
   depth: z.number().nonnegative().refine(Number.isInteger),
   score: engineScoreSchema,
   pv: z.array(uciMoveSchema).min(1),
@@ -23,7 +25,7 @@ export const analysisResultSchema = z.object({
   boardId: z.string(),
   positionKey: z.string(),
   requestId: z.string(),
-  lines: z.array(engineLineSchema).min(1).max(3),
+  lines: z.array(engineLineSchema).min(1).max(maxAnalysisLines),
   bestMove: z.string().nullable(),
   complete: z.boolean(),
 })
