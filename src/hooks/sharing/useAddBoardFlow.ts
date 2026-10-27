@@ -6,12 +6,9 @@ import type AddSheet from '@/components/modals/AddSheet'
 import type ImportPgnSheet from '@/components/modals/ImportPgnSheet'
 import type ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
 import useImportFlow from '@/hooks/sharing/useImportFlow'
-import type { SharedPgnDraft } from '@/types/sharing'
 
 const useAddBoardFlow = ({
   ready,
-  incoming,
-  onShareDismissed,
   openBoard,
   openReview,
   reviewGames,
@@ -19,8 +16,6 @@ const useAddBoardFlow = ({
   retryReviews,
 }: {
   ready: boolean
-  incoming: SharedPgnDraft | null
-  onShareDismissed: (id: string) => void
   openBoard: () => void
   openReview: (boardId: string) => void
   reviewGames: ComponentProps<typeof ReviewGamePickerModal>['games']
@@ -37,11 +32,11 @@ const useAddBoardFlow = ({
   const importPresented = useRef(false)
   const closeAddRequested = useRef(false)
   const closeImportRequested = useRef(false)
-  const presentation = useRef<'add' | 'manual' | 'shared' | 'review' | null>(null)
+  const presentation = useRef<'add' | 'manual' | 'review' | null>(null)
 
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
 
-  const flow = useImportFlow(incoming, ready && foreground, onShareDismissed)
+  const flow = useImportFlow(ready && foreground)
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
@@ -63,7 +58,7 @@ const useAddBoardFlow = ({
     if (flow.mode === 'add' && sheet.current) {
       presentation.current = flow.mode
       sheet.current.present()
-    } else if ((flow.mode === 'manual' || flow.mode === 'shared') && importSheet.current) {
+    } else if (flow.mode === 'manual' && importSheet.current) {
       presentation.current = flow.mode
       importSheet.current.present()
     } else if (flow.mode === 'review' && reviewSheet.current) {
@@ -120,7 +115,6 @@ const useAddBoardFlow = ({
 
   const importSheetProps: ComponentProps<typeof ImportPgnSheet> = {
     ref: importSheet,
-    incoming: flow.shared,
     onPresentedChange: presented => {
       importPresented.current = presented
 
@@ -131,7 +125,7 @@ const useAddBoardFlow = ({
     onClose: closeImport,
     onImported: openBoard,
     onDismiss: () => {
-      if (presentation.current !== 'manual' && presentation.current !== 'shared') {
+      if (presentation.current !== 'manual') {
         return
       }
 

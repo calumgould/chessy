@@ -27,8 +27,6 @@ const game: ReviewGameSummary = {
 const openReview = jest.fn()
 const defaults = {
   ready: true,
-  incoming: null,
-  onShareDismissed: jest.fn(),
   openBoard: jest.fn(),
   openReview,
   reviewGames: [game],
@@ -62,6 +60,7 @@ const setup = async () => {
   )
   const add = modal()
   const picker = modal()
+  const importSheet = modal()
 
   Object.assign(hook.result.current.addSheetProps.ref!, {
     current: add as unknown as BottomSheetModal,
@@ -71,9 +70,13 @@ const setup = async () => {
     current: picker as unknown as BottomSheetModal,
   })
 
+  Object.assign(hook.result.current.importSheetProps.ref!, {
+    current: importSheet as unknown as BottomSheetModal,
+  })
+
   await act(() => hook.result.current.openAdd())
 
-  return { ...hook, add, picker }
+  return { ...hook, add, picker, importSheet }
 }
 
 it('advances only on actual dismissals, closes after presentation, and navigates once', async () => {
@@ -140,19 +143,23 @@ it.each(['removed', 'unavailable', 'not ready', 'background', 'cancel'])(
   }
 )
 
-it('waits for readiness and foreground before presenting the next sheet', async () => {
-  const { result, rerender, picker } = await setup()
+it.each(['import', 'review'] as const)(
+  'waits for readiness and foreground before presenting %s',
+  async destination => {
+    const { result, rerender, picker, importSheet } = await setup()
+    const next = destination === 'import' ? importSheet : picker
 
-  await act(() => result.current.addSheetProps.onSelected('review'))
-  await rerender({ ...defaults, ready: false })
-  await act(() => result.current.addSheetProps.onDismiss())
-  expect(picker.present).not.toHaveBeenCalled()
-  await act(() => changeAppState('background'))
-  await rerender(defaults)
-  expect(picker.present).not.toHaveBeenCalled()
-  await act(() => changeAppState('active'))
-  expect(picker.present).toHaveBeenCalledTimes(1)
-})
+    await act(() => result.current.addSheetProps.onSelected(destination))
+    await rerender({ ...defaults, ready: false })
+    await act(() => result.current.addSheetProps.onDismiss())
+    expect(next.present).not.toHaveBeenCalled()
+    await act(() => changeAppState('background'))
+    await rerender(defaults)
+    expect(next.present).not.toHaveBeenCalled()
+    await act(() => changeAppState('active'))
+    expect(next.present).toHaveBeenCalledTimes(1)
+  }
+)
 
 it('only disables review for verified empty data and preserves the picker retry path', async () => {
   const retry = jest.fn()

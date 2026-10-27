@@ -12,22 +12,13 @@ import BoardsStack from '@/navigation/stacks/BoardsStack'
 import ReviewStack from '@/navigation/stacks/ReviewStack'
 import SettingsStack from '@/navigation/stacks/SettingsStack'
 import type { HomeTabsParamList } from '@/types/navigation'
-import type { SharedPgnDraft } from '@/types/sharing'
 import { isGameCompleted } from '@/utils/chess/board/status'
 
 const Tabs = createNativeBottomTabNavigator<HomeTabsParamList>()
 
 const NewBoardAction = () => null
 
-const RootStack = ({
-  ready,
-  incoming,
-  onShareDismissed,
-}: {
-  ready: boolean
-  incoming: SharedPgnDraft | null
-  onShareDismissed: (id: string) => void
-}) => {
+const RootStack = ({ ready }: { ready: boolean }) => {
   const { colors } = useAppTheme()
 
   const games = useReviewGames()
@@ -42,8 +33,6 @@ const RootStack = ({
   )
   const { openAdd, addSheetProps, importSheetProps, reviewSheetProps } = useAddBoardFlow({
     ready,
-    incoming,
-    onShareDismissed,
     openBoard,
     openReview,
     reviewGames: eligible,

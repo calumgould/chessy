@@ -17,19 +17,6 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-font',
     [
-      'expo-share-intent',
-      {
-        disableAndroid: true,
-        iosShareExtensionName: `${app.name} Share`,
-        iosAppGroupIdentifier: app.appGroupIdentifier,
-        iosActivationRules: {
-          NSExtensionActivationSupportsText: true,
-          NSExtensionActivationSupportsWebURLWithMaxCount: 1,
-          NSExtensionActivationSupportsFileWithMaxCount: 1,
-        },
-      },
-    ],
-    [
       'expo-audio',
       {
         microphonePermission: false,

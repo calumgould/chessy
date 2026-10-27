@@ -1769,7 +1769,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo/config-plugins@npm:~57.0.10, @expo/config-plugins@npm:~57.0.2":
+"@expo/config-plugins@npm:~57.0.10":
   version: 57.0.10
   resolution: "@expo/config-plugins@npm:57.0.10"
   dependencies:
@@ -4744,13 +4744,9 @@ __metadata:
     expo-asset: "npm:~57.0.20"
     expo-audio: "npm:~57.0.5"
     expo-build-properties: "npm:~57.0.22"
-    expo-constants: "npm:~57.0.22"
     expo-dev-client: "npm:~57.0.20"
-    expo-file-system: "npm:~57.0.7"
     expo-font: "npm:~57.0.4"
     expo-haptics: "npm:~57.0.3"
-    expo-linking: "npm:~57.0.13"
-    expo-share-intent: "npm:8.0.1"
     expo-splash-screen: "npm:~57.0.10"
     expo-sqlite: "npm:~57.0.4"
     expo-status-bar: "npm:~57.0.1"
@@ -6544,7 +6540,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-constants@npm:~57.0.22, expo-constants@npm:~57.0.3":
+"expo-constants@npm:~57.0.22":
   version: 57.0.22
   resolution: "expo-constants@npm:57.0.22"
   dependencies:
@@ -6655,19 +6651,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-linking@npm:~57.0.1, expo-linking@npm:~57.0.13":
-  version: 57.0.13
-  resolution: "expo-linking@npm:57.0.13"
-  dependencies:
-    expo-constants: "npm:~57.0.22"
-    invariant: "npm:^2.2.4"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/322de8416b81cedba1a7fb42500949aeac0a2b128d8dfb554ba7d1bdd7e1743e62dba93f610d1bcf1198c6ce2a619003cbd1b94039f7e0992f503bf0834725d6
-  languageName: node
-  linkType: hard
-
 "expo-manifests@npm:~57.0.2":
   version: 57.0.2
   resolution: "expo-manifests@npm:57.0.2"
@@ -6724,23 +6707,6 @@ __metadata:
   version: 57.0.3
   resolution: "expo-server@npm:57.0.3"
   checksum: 10c0/541d9b319ba513df718868c87a8d57e30161c3879b7d5b43f308923290ce5ee349a1b3469901c2f382984b6595f4cf6beaee9d870f5eb874c45ddc0a42a13e56
-  languageName: node
-  linkType: hard
-
-"expo-share-intent@npm:8.0.1":
-  version: 8.0.1
-  resolution: "expo-share-intent@npm:8.0.1"
-  dependencies:
-    "@expo/config-plugins": "npm:~57.0.2"
-    expo-constants: "npm:~57.0.3"
-    expo-linking: "npm:~57.0.1"
-  peerDependencies:
-    expo: ^57
-    expo-constants: ">=57.0.3"
-    expo-linking: ">=57.0.1"
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/f4be20d05d5be7b9b7f998a57e90e1bf6059e58de44ed16c4f8bca4d7a60a1f53080afe6524b60900b54a6c34bfda56ea8c90cf3a3a6e9f94b306961214de1d7
   languageName: node
   linkType: hard
 

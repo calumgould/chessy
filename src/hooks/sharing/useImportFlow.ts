@@ -1,19 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
-import type { SharedPgnDraft } from '@/types/sharing'
+type ImportFlow = { mode: 'idle' | 'add' | 'manual' | 'review' }
 
-type ImportFlow =
-  | { mode: 'idle' | 'add' | 'manual' | 'review'; shared: null }
-  | { mode: 'shared'; shared: SharedPgnDraft }
+const useImportFlow = (ready: boolean) => {
+  const current = useRef<ImportFlow>({ mode: 'idle' })
 
-const useImportFlow = (
-  incoming: SharedPgnDraft | null,
-  ready: boolean,
-  acknowledge: (id: string) => void
-) => {
-  const current = useRef<ImportFlow>({ mode: 'idle', shared: null })
-
-  const [flow, setFlow] = useState<ImportFlow>({ mode: 'idle', shared: null })
+  const [flow, setFlow] = useState<ImportFlow>({ mode: 'idle' })
 
   const selected = useRef<'board' | 'import' | 'review' | null>(null)
 
@@ -22,15 +14,9 @@ const useImportFlow = (
     setFlow(next)
   }, [])
 
-  useEffect(() => {
-    if (ready && incoming && current.current.mode === 'idle') {
-      update({ mode: 'shared', shared: incoming })
-    }
-  }, [incoming, ready, flow.mode, update])
-
   const openAdd = () => {
     if (ready && current.current.mode === 'idle') {
-      update({ mode: 'add', shared: null })
+      update({ mode: 'add' })
     }
   }
 
@@ -54,27 +40,22 @@ const useImportFlow = (
     selected.current = null
     update({
       mode: destination === 'import' ? 'manual' : destination === 'review' ? 'review' : 'idle',
-      shared: null,
     })
 
     return destination
   }
 
   const dismissImport = () => {
-    if (current.current.mode !== 'manual' && current.current.mode !== 'shared') {
+    if (current.current.mode !== 'manual') {
       return
     }
 
-    if (current.current.shared) {
-      acknowledge(current.current.shared.id)
-    }
-
-    update({ mode: 'idle', shared: null })
+    update({ mode: 'idle' })
   }
 
   const dismissReview = () => {
     if (current.current.mode === 'review') {
-      update({ mode: 'idle', shared: null })
+      update({ mode: 'idle' })
     }
   }
 

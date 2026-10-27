@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { ParsedPgn } from '@/types/games'
-import type { SharedPgnDraft } from '@/types/sharing'
 import parsePgn from '@/utils/chess/game/pgn'
 import { isChessyError } from '@/utils/errors/ChessyError'
 import scheduleAfterPaint from '@/utils/scheduleAfterPaint'
@@ -13,37 +12,17 @@ type Draft = {
   blackPlayer?: string
 }
 
-const useImportDraft = (incoming: SharedPgnDraft | null, enabled = true) => {
-  const [manual, setManual] = useState<Draft>({ pgn: '', name: '' })
-  const [shared, setShared] = useState<(Draft & { id: string }) | null>(null)
-  const [validationSession, setValidationSession] = useState({
-    enabled,
-    id: incoming?.id,
-    active: true,
-  })
+const useImportDraft = (enabled = true) => {
+  const [draft, setDraft] = useState<Draft>({ pgn: '', name: '' })
+  const [validationSession, setValidationSession] = useState({ enabled, active: true })
 
-  if (validationSession.enabled !== enabled || validationSession.id !== incoming?.id) {
-    setValidationSession({ enabled, id: incoming?.id, active: true })
+  if (validationSession.enabled !== enabled) {
+    setValidationSession({ enabled, active: true })
   }
-
-  const draft: Draft & { id?: string } = incoming
-    ? shared?.id === incoming.id
-      ? shared
-      : { id: incoming.id, pgn: incoming.pgn, name: '' }
-    : manual
 
   const update = (changes: Partial<Draft>) => {
     setValidationSession(current => ({ ...current, active: true }))
-
-    if (incoming) {
-      setShared(current => ({
-        ...(current?.id === incoming.id ? current : draft),
-        ...changes,
-        id: incoming.id,
-      }))
-    } else {
-      setManual(current => ({ ...current, ...changes }))
-    }
+    setDraft(current => ({ ...current, ...changes }))
   }
 
   const cancelValidation = useRef<(() => void) | null>(null)
@@ -52,14 +31,12 @@ const useImportDraft = (incoming: SharedPgnDraft | null, enabled = true) => {
     cancelValidation.current?.()
     setValidationSession(current => ({ ...current, active: false }))
 
-    if (incoming) {
-      setShared(null)
-    } else if (committed) {
-      setManual({ pgn: '', name: '' })
+    if (committed) {
+      setDraft({ pgn: '', name: '' })
     }
   }
 
-  const owner = JSON.stringify([incoming?.id ?? null, draft.pgn])
+  const owner = draft.pgn
   const [validated, setValidated] = useState<{
     owner: string
     parsed: ParsedPgn | null

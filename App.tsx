@@ -2,8 +2,6 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { NavigationContainer } from '@react-navigation/native'
 import { useFonts } from 'expo-font'
-import { useLinkingURL } from 'expo-linking'
-import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
@@ -16,9 +14,7 @@ import ErrorView from '@/components/common/ErrorView'
 import DatabaseProvider from '@/contexts/DatabaseProvider'
 import NotificationProvider from '@/contexts/NotificationProvider'
 import useDatabaseStartup from '@/hooks/data/useDatabaseStartup'
-import useIncomingShares from '@/hooks/sharing/useIncomingShares'
 import RootStack from '@/navigation/RootStack'
-import readSharedPgnFile, { deleteSharedPgnFile } from '@/services/readSharedPgnFile'
 import { navigationDarkTheme, paperDarkTheme } from '@/theme/theme'
 
 void (async () => {
@@ -29,14 +25,7 @@ void (async () => {
   }
 })()
 
-const AppContent = () => {
-  const shares = useIncomingShares(
-    useShareIntentContext(),
-    useLinkingURL(),
-    readSharedPgnFile,
-    deleteSharedPgnFile
-  )
-
+const App = () => {
   const startup = useDatabaseStartup()
 
   const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font)
@@ -62,11 +51,7 @@ const AppContent = () => {
                 {startup.status === 'ready' ? (
                   <DatabaseProvider connection={startup.data}>
                     <BottomSheetModalProvider>
-                      <RootStack
-                        ready={navigationReady}
-                        incoming={shares.incoming}
-                        onShareDismissed={shares.acknowledge}
-                      />
+                      <RootStack ready={navigationReady} />
                     </BottomSheetModalProvider>
                   </DatabaseProvider>
                 ) : null}
@@ -98,11 +83,5 @@ const AppContent = () => {
     </GestureHandlerRootView>
   )
 }
-
-const App = () => (
-  <ShareIntentProvider options={{ scheme: 'chessy', resetOnBackground: false }}>
-    <AppContent />
-  </ShareIntentProvider>
-)
 
 export default App

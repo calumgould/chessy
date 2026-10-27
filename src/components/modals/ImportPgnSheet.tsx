@@ -14,18 +14,16 @@ import useImportDraft from '@/hooks/sharing/useImportDraft'
 import useImportSubmission from '@/hooks/sharing/useImportSubmission'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
-import type { SharedPgnDraft } from '@/types/sharing'
 
 const ImportPgnSheet = forwardRef<
   BottomSheetModal,
   {
-    incoming: SharedPgnDraft | null
     onClose: () => void
     onImported: () => void
     onDismiss: () => void
     onPresentedChange: (presented: boolean) => void
   }
->(({ incoming, onClose, onImported, onDismiss, onPresentedChange }, ref) => {
+>(({ onClose, onImported, onDismiss, onPresentedChange }, ref) => {
   const { colors } = useAppTheme()
 
   const commands = useBoardCommands()
@@ -34,7 +32,7 @@ const ImportPgnSheet = forwardRef<
 
   const [presented, setPresented] = useState(false)
 
-  const draft = useImportDraft(incoming, presented)
+  const draft = useImportDraft(presented)
 
   const {
     pgn,
@@ -53,7 +51,7 @@ const ImportPgnSheet = forwardRef<
   const committed = useRef(false)
 
   const submission = useImportSubmission({
-    owner: JSON.stringify([incoming?.id ?? null, pgn]),
+    owner: pgn,
     ready: presented && settings.status === 'ready' && canImport && !committed.current,
     commit: snapshot =>
       databaseMutation.run(() =>
@@ -116,11 +114,7 @@ const ImportPgnSheet = forwardRef<
         <LoadingView />
       ) : (
         <>
-          {incoming?.error && pgn === incoming.pgn ? (
-            <Text style={{ color: colors.error }}>{incoming.error}</Text>
-          ) : validationError ? (
-            <Text style={{ color: colors.error }}>{validationError}</Text>
-          ) : null}
+          {validationError ? <Text style={{ color: colors.error }}>{validationError}</Text> : null}
 
           {validationPending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}>
