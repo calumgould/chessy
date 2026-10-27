@@ -15,6 +15,7 @@ jest.mock('@/utils/scheduleAfterPaint', () => ({
     const cancel = jest.fn()
 
     mockScheduled.push({ work, cancel })
+
     return cancel
   },
 }))
@@ -25,6 +26,7 @@ beforeEach(() => {
   AppState.currentState = 'active'
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
     changeAppState = listener
+
     return { remove: jest.fn() }
   })
 })
@@ -41,6 +43,7 @@ const finish = async () => {
     await act(() => task.work())
   }
 }
+
 const moves = Array.from({ length: 10 }, () => ['g1f3', 'g8f6', 'f3g1', 'f6g8']).flat()
 
 it.each([{ line: moves }, { line: ['f2f3', 'e7e5', 'g2g4', 'd8h4'] }, { line: [] }])(
@@ -58,6 +61,7 @@ it.each([{ line: moves }, { line: ['f2f3', 'e7e5', 'g2g4', 'd8h4'] }, { line: []
     const first = mockScheduled.shift()!
 
     await act(() => first.work())
+
     if (line.length > 16) {
       expect(result.current.status).toBe('loading')
       expect(mockScheduled).toHaveLength(1)
@@ -84,6 +88,7 @@ it('advances at least one move when a task has already used its time budget', as
   let now = 0
   const clock = jest.spyOn(performance, 'now').mockImplementation(() => {
     now += 100
+
     return now
   })
   const { result } = await renderHook(() => usePreparedSourceFrames('one', ['e2e4', 'e7e5']))
@@ -139,9 +144,11 @@ it.each(['blur', 'background', 'unmount'] as const)(
     }
 
     if (cause === 'unmount') await unmount()
+
     await act(() => stale.work())
     expect(stale.cancel).toHaveBeenCalled()
     expect(result.current.frames).toBeNull()
+
     if (cause === 'unmount') return
 
     mockFocused = true

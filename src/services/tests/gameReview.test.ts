@@ -156,15 +156,21 @@ it.each(['identity', 'best', 'ranks', 'distinct', 'illegal', 'empty', 'null', 'f
   async kind => {
     native.analyze.mockImplementationOnce(async ({ requestId, moves }) => {
       if (kind === 'failure') throw new Error('native failure')
+
       if (kind === 'null') return null
 
       const result = answer(requestId, moves)
 
       if (kind === 'identity') result.requestId = 'another-request'
+
       if (kind === 'best') result.bestMove = 'e2e4'
+
       if (kind === 'ranks') result.lines[0].rank = 2
+
       if (kind === 'distinct') result.lines.push({ ...result.lines[0], rank: 2 })
+
       if (kind === 'illegal') result.lines[0].pv.push('e2e4')
+
       if (kind === 'empty') result.lines = []
 
       return result

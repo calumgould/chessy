@@ -37,6 +37,7 @@ const BoardContent = ({
   settings: Preferences
 }) => {
   const { colors } = useAppTheme()
+
   const [boardSize, setBoardSize] = useState(0)
 
   const { position, analysis, interaction, changeCursor, flipBoard, playSuggestedMove } =

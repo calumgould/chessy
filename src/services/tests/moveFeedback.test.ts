@@ -8,6 +8,7 @@ const deferred = () => {
 
   return { promise, resolve }
 }
+
 const fixture = () => {
   const player = {
     pause: jest.fn(),

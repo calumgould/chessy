@@ -33,6 +33,7 @@ const ImportPgnSheet = forwardRef<
   const settings = useSettings()
 
   const [presented, setPresented] = useState(false)
+
   const draft = useImportDraft(incoming, presented)
 
   const {
@@ -50,6 +51,7 @@ const ImportPgnSheet = forwardRef<
   } = draft
 
   const committed = useRef(false)
+
   const submission = useImportSubmission({
     owner: JSON.stringify([incoming?.id ?? null, pgn]),
     ready: presented && settings.status === 'ready' && canImport && !committed.current,
@@ -90,6 +92,7 @@ const ImportPgnSheet = forwardRef<
         },
         onPresentedChange: value => {
           if (!value) submission.cancel()
+
           setPresented(value)
           onPresentedChange(value)
         },

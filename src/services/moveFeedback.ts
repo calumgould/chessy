@@ -38,6 +38,7 @@ const createMoveFeedback = (
       }
     }
   }
+
   const prepare = async () => {
     if (!settings.moveSounds) {
       return
@@ -76,6 +77,7 @@ const createMoveFeedback = (
       stop()
     }
   }
+
   const emit = async (event: MoveFeedback) => {
     if (disposed || !ports.isActive() || !allow(event, Date.now())) {
       return
@@ -100,6 +102,7 @@ const createMoveFeedback = (
         // A sound failure must not interrupt the game.
       }
     }
+
     const haptic = async () => {
       if (!settings.moveHaptics || !event.haptic) {
         return

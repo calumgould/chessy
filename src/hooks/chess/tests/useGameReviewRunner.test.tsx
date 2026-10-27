@@ -167,16 +167,20 @@ it.each(['cancel', 'blur', 'background', 'unmount'] as const)(
     const signal = run.mock.calls[0][1]
 
     if (cause === 'cancel') await act(() => result.current.cancel())
+
     if (cause === 'blur') {
       mockFocused = false
       await rerender({})
     }
 
     if (cause === 'background') await act(() => changeAppState('inactive'))
+
     if (cause === 'unmount') await unmount()
+
     expect(signal.aborted).toBe(true)
     await act(() => finish.resolve(review))
     expect(save).not.toHaveBeenCalled()
+
     if (cause !== 'unmount') {
       expect(result.current.snapshot.status).toBe('cancelled')
       mockFocused = true

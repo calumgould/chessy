@@ -6,6 +6,7 @@ it('waits for both a frame and a task, and rejects cancelled queued callbacks', 
   let frame: FrameRequestCallback = () => {}
   const request = jest.spyOn(global, 'requestAnimationFrame').mockImplementation(callback => {
     frame = callback
+
     return 1
   })
   const cancelFrame = jest.spyOn(global, 'cancelAnimationFrame').mockImplementation(() => {})

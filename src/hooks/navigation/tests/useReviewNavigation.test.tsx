@@ -79,6 +79,7 @@ it.each(['eligibility', 'blur', 'background'])(
     )
 
     await act(() => result.current.openReview('game'))
+
     if (change === 'eligibility') {
       await rerender({ allowed: false })
     } else if (change === 'blur') {

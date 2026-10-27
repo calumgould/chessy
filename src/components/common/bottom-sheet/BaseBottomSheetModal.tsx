@@ -38,6 +38,7 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
     const { colors } = useAppTheme()
     const insets = useSafeAreaInsets()
     const { height } = useWindowDimensions()
+
     const backdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
         <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.5} />

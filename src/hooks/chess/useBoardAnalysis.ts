@@ -98,9 +98,11 @@ const useBoardAnalysis = (
 
       return true
     }
+
     const publishFeedback = (snapshot: LastMoveFeedbackState) => {
       if (!controller.signal.aborted) setFeedback({ workKey, snapshot })
     }
+
     const run = async () => {
       await Promise.resolve()
 
@@ -271,6 +273,7 @@ const useBoardAnalysis = (
       : null
 
   const retry = useCallback(() => setRetryVersion(version => version + 1), [])
+
   const retryLastMove = useCallback(() => {
     const completed = completedCurrent.current
 

@@ -238,6 +238,7 @@ describe('domain', () => {
       )
 
       expect(score('mate', value, 'upper')).toContain(`may be worse for ${side} than this estimate`)
+
       for (const bound of ['lower', 'upper'] as const) {
         const text = score('mate', value, bound)
 

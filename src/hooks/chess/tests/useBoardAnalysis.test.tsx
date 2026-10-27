@@ -689,7 +689,9 @@ test.each(['null', 'identity', 'incomplete'] as const)(
     const invalid = legalAnswer(1, 'e2e4')
 
     if (kind === 'identity') invalid.requestId = 'stale'
+
     if (kind === 'incomplete') invalid.complete = false
+
     await act(() => prior.resolve(kind === 'null' ? null : invalid))
     expect(result.current.lastMoveFeedback).toMatchObject({ status: 'unavailable', move: null })
     expect(result.current.snapshot).toBe(suggestions)

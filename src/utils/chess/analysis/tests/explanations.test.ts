@@ -164,11 +164,18 @@ it.each([
   const extra = value.analysis.lines[4]
 
   if (kind === 'gap') value.analysis.lines.splice(3, 1)
+
   if (kind === 'duplicate rank') extra.rank = 4
+
   if (kind === 'duplicate move') extra.pv = value.analysis.lines[3].pv
+
   if (kind === 'rank zero') extra.rank = 0
+
   if (kind === 'rank over cap') extra.rank = 257
+
   if (kind === 'wrong best') value.analysis.bestMove = extra.pv[0]
+
   if (kind === 'wrong request') value.analysis.requestId = 'stale'
+
   expect(explain(value)).toBeNull()
 })

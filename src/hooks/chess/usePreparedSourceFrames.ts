@@ -12,9 +12,11 @@ type Preparation =
 
 const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enabled = true) => {
   const focused = useIsFocused()
+
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   const [attempt, setAttempt] = useState(0)
   const [prepared, setPrepared] = useState<Preparation | null>(null)
+
   const cancelWork = useRef<(() => void) | null>(null)
   const key = JSON.stringify([boardId, moves])
   const moveContent = JSON.stringify(moves)

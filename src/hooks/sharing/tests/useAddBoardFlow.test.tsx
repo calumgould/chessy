@@ -119,6 +119,7 @@ it.each(['removed', 'unavailable', 'not ready', 'background', 'cancel'])(
     await act(() => result.current.reviewSheetProps.onPresentedChange(true))
     await act(() => result.current.reviewSheetProps.onSelect('stale'))
     expect(picker.dismiss).not.toHaveBeenCalled()
+
     if (change !== 'cancel') {
       await act(() => result.current.reviewSheetProps.onSelect(game.id))
     }

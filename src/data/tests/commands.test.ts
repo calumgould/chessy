@@ -406,6 +406,7 @@ test('autoplay speed validates discrete intervals, avoids no-op writes and rolls
   const writes = database.native.prepare('SELECT total_changes() AS count').get()
 
   expect(commands.setAutoplayInterval(2000)).toBe(false)
+
   for (const interval of [0, 249, 300, 2001, 250.5, NaN, Infinity]) {
     expect(() => commands.setAutoplayInterval(interval)).toThrow(
       expect.objectContaining({ code: 'command.invalid' })
@@ -413,6 +414,7 @@ test('autoplay speed validates discrete intervals, avoids no-op writes and rolls
   }
 
   expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(writes)
+
   for (const interval of [0, 300, 2250]) {
     expect(() =>
       database.native.exec(`UPDATE settings SET autoplay_interval_ms = ${interval}`)

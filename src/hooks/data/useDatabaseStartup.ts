@@ -27,6 +27,7 @@ const useDatabaseStartup = () => {
 
         if (disposed) {
           connection.close()
+
           return
         }
 

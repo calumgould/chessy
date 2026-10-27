@@ -40,6 +40,7 @@ const AppContent = () => {
   const startup = useDatabaseStartup()
 
   const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font)
+
   const [navigationReady, setNavigationReady] = useState(false)
 
   useEffect(() => {

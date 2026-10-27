@@ -40,6 +40,7 @@ const useMoveFeedback = (
 
       current = null
     }
+
     const start = () => {
       release()
 

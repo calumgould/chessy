@@ -10,7 +10,9 @@ export const NotificationContext = createContext<((message: string) => void) | n
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [notification, setNotification] = useState<{ message: string } | null>(null)
+
   const notify = useCallback((message: string) => setNotification({ message }), [])
+
   const insets = useSafeAreaInsets()
   const { colors } = useAppTheme()
 

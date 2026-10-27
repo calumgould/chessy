@@ -37,12 +37,14 @@ const BoardActionsButton = ({ board }: Props) => {
   const pending = useRef<
     { type: 'rename'; boardId: string } | { type: 'resign'; input: ResignInput } | null
   >(null)
+
   const [confirmation, setConfirmation] = useState<ResignInput | null>(null)
   const [visible, setVisible] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
       focused.current = true
+
       return () => {
         focused.current = false
         pending.current = null
@@ -62,12 +64,14 @@ const BoardActionsButton = ({ board }: Props) => {
 
   const openRename = () => {
     if (board.status !== 'ready' || !board.data || pending.current) return
+
     databaseMutation.clearError()
     setName(board.data?.name ?? '')
     setWhitePlayer(board.data?.whitePlayer ?? '')
     setBlackPlayer(board.data?.blackPlayer ?? '')
     setBoardId(board.data?.id ?? null)
     pending.current = { type: 'rename', boardId: board.data.id }
+
     if (presented.current) sheet.current?.dismiss()
   }
 
@@ -80,6 +84,7 @@ const BoardActionsButton = ({ board }: Props) => {
       isGameCompleted(board.data)
     )
       return
+
     databaseMutation.clearError()
     pending.current = {
       type: 'resign',
@@ -103,6 +108,7 @@ const BoardActionsButton = ({ board }: Props) => {
       board.data.cursor !== board.data.moves.length
     )
       return
+
     if (confirmation && databaseMutation.run(() => commands.resignBoard(confirmation)).ok) {
       setConfirmation(null)
     }
@@ -140,12 +146,14 @@ const BoardActionsButton = ({ board }: Props) => {
         onResign={chooseSide}
         onPresentedChange={value => {
           presented.current = value
+
           if (value && (pending.current || !focused.current)) sheet.current?.dismiss()
         }}
         onDismiss={() => {
           const action = pending.current
 
           pending.current = null
+
           if (!action || !focused.current) return
 
           const targetId = action.type === 'rename' ? action.boardId : action.input.boardId

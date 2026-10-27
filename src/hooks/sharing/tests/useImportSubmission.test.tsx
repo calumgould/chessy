@@ -12,6 +12,7 @@ jest.mock('@/utils/scheduleAfterPaint', () => ({
     const cancel = jest.fn()
 
     mockScheduled.push({ work, cancel })
+
     return cancel
   },
 }))
@@ -21,6 +22,7 @@ beforeEach(() => {
   AppState.currentState = 'active'
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
     changeAppState = listener
+
     return { remove: jest.fn() }
   })
 })
@@ -80,8 +82,11 @@ it.each(['close', 'replacement', 'unready', 'background', 'unmount'] as const)(
     const queued = mockScheduled[0]
 
     if (cause === 'close') await act(() => result.current.cancel())
+
     if (cause === 'replacement') await rerender({ owner: 'two', ready: true })
+
     if (cause === 'unready') await rerender({ owner: 'one', ready: false })
+
     if (cause === 'background') {
       await act(() => {
         changeAppState('inactive')

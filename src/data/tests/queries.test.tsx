@@ -266,6 +266,7 @@ test('one selected review snapshot gates board identity, watches every resource 
       const resource = useSelectedReviewData(boardId)
 
       seen.push({ requested: boardId, loaded: resource.data?.board?.id })
+
       return resource
     },
     { wrapper, initialProps: { boardId: first } }

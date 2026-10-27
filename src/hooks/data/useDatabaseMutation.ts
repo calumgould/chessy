@@ -18,6 +18,7 @@ const useDatabaseMutation = () => {
         const value = command()
 
         setError(null)
+
         return { ok: true, value }
       } catch (caught) {
         const cause = asError(caught)
@@ -25,6 +26,7 @@ const useDatabaseMutation = () => {
 
         setError(message)
         notify?.(message)
+
         return { ok: false, error: cause, message }
       }
     },

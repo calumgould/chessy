@@ -41,6 +41,7 @@ const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly st
         })
       }
     }
+
     const subscription = addDatabaseChangeListener(event => {
       if (
         event.databaseFilePath !== connection.databasePath ||

@@ -372,6 +372,7 @@ it('emits one explicit event per actual step, never on mount, restart, reset or 
   await act(() => result.current.toggle())
   expect(result.current.ply).toBe(0)
   expect(onStep).toHaveBeenCalledTimes(count)
+
   for (let ply = 1; ply <= 3; ply++) {
     await act(() => jest.advanceTimersByTime(500))
   }

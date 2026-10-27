@@ -11,6 +11,7 @@ import type { HomeTabsParamList } from '@/types/navigation'
 
 const useBoardNavigation = () => {
   const navigation = useNavigation<NavigationContainerRef<HomeTabsParamList>>()
+
   const boardsVisible = useRef(false)
   const afterAppear = useRef<'board' | null>(null)
 

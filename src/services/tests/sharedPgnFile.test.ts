@@ -11,6 +11,7 @@ const fixture = () => {
   const handle = {
     readBytes: jest.fn(() => {
       order.push('read')
+
       return bytes
     }),
     close: jest.fn(() => {
@@ -239,6 +240,7 @@ it.each(['multiple', 'mixed', 'media'])(
 
     expect(read).not.toHaveBeenCalled()
     expect(create.mock.calls).toEqual([[uri], [other]])
+
     for (const f of [first, second]) {
       expect(f.file.delete).toHaveBeenCalledTimes(1)
       expect(f.file.info).not.toHaveBeenCalled()

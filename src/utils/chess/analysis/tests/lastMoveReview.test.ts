@@ -102,10 +102,15 @@ it.each(['board', 'history', 'request', 'incomplete', 'illegal', 'best-move'] as
     const after = snapshot(moves, [line('e7e5', -20)])
 
     if (kind === 'board') before.identity!.boardId = 'other'
+
     if (kind === 'history') after.identity!.positionKey = positionKey(boardFor(['d2d4']))
+
     if (kind === 'request') before.analysis!.requestId = 'late'
+
     if (kind === 'incomplete') before.analysis!.complete = false
+
     if (kind === 'illegal') before.analysis!.lines[0].pv.push('a1a8')
+
     if (kind === 'best-move') after.analysis!.bestMove = 'c7c5'
 
     expect(deriveLastMoveReview(boardFor(moves), before, after)).toBeNull()
@@ -180,7 +185,9 @@ it.each(['book', 'great', 'brilliant', 'miss', 'best', 'unavailable'] as const)(
 
     expect(result?.grade).toBe(grade)
     expect(result).toEqual(deriveMoveReviews(review).at(-1))
+
     if (grade === 'best' || grade === 'unavailable') expect(result?.lossCp).toBeNull()
+
     expect(JSON.stringify(review)).toBe(original)
   }
 )

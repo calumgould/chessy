@@ -1,6 +1,9 @@
+const stylisticPlugin = require('@stylistic/eslint-plugin')
 const { defineConfig } = require('eslint/config')
 const expoConfig = require('eslint-config-expo/flat')
 const prettierRecommended = require('eslint-plugin-prettier/recommended')
+
+const hookSpacing = require('./tooling/eslint/hook-spacing.ts').default
 
 module.exports = defineConfig([
   {
@@ -45,28 +48,30 @@ module.exports = defineConfig([
   prettierRecommended,
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
+    plugins: {
+      '@stylistic': stylisticPlugin,
+      mobile: {
+        meta: { name: 'chessy-mobile' },
+        rules: { 'hook-spacing': hookSpacing },
+      },
+    },
     rules: {
-      'padding-line-between-statements': [
+      'padding-line-between-statements': 'off',
+      '@stylistic/padding-line-between-statements': [
         'error',
-        {
-          blankLine: 'always',
-          prev: '*',
-          next: ['const', 'let', 'var', 'export', 'function', 'class'],
-        },
-        {
-          blankLine: 'always',
-          prev: ['const', 'let', 'var', 'export', 'function', 'class'],
-          next: '*',
-        },
-        { blankLine: 'always', prev: 'block-like', next: '*' },
-        { blankLine: 'always', prev: 'multiline-expression', next: '*' },
-        {
-          blankLine: 'any',
-          prev: ['const', 'let', 'var'],
-          next: ['const', 'let', 'var'],
-        },
-        { blankLine: 'any', prev: 'cjs-import', next: 'cjs-import' },
+        { blankLine: 'always', prev: '*', next: ['if', 'for', 'while', 'do', 'switch', 'try'] },
+        { blankLine: 'always', prev: ['if', 'for', 'while', 'do', 'switch', 'try'], next: '*' },
+        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: 'multiline-block-like', next: '*' },
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'any', prev: ['case', 'default'], next: ['case', 'default'] },
       ],
+      '@stylistic/jsx-curly-brace-presence': [
+        'error',
+        { props: 'never', children: 'ignore', propElementValues: 'ignore' },
+      ],
+      'mobile/hook-spacing': 'error',
       'react/jsx-newline': ['error', { prevent: false }],
     },
   },
