@@ -2,7 +2,6 @@ import { type BoardAnnotation, Chessboard } from '@vibechess/chessboard-native'
 import { useState } from 'react'
 import { Image, View } from 'react-native'
 
-import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import getReviewGradeColor from '@/theme/getReviewGradeColor'
 import type { BoardOrientation } from '@/types/boards'
@@ -10,6 +9,7 @@ import type { MoveGrade, MoveOverlay, SourceFrame } from '@/types/games'
 import { squarePlacement } from '@/utils/chess/review/reviewPresentation'
 
 import CheckmateBadges from './CheckmateBadges'
+import MoveGradeOverlay from './MoveGradeOverlay'
 import { stauntyPieceRenderers, stauntyPieceSources } from './StauntyPieces'
 
 const SourceBoard = ({
@@ -30,7 +30,6 @@ const SourceBoard = ({
   const { colors } = useAppTheme()
 
   const [size, setSize] = useState(0)
-  const gradeBadgeSize = Math.min(26, size / 16)
 
   const actual = frame.lastMove
   const preferred = overlay?.preferred
@@ -136,22 +135,13 @@ const SourceBoard = ({
           ) : null}
 
           {actual && grade ? (
-            <View
+            <MoveGradeOverlay
               testID='review-move-grade'
-              style={{
-                position: 'absolute',
-                ...squarePlacement(actual.slice(2, 4), orientation),
-                width: '12.5%',
-                height: '12.5%',
-                alignItems: 'flex-end',
-                transform: [
-                  { translateX: gradeBadgeSize / 2 },
-                  { translateY: -gradeBadgeSize / 2 },
-                ],
-              }}
-            >
-              <ReviewGradeBadge grade={grade} size={gradeBadgeSize} />
-            </View>
+              move={actual}
+              grade={grade}
+              orientation={orientation}
+              boardSize={size}
+            />
           ) : null}
         </View>
       ) : null}
