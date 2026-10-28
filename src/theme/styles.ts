@@ -10,8 +10,9 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
     raisedPanel: {
       backgroundColor: colors.elevation.level2,
       borderTopWidth: 1,
-      borderTopColor: colors.outlineVariant,
+      borderTopColor: 'transparent',
       borderRadius: Dimens.radius.medium,
+      boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 9, color: '#00000022' }],
     },
     evaluationPill: {
       flexShrink: 1,
@@ -24,15 +25,8 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
     raisedButton: {
       borderRadius: Dimens.radius.small,
       borderTopWidth: 1,
-      borderTopColor: colors.onPrimaryContainer,
-      boxShadow: [
-        {
-          offsetX: 0,
-          offsetY: 3,
-          blurRadius: 4,
-          color: colors.surfaceInset,
-        },
-      ],
+      borderTopColor: 'transparent',
+      boxShadow: [],
     },
     raisedButtonDisabled: {
       borderTopWidth: 0,

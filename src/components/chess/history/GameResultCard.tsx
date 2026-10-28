@@ -87,7 +87,7 @@ const GameResultCard = ({
               backgroundColor,
             }}
           >
-            <Text variant='labelLarge' style={{ fontWeight: '700', color: textColor }}>
+            <Text variant='labelLarge' style={{ fontWeight: '600', color: textColor }}>
               {getGameResultLabel(result)}
             </Text>
           </View>

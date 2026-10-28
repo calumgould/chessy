@@ -14,6 +14,7 @@ const RaisedPanel = ({ compact = false, style, ...props }: RaisedPanelProps) => 
   return (
     <Surface
       elevation={2}
+      mode='flat'
       {...props}
       style={[
         commonStyles.raisedPanel,

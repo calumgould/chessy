@@ -4,7 +4,6 @@ import { Text } from 'react-native-paper'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
-import getReviewGradeColor from '@/theme/getReviewGradeColor'
 import type { BoardPlayers } from '@/types/boards'
 import type { MoveGrade } from '@/types/games'
 import type { countReviewGrades } from '@/utils/chess/review/reviewPresentation'
@@ -69,8 +68,7 @@ const GameReviewSummary = ({ counts, players }: Props) => {
 
       <View style={{ gap: Dimens.margin.small }}>
         {(Object.keys(gradeSymbols) as MoveGrade[]).map(grade => {
-          const color =
-            grade === 'unavailable' ? colors.onSurfaceVariant : getReviewGradeColor(grade, colors)
+          const color = colors.onSurface
 
           return (
             <View key={grade} style={styles.row}>

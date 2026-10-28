@@ -102,8 +102,8 @@ const SourceBoard = ({
             theme={{
               lightSquare: { backgroundColor: colors.boardLight },
               darkSquare: { backgroundColor: colors.boardDark },
-              lightSquareNotation: { color: colors.boardDark },
-              darkSquareNotation: { color: colors.boardLight },
+              lightSquareNotation: { color: colors.onBoardLight },
+              darkSquareNotation: { color: colors.onBoardDark },
               fileNotation: { fontSize: 10, lineHeight: 11, bottom: 1, right: 1 },
               rankNotation: { fontSize: 10, lineHeight: 11, top: 1, left: 1 },
             }}

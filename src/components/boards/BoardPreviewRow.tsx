@@ -63,7 +63,7 @@ const BoardPreviewRow = ({
         <Text
           variant='titleMedium'
           numberOfLines={2}
-          style={{ color: colors.onSurface, fontWeight: '800' }}
+          style={{ color: colors.onSurface, fontWeight: '600' }}
         >
           {title}
         </Text>
@@ -78,7 +78,7 @@ const BoardPreviewRow = ({
               backgroundColor,
             }}
           >
-            <Text variant='labelLarge' style={{ fontWeight: '700', color: textColor }}>
+            <Text variant='labelLarge' style={{ fontWeight: '600', color: textColor }}>
               {status.label}
             </Text>
           </View>
@@ -107,7 +107,7 @@ const BoardPreviewRow = ({
         ) : null}
       </View>
 
-      <VectorIcon name='chevron-right' color={colors.primary} size={20} />
+      <VectorIcon name='chevron-right' color={colors.onSurfaceVariant} size={20} />
     </View>
   )
 }

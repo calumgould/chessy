@@ -53,7 +53,7 @@ const ActionListItem = ({
         return (
           <VectorIcon
             name={item.icon}
-            color={disabled ? colors.onSurfaceDisabled : colors.primary}
+            color={disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant}
           />
         )
       case 'dropdown':

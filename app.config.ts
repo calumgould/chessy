@@ -28,7 +28,7 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#24221F',
+        backgroundColor: '#171A18',
         image: './assets/splash.png',
         imageWidth: 240,
         resizeMode: 'contain',

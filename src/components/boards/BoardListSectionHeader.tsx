@@ -26,9 +26,9 @@ const BoardListSectionHeader = ({ title, count, icon, testID }: Props) => {
         paddingVertical: Dimens.padding.small,
       }}
     >
-      <VectorIcon name={icon} color={colors.primary} />
+      <VectorIcon name={icon} color={colors.onSurfaceVariant} />
 
-      <Text variant='titleMedium' style={{ flex: 1, fontWeight: '800' }}>
+      <Text variant='titleMedium' style={{ flex: 1, fontWeight: '600' }}>
         {title}
       </Text>
 
@@ -40,7 +40,7 @@ const BoardListSectionHeader = ({ title, count, icon, testID }: Props) => {
           borderRadius: Dimens.radius.small,
           paddingHorizontal: Dimens.padding.small,
           paddingVertical: Dimens.padding.small / 2,
-          fontWeight: '700',
+          fontWeight: '600',
         }}
       >
         {count}

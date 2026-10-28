@@ -121,7 +121,7 @@ const HistoryControls = ({
                 flex: 1,
                 height: 48,
                 margin: 0,
-                borderTopColor: primary ? colors.onPrimaryContainer : colors.outlineVariant,
+                borderTopColor: 'transparent',
               }}
               icon={({ size, color }) => (
                 <VectorIcon name={control.icon} size={size} color={color} />

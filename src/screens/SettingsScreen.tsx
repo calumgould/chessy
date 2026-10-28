@@ -159,7 +159,7 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
               paddingVertical: Dimens.padding.small,
             }}
           >
-            <VectorIcon name='timer-outline' color={colors.primary} />
+            <VectorIcon name='timer-outline' color={colors.onSurfaceVariant} />
 
             <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
               {(autoplayIntervalMs / 1000).toLocaleString()} seconds per move
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     gap: Dimens.margin.small,
   },
   heading: {
-    fontWeight: '800',
+    fontWeight: '600',
   },
   footer: {
     alignItems: 'center',
