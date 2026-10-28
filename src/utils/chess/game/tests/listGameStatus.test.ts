@@ -14,6 +14,7 @@ test.each([
     label,
     detail: 'Declared result',
     inCheck: false,
+    turn: null,
   })
 })
 
@@ -24,6 +25,7 @@ test('keeps the saved checkmate outcome when the preview is rewound', () => {
     label: 'Black wins',
     detail: 'Checkmate',
     inCheck: false,
+    turn: null,
   })
 })
 
@@ -35,19 +37,23 @@ test.each([
     label: 'Draw',
     detail,
     inCheck: false,
+    turn: null,
   })
 })
 
 test.each([
-  [[], 'White to move', false],
-  [['e2e4'], 'Black to move', false],
-  [['e2e4', 'f7f6', 'd1h5'], 'Black to move · Check', true],
-  [['e2e4', 'e7e5', 'f2f4', 'd8h4'], 'White to move · Check', true],
-] as const)('uses the visible position for ongoing turn/check: %s', (moves, label, inCheck) => {
-  const fen = replayMoves(moves).fen()
+  [[], 'White to move', false, 'white'],
+  [['e2e4'], 'Black to move', false, 'black'],
+  [['e2e4', 'f7f6', 'd1h5'], 'Black to move', true, 'black'],
+  [['e2e4', 'e7e5', 'f2f4', 'd8h4'], 'White to move', true, 'white'],
+] as const)(
+  'uses visible turn/check state without adding check to label: %s',
+  (moves, label, inCheck, turn) => {
+    const fen = replayMoves(moves).fen()
 
-  expect(listGameStatus(getGameStatus([]), fen)).toEqual({ label, detail: null, inCheck })
-})
+    expect(listGameStatus(getGameStatus([]), fen)).toEqual({ label, detail: null, inCheck, turn })
+  }
+)
 
 test.each([
   ['white', 'Black wins', 'White resigned.'],
@@ -59,6 +65,7 @@ test.each([
     label,
     detail: 'Resignation',
     inCheck: false,
+    turn: null,
   })
 
   expect(getGameResultDescription(status)).toBe(description)

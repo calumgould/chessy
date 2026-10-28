@@ -63,7 +63,8 @@ export const deriveMoveReview = (
   before: MoveReviewEvidence,
   after: MoveReviewEvidence,
   ply: number,
-  opening: ReturnType<typeof matchOpeningPrefixes>[number]
+  opening: ReturnType<typeof matchOpeningPrefixes>[number],
+  continuations?: { bestMoves: Move[]; replies: Move[] }
 ): ReviewedMove => {
   const { before: root, after: chess, played } = position
   const uci = played.lan
@@ -80,10 +81,10 @@ export const deriveMoveReview = (
   const legalMoveCount = root.moves().length
   const bestChess = new Chess(root.fen())
   const bestUci = before.lines[0]?.pv ?? []
-  const bestMoves = bestUci.map(move => playUci(bestChess, move))
+  const bestMoves = continuations?.bestMoves ?? bestUci.map(move => playUci(bestChess, move))
   const playedChess = new Chess(chess.fen())
   const replyUci = after.lines[0]?.pv ?? []
-  const replies = replyUci.map(move => playUci(playedChess, move))
+  const replies = continuations?.replies ?? replyUci.map(move => playUci(playedChess, move))
   const terminalMate = chess.isCheckmate()
   const terminalDraw = isTerminalDraw(chess)
   const exactBefore = beforeScore?.bound === 'exact'
@@ -119,7 +120,7 @@ export const deriveMoveReview = (
   } else if (beforeCp !== null && comparisonCp !== null && pointLoss !== null) {
     lossCp = Math.max(0, beforeCp - comparisonCp)
     grade = gradePointLoss(pointLoss)
-    reason = `${terminalDraw ? 'Draw by stalemate or insufficient material. ' : ''}Evaluation drop: ${lossCp} cp. Outcome-estimate drop: ${(pointLoss * 100).toFixed(1)} points.`
+    reason = `${terminalDraw ? 'Draw by stalemate or insufficient material. ' : ''}Eval loss vs best: ${(lossCp / 100).toFixed(2)}. Outcome-estimate drop: ${(pointLoss * 100).toFixed(1)} points.`
   } else if (terminalDraw) {
     reason = 'Draw by stalemate or insufficient material. No comparable score.'
   } else if (exactBefore && beforeScore.unit === 'mate' && beforeScore.value > 0) {
@@ -168,9 +169,7 @@ export const deriveMoveReview = (
       special = true
     } else if (opening && pointLoss < 0.05 && beforeCp >= -100 && afterCp >= -100) {
       grade = 'book'
-      reason = opening.name
-        ? `Reference line: ${opening.eco} ${opening.name}.`
-        : 'This exact move sequence is in the opening reference.'
+      reason = opening.name ? `${opening.name}.` : 'Book opening move.'
 
       special = true
     } else if (
@@ -199,14 +198,16 @@ export const deriveMoveReview = (
     beforeScore,
     afterScore,
     description: `${
-      lossCp !== null && !special && grade !== 'unavailable'
-        ? terminalDraw
-          ? 'Draw by stalemate or insufficient material.'
-          : candidateCp !== null
-            ? 'Compared with Stockfish’s candidates from the same position.'
-            : 'Compared with the engine’s first choice.'
-        : reason
-    }${observedFacts([played, ...replies.slice(0, 1)])}`,
+      grade === 'best' && !terminalMate
+        ? ''
+        : lossCp !== null && !special && grade !== 'unavailable'
+          ? terminalDraw
+            ? 'Draw by stalemate or insufficient material.'
+            : candidateCp !== null
+              ? 'Compared with Stockfish’s candidates from the same position.'
+              : 'Compared with the engine’s first choice.'
+          : reason
+    }${observedFacts([played, ...replies.slice(0, 1)])}`.trim(),
     explanation: `${reason}${comparison}${observedFacts([played, ...replies.slice(0, 1)])}`,
     bestContinuation: {
       uci: [...bestUci],
@@ -221,20 +222,55 @@ export const deriveMoveReview = (
   }
 }
 
-export const deriveValidatedMoveReviews = (review: ValidatedGameReview): ReviewedMove[] => {
+export function* deriveValidatedMoveReviewSteps(
+  review: ValidatedGameReview
+): Generator<void, ReviewedMove[]> {
   const chess = new Chess()
   const openings = matchOpeningPrefixes(review.sourceMoves)
+  const moves: ReviewedMove[] = []
+  let bestMoves: Move[] | undefined
 
-  return review.sourceMoves.map((uci, index) => {
+  const continuation = function* (root: Chess, ply: number): Generator<void, Move[]> {
+    const line = new Chess(root.fen())
+    const played: Move[] = []
+
+    for (const uci of review.positions[ply].lines[0]?.pv ?? []) {
+      played.push(playUci(line, uci))
+      yield
+    }
+
+    return played
+  }
+
+  for (const [index, uci] of review.sourceMoves.entries()) {
     const before = new Chess(chess.fen())
-    const played = playUci(chess, uci)
 
-    return deriveMoveReview(
-      { before, after: chess, played },
-      review.positions[index],
-      review.positions[index + 1],
-      index + 1,
-      openings[index]
+    bestMoves ??= yield* continuation(before, index)
+    const played = playUci(chess, uci)
+    const replies = yield* continuation(chess, index + 1)
+
+    moves.push(
+      deriveMoveReview(
+        { before, after: chess, played },
+        review.positions[index],
+        review.positions[index + 1],
+        index + 1,
+        openings[index],
+        { bestMoves, replies }
+      )
     )
-  })
+    bestMoves = replies
+    yield
+  }
+
+  return moves
+}
+
+export const deriveValidatedMoveReviews = (review: ValidatedGameReview): ReviewedMove[] => {
+  const steps = deriveValidatedMoveReviewSteps(review)
+  let step = steps.next()
+
+  while (!step.done) step = steps.next()
+
+  return step.value
 }

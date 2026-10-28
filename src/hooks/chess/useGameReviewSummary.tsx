@@ -45,7 +45,7 @@ const useGameReviewSummary = ({
               icon={({ size, color }) => (
                 <VectorIcon name='format-list-bulleted' size={size} color={color} />
               )}
-              iconColor={colors.primary}
+              iconColor={colors.onSurface}
               style={{ width: 44, height: 44, margin: 0 }}
               onPress={open}
             />
@@ -54,7 +54,7 @@ const useGameReviewSummary = ({
     })
 
     return () => navigation.setOptions({ headerRight: undefined })
-  }, [navigation, available, open, colors.primary])
+  }, [navigation, available, open, colors.onSurface])
 
   useEffect(() => {
     if (evidenceKey && !progress && focused && presented.current !== evidenceKey) {

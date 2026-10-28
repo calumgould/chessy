@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
@@ -9,14 +8,13 @@ import EmptyView from '@/components/common/EmptyView'
 import ErrorView from '@/components/common/ErrorView'
 import LoadingView from '@/components/common/LoadingView'
 import useGameReviewRunner from '@/hooks/chess/useGameReviewRunner'
+import usePreparedReview from '@/hooks/chess/usePreparedReview'
+import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'
 import useReviewEntry from '@/hooks/chess/useReviewEntry'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useSelectedReviewData from '@/hooks/data/useSelectedReviewData'
 import useAppTheme from '@/hooks/theme/useAppTheme'
-import Dimens from '@/theme/dimens'
 import type { GameReviewScreenProps } from '@/types/navigation'
-import { deriveValidatedMoveReviews } from '@/utils/chess/review/moveReview'
-import { buildSourceFrames, prepareReview } from '@/utils/chess/review/reviewPresentation'
 
 const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
   const { boardId, entryIntent } = route.params
@@ -29,36 +27,29 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
 
   const board = resource.data?.board ?? null
 
+  const source = usePreparedSourceFrames(boardId, board?.moves ?? [], resource.status === 'ready')
+
   const runner = useGameReviewRunner(
     board,
     resource.data?.settings.analysisProfile ?? 'quick',
     commands.saveGameReview,
-    { eligible: resource.status === 'ready', hasCompletedReview: Boolean(resource.data?.review) }
+    {
+      eligible: resource.status === 'ready' && source.status === 'ready',
+      hasCompletedReview: Boolean(resource.data?.review),
+    }
   )
 
   const { snapshot } = runner
 
   const evidence = snapshot.unsavedReview ?? resource.data?.review ?? null
 
-  const sourceFrames = useMemo(() => buildSourceFrames(board?.moves ?? []), [board?.moves])
-
-  const presentation = useMemo(() => {
-    try {
-      return {
-        model: evidence
-          ? prepareReview(evidence, deriveValidatedMoveReviews(evidence), sourceFrames)
-          : null,
-        failed: false,
-      }
-    } catch {
-      return { model: null, failed: true }
-    }
-  }, [evidence, sourceFrames])
+  const presentation = usePreparedReview(evidence, source.frames)
+  const preparationFailed = source.status === 'error' || presentation.failed
 
   const entry = useReviewEntry({
     intentKey: `${route.key}:${entryIntent ?? route.key}`,
-    ready: resource.status === 'ready',
-    failed: resource.status === 'error' || presentation.failed,
+    ready: resource.status === 'ready' && source.status === 'ready',
+    failed: resource.status === 'error' || preparationFailed,
     hasReview: Boolean(resource.data?.review),
     canStart: runner.canStart,
     started: snapshot.status === 'running',
@@ -69,12 +60,39 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
     return <ErrorView onRetry={resource.retry} />
   }
 
-  if (resource.status !== 'ready') {
-    return <LoadingView />
+  if (
+    resource.status !== 'ready' ||
+    (!preparationFailed && (source.status !== 'ready' || (evidence && !presentation.model)))
+  ) {
+    return (
+      <SafeAreaView
+        edges={{ left: true, right: true, bottom: true }}
+        style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}
+      >
+        <LoadingView
+          illustration='loading-review'
+          title='Loading game review…'
+          description='Reading the game and any saved analysis.'
+        />
+      </SafeAreaView>
+    )
+  }
+
+  if (preparationFailed) {
+    return (
+      <ErrorView
+        title='Could not open the review.'
+        onRetry={() => {
+          source.retry()
+          resource.retry()
+        }}
+        retryLabel='Reload review'
+      />
+    )
   }
 
   const showingProgress =
-    !presentation.failed &&
+    !preparationFailed &&
     (snapshot.status === 'running' ||
       (snapshot.status === 'saved' && !presentation.model) ||
       (snapshot.status === 'idle' &&
@@ -99,28 +117,6 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
       : ''
 
   const renderNotice = () => {
-    if (snapshot.unsavedReview) {
-      return (
-        <View style={{ backgroundColor: colors.errorContainer, padding: Dimens.padding.small }}>
-          <Text style={{ color: colors.onErrorContainer }}>Not saved. Retry before leaving.</Text>
-
-          <Button disabled={!runner.canRetrySave} onPress={runner.retrySave}>
-            Retry saving
-          </Button>
-        </View>
-      )
-    }
-
-    if (presentation.failed) {
-      return (
-        <ErrorView
-          title='Could not open the review.'
-          onRetry={resource.retry}
-          retryLabel='Reload review'
-        />
-      )
-    }
-
     if (presentation.model || showingProgress) {
       return null
     }
@@ -166,10 +162,15 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
           settings={resource.data.settings}
           boardId={boardId}
           board={board}
-          sourceFrames={sourceFrames}
+          sourceFrames={source.frames ?? []}
           prepared={presentation.model}
           progress={progress}
           notice={renderNotice()}
+          saveFailure={
+            snapshot.unsavedReview
+              ? { onRetry: runner.retrySave, enabled: runner.canRetrySave }
+              : undefined
+          }
         />
       )}
     </SafeAreaView>

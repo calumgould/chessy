@@ -54,17 +54,24 @@ const evidence = (pgn: string): GameReview => {
 it('normalizes source positions to White and reverses bound direction for Black', () => {
   expect(reviewEvaluation(cp(250), 0)).toEqual({
     label: '+2.50',
+    description: 'White has the advantage with best play.',
     whiteShare: 0.625,
+    whiteCp: 250,
   })
 
   expect(reviewEvaluation(cp(250), 1)).toEqual({
     label: '-2.50',
+    description: 'Black has the advantage with best play.',
     whiteShare: 0.375,
+    whiteCp: -250,
   })
 
   expect(reviewEvaluation(cp(250, 'lower'), 1)).toEqual({
     label: '≤ -2.50',
-    whiteShare: null,
+    description:
+      'The evaluation is at most -2.50 from White’s side; the exact advantage is uncertain.',
+    whiteShare: 0.375,
+    whiteCp: null,
   })
 
   expect(reviewEvaluation(cp(250, 'upper'), 1).label).toContain('≥ -2.50')
@@ -73,17 +80,38 @@ it('normalizes source positions to White and reverses bound direction for Black'
 it('clamps the linear visual scale without changing the score label', () => {
   expect(reviewEvaluation(cp(2000), 0)).toEqual({
     label: '+20.00',
+    description: 'White has the advantage with best play.',
     whiteShare: 1,
+    whiteCp: 2000,
   })
 
-  expect(reviewEvaluation(cp(2000), 1).whiteShare).toBe(0)
-  expect(reviewEvaluation(cp(0), 1).whiteShare).toBe(0.5)
+  expect(reviewEvaluation(cp(2000), 1)).toMatchObject({ whiteShare: 0, whiteCp: -2000 })
+  expect(reviewEvaluation(cp(0), 1)).toMatchObject({ whiteShare: 0.5, whiteCp: -0 })
 })
 
-it('keeps mate separate from cp and refuses a visual estimate for uncertain evidence', () => {
+it.each<[number, EngineScore['bound'], number, string, number]>([
+  [39, 'lower', 0, '≥ +0.39', 0.5195],
+  [39, 'upper', 0, '≤ +0.39', 0.5195],
+  [39, 'lower', 1, '≤ -0.39', 0.4805],
+  [39, 'upper', 1, '≥ -0.39', 0.4805],
+  [-39, 'upper', 1, '≥ +0.39', 0.5195],
+  [0, 'lower', 0, '≥ 0.00', 0.5],
+])(
+  'keeps an approximate bar for cp %i with %s bound at ply %i',
+  (value, bound, ply, label, whiteShare) => {
+    const evaluation = reviewEvaluation(cp(value, bound), ply)
+
+    expect(evaluation).toMatchObject({ label, whiteCp: null })
+    expect(evaluation.whiteShare).toBeCloseTo(whiteShare)
+  }
+)
+
+it('keeps mate separate from cp and refuses a visual estimate for uncertain mate evidence', () => {
   expect(reviewEvaluation({ unit: 'mate', value: 3, bound: 'exact' }, 1)).toEqual({
     label: 'M-3',
+    description: 'Stockfish finds that Black can force mate in 3 moves.',
     whiteShare: 0,
+    whiteCp: null,
   })
 
   expect(reviewEvaluation({ unit: 'mate', value: -2, bound: 'exact' }, 1).whiteShare).toBe(1)
@@ -91,9 +119,29 @@ it('keeps mate separate from cp and refuses a visual estimate for uncertain evid
   expect(reviewEvaluation({ unit: 'mate', value: 3, bound: 'lower' }, 0).whiteShare).toBeNull()
   expect(reviewEvaluation(undefined, 0)).toEqual({
     label: '—',
+    description: 'No evaluation available.',
     whiteShare: null,
+    whiteCp: null,
   })
 })
+
+it.each<EngineScore>([
+  cp(250, 'lower'),
+  cp(250, 'upper'),
+  { unit: 'mate', value: 3, bound: 'exact' },
+  { unit: 'mate', value: 0, bound: 'exact' },
+  { unit: 'mate', value: -3, bound: 'upper' },
+])('never supplies a numeric counter target for uncertain or mate scores: %j', score => {
+  expect(reviewEvaluation(score, 0).whiteCp).toBeNull()
+  expect(reviewEvaluation(score, 1).whiteCp).toBeNull()
+})
+
+it.each(['white-wins', 'black-wins', 'draw'] as const)(
+  'does not reuse a cp score as the counter target for terminal %s',
+  terminal => {
+    expect(reviewEvaluation(cp(250), 0, terminal).whiteCp).toBeNull()
+  }
+)
 
 it.each<[number, number, EngineScore['bound'], string]>([
   [3, 0, 'exact', 'M3'],
@@ -132,7 +180,9 @@ it('shows a legal stalemate as a draw instead of missing evidence', () => {
 
   expect(frames.at(-1)?.evaluation).toEqual({
     label: '½–½',
+    description: 'The game is drawn.',
     whiteShare: 0.5,
+    whiteCp: null,
   })
 })
 

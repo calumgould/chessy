@@ -51,6 +51,8 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
           title={board.name}
           fen={board.currentFen}
           gameStatus={board.gameStatus}
+          players={board}
+          updatedAt={board.updatedAt}
           preview={
             <BoardPreview
               boardId={board.id}

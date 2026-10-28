@@ -69,8 +69,10 @@ export type ReviewProgress = { completedPositions: number; totalPositions: numbe
 export type ReviewDisplayProgress = { ratio: number; ply: number; cancel?: () => void }
 
 export type ReviewEvaluation = {
+  description: string
   label: string
   whiteShare: number | null
+  whiteCp: number | null
 }
 
 export type SourceFrame = {

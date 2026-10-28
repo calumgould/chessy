@@ -6,7 +6,7 @@ import {
   type BottomSheetModalProps,
 } from '@gorhom/bottom-sheet'
 import { forwardRef, useCallback } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useAppTheme from '@/hooks/theme/useAppTheme'
@@ -17,6 +17,7 @@ import BottomSheetCloseHandle from './BottomSheetCloseHandle'
 export interface BaseBottomSheetModalProps extends BottomSheetModalProps {
   onClose?: () => void
   title?: string
+  headerContentStyle?: StyleProp<ViewStyle>
   onPresentedChange?: (presented: boolean) => void
 }
 
@@ -28,6 +29,7 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
       handleComponent,
       onClose,
       title,
+      headerContentStyle,
       onChange,
       onDismiss,
       onPresentedChange,
@@ -53,14 +55,16 @@ const BaseBottomSheetModal = forwardRef<BottomSheetModal, BaseBottomSheetModalPr
           handleComponent={handleComponent}
           onClose={onClose}
           title={title}
+          headerContentStyle={headerContentStyle}
         />
       ),
-      [handleComponent, onClose, title]
+      [handleComponent, onClose, title, headerContentStyle]
     )
 
     return (
       <BottomSheetModal
         ref={ref}
+        accessible={false}
         enableDynamicSizing
         enablePanDownToClose
         detached={detached}

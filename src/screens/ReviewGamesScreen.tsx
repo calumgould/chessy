@@ -58,7 +58,13 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
       {games.status === 'error' ? (
         <ErrorView onRetry={games.retry} />
       ) : games.status !== 'ready' ? (
-        <LoadingView />
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <LoadingView
+            illustration='loading-boards'
+            title='Loading games…'
+            description='Reading your saved games and review status.'
+          />
+        </View>
       ) : (
         <LegendList
           showsVerticalScrollIndicator={false}
@@ -90,7 +96,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
                   testID={item.reviewed ? 'review-section-reviewed' : 'review-section-pending'}
                   title={item.title}
                   count={item.count}
-                  icon={item.reviewed ? 'check-decagram' : 'chess-knight'}
+                  icon={item.reviewed ? 'check-decagram' : 'magnify'}
                 />
               )
             }
@@ -111,6 +117,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
                   title={game.name}
                   fen={game.finalFen}
                   gameStatus={game.gameStatus}
+                  updatedAt={game.updatedAt}
                   moveDetail={`${moveCount} ${moveCount === 1 ? 'move' : 'moves'}`}
                   preview={
                     <BoardPreview

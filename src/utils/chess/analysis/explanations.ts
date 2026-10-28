@@ -9,6 +9,7 @@ import { exactCp, expectedPoints, gradePointLoss } from '@/utils/chess/review/mo
 import formatLabel from '@/utils/formatLabel'
 
 import validateAnalysisEvidence from './analysisEvidence'
+import { toWhiteScore } from './formatScore'
 
 const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
@@ -126,6 +127,20 @@ export const describeScore = (score: EngineScore, turn: 'white' | 'black'): stri
   return `Stockfish's evaluation is ${limit}${signed} pawns from ${side}'s side, not a count of material.`
 }
 
+export const describeWhiteScore = (score: EngineScore, turn: 'white' | 'black'): string => {
+  if (score.unit === 'mate') return describeScore(score, turn)
+
+  const white = toWhiteScore(score, turn)
+
+  if (white.bound !== 'exact') {
+    return `The evaluation is ${white.bound === 'lower' ? 'at least' : 'at most'} ${(white.value / 100).toFixed(2)} from White’s side; the exact advantage is uncertain.`
+  }
+
+  return white.value === 0
+    ? 'The position is even.'
+    : `${white.value > 0 ? 'White' : 'Black'} has the advantage with best play.`
+}
+
 export const explainAnalysis = (
   board: BoardRecord,
   analysis: AnalysisResult,
@@ -174,7 +189,20 @@ export const explainAnalysis = (
         )
       }
 
+      const best = evidence.lines[0]
+      const bestCp = exactCp(best.score)
+      const candidateCp = exactCp(line.score)
+      const lossCp =
+        bestCp !== null &&
+        candidateCp !== null &&
+        best.depth > 0 &&
+        line.depth === best.depth &&
+        candidateCp <= bestCp
+          ? bestCp - candidateCp
+          : undefined
+
       return {
+        lossCp,
         rank: line.rank,
         uci: line.pv[0],
         score: line.score,

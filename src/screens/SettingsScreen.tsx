@@ -1,32 +1,40 @@
 import Slider from '@react-native-community/slider'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
-import { Text } from 'react-native-paper'
+import { Divider, Menu, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import ActionListItem from '@/components/common/ActionListItem'
 import Button from '@/components/common/Button'
 import ErrorView from '@/components/common/ErrorView'
 import LoadingView from '@/components/common/LoadingView'
-import RaisedPanel from '@/components/common/RaisedPanel'
-import analysisProfiles from '@/constants/settings'
+import VectorIcon from '@/components/common/VectorIcon'
 import stockfish from '@/constants/stockfish'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useSettings from '@/hooks/data/useSettings'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import type { SettingsScreenProps } from '@/types/navigation'
 import type { AnalysisProfile } from '@/types/settings'
-import formatLabel from '@/utils/formatLabel'
 
-const SettingsScreen = () => {
+import { version } from '../../package.json'
+
+const strengthLabels = {
+  quick: 'Fast',
+  standard: 'Standard',
+  deep: 'Deep',
+} satisfies Record<AnalysisProfile, string>
+
+const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
   const settings = useSettings()
 
   const { colors } = useAppTheme()
 
+  const [strengthMenuVisible, setStrengthMenuVisible] = useState(false)
   const [autoplayDraft, setAutoplayDraft] = useState<number | null>(null)
   const [autoplayError, setAutoplayError] = useState<string | null>(null)
 
@@ -44,11 +52,18 @@ const SettingsScreen = () => {
   }
 
   const changeProfile = (profile: AnalysisProfile) => {
+    setStrengthMenuVisible(false)
     databaseMutation.run(() => commands.setAnalysisProfile(profile))
   }
 
   const changeArrow = (value: boolean) => {
     databaseMutation.run(() => commands.setShowSuggestionArrow(value))
+  }
+
+  const openPrivacyPolicy = async () => {
+    try {
+      await Linking.openURL('https://calumgould.com/chessy/privacy')
+    } catch {}
   }
 
   if (settings.status === 'error') {
@@ -62,59 +77,94 @@ const SettingsScreen = () => {
   const autoplayIntervalMs = autoplayDraft ?? settings.data.autoplayIntervalMs
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
           padding: Dimens.padding.medium,
-          gap: Dimens.margin.medium,
+          gap: Dimens.margin.large,
           width: '100%',
           maxWidth: Dimens.contentWidth,
           alignSelf: 'center',
         }}
       >
-        <RaisedPanel style={{ gap: Dimens.margin.small }}>
-          <Text variant='titleLarge'>Analysis</Text>
+        <View style={styles.section}>
+          <Text variant='titleMedium' style={styles.heading}>
+            Analysis
+          </Text>
 
-          <Text variant='bodyMedium'>Deeper searches use more time and battery.</Text>
-
-          {(['quick', 'standard', 'deep'] satisfies AnalysisProfile[]).map(profile => (
+          <View>
             <ActionListItem
-              key={profile}
-              testID={`analysis-profile-${profile}`}
-              label={formatLabel(profile)}
-              subtitle={`${analysisProfiles[profile].nodes.toLocaleString()} nodes`}
-              onPress={() => changeProfile(profile)}
-              showDivider
+              label='Chess engine'
+              leftItem={{ type: 'icon', icon: 'memory' }}
+              rightItem={{ type: 'dropdown', value: stockfish.displayName }}
+              disabled
+            />
+
+            <Menu
+              visible={strengthMenuVisible}
+              onDismiss={() => setStrengthMenuVisible(false)}
+              anchorPosition='bottom'
+              anchor={
+                <ActionListItem
+                  label='Strength'
+                  leftItem={{ type: 'icon', icon: 'speedometer' }}
+                  rightItem={{
+                    type: 'dropdown',
+                    value: strengthLabels[settings.data.analysisProfile],
+                  }}
+                  onPress={() => setStrengthMenuVisible(true)}
+                />
+              }
+            >
+              {(['quick', 'standard', 'deep'] satisfies AnalysisProfile[]).map(profile => (
+                <Menu.Item
+                  key={profile}
+                  testID={`analysis-profile-${profile}`}
+                  title={strengthLabels[profile]}
+                  trailingIcon={settings.data.analysisProfile === profile ? 'check' : undefined}
+                  onPress={() => changeProfile(profile)}
+                />
+              ))}
+            </Menu>
+
+            <ActionListItem
+              label='Suggestion arrow'
+              leftItem={{ type: 'icon', icon: 'arrow-top-right' }}
+              onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
               rightItem={{
-                type: 'radio',
-                value: profile,
-                status: settings.data.analysisProfile === profile ? 'checked' : 'unchecked',
-                onPress: () => changeProfile(profile),
+                type: 'switch',
+                testID: 'suggestion-arrow-toggle',
+                value: settings.data.showSuggestionArrow,
+                onValueChange: changeArrow,
               }}
             />
-          ))}
+          </View>
+        </View>
 
-          <ActionListItem
-            label='Suggestion arrow'
-            onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
-            rightItem={{
-              type: 'switch',
-              testID: 'suggestion-arrow-toggle',
-              value: settings.data.showSuggestionArrow,
-              onValueChange: changeArrow,
-            }}
-          />
-        </RaisedPanel>
+        <Divider />
 
-        <RaisedPanel style={{ gap: Dimens.margin.small }}>
-          <Text variant='titleLarge'>Autoplay</Text>
-
-          <Text variant='bodyMedium'>
-            {(autoplayIntervalMs / 1000).toLocaleString()} seconds per move
+        <View style={styles.section}>
+          <Text variant='titleMedium' style={styles.heading}>
+            Autoplay
           </Text>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: Dimens.margin.medium,
+              paddingVertical: Dimens.padding.small,
+            }}
+          >
+            <VectorIcon name='timer-outline' color={colors.primary} />
+
+            <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
+              {(autoplayIntervalMs / 1000).toLocaleString()} seconds per move
+            </Text>
+          </View>
 
           <Slider
             minimumValue={0}
@@ -144,58 +194,101 @@ const SettingsScreen = () => {
               </Button>
             </>
           ) : null}
-        </RaisedPanel>
+        </View>
 
-        <RaisedPanel style={{ gap: Dimens.margin.small }}>
-          <Text variant='titleLarge'>Sounds &amp; haptics</Text>
+        <Divider />
 
-          <ActionListItem
-            label='Move sounds'
-            onPress={() => {
-              databaseMutation.run(() =>
-                commands.setMoveFeedback('moveSounds', !settings.data.moveSounds)
-              )
-            }}
-            rightItem={{
-              type: 'switch',
-              testID: 'move-sounds-toggle',
-              value: settings.data.moveSounds,
-              onValueChange: value => {
-                databaseMutation.run(() => commands.setMoveFeedback('moveSounds', value))
-              },
-            }}
-          />
+        <View>
+          <View style={styles.section}>
+            <Text variant='titleMedium' style={styles.heading}>
+              Sounds &amp; haptics
+            </Text>
 
-          <ActionListItem
-            label='Move haptics'
-            onPress={() => {
-              databaseMutation.run(() =>
-                commands.setMoveFeedback('moveHaptics', !settings.data.moveHaptics)
-              )
-            }}
-            rightItem={{
-              type: 'switch',
-              testID: 'move-haptics-toggle',
-              value: settings.data.moveHaptics,
-              onValueChange: value => {
-                databaseMutation.run(() => commands.setMoveFeedback('moveHaptics', value))
-              },
-            }}
-          />
-        </RaisedPanel>
+            <View>
+              <ActionListItem
+                label='Move sounds'
+                leftItem={{ type: 'icon', icon: 'volume-high' }}
+                onPress={() => {
+                  databaseMutation.run(() =>
+                    commands.setMoveFeedback('moveSounds', !settings.data.moveSounds)
+                  )
+                }}
+                rightItem={{
+                  type: 'switch',
+                  testID: 'move-sounds-toggle',
+                  value: settings.data.moveSounds,
+                  onValueChange: value => {
+                    databaseMutation.run(() => commands.setMoveFeedback('moveSounds', value))
+                  },
+                }}
+              />
 
-        <RaisedPanel style={{ gap: Dimens.margin.small }}>
-          <Text variant='titleLarge'>Engine</Text>
+              <ActionListItem
+                label='Move haptics'
+                leftItem={{ type: 'icon', icon: 'vibrate' }}
+                onPress={() => {
+                  databaseMutation.run(() =>
+                    commands.setMoveFeedback('moveHaptics', !settings.data.moveHaptics)
+                  )
+                }}
+                rightItem={{
+                  type: 'switch',
+                  testID: 'move-haptics-toggle',
+                  value: settings.data.moveHaptics,
+                  onValueChange: value => {
+                    databaseMutation.run(() => commands.setMoveFeedback('moveHaptics', value))
+                  },
+                }}
+              />
+            </View>
+          </View>
 
-          <Text variant='bodyLarge'>{stockfish.displayName}</Text>
-        </RaisedPanel>
+          <Divider />
 
-        <Text variant='bodySmall' style={{ textAlign: 'center' }}>
-          Built by Calum Gould
-        </Text>
+          <View>
+            <ActionListItem
+              label='About'
+              leftItem={{ type: 'icon', icon: 'book-open-page-variant' }}
+              onPress={() => navigation.navigate('Credits')}
+              showChevron
+              showDivider
+            />
+
+            <ActionListItem
+              label='Privacy policy'
+              leftItem={{ type: 'icon', icon: 'shield-lock-outline' }}
+              onPress={openPrivacyPolicy}
+              showChevron
+            />
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            Version {version}
+          </Text>
+
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            Built by Calum Gould
+          </Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   )
 }
+
+const styles = StyleSheet.create({
+  section: {
+    gap: Dimens.margin.small,
+  },
+  heading: {
+    fontWeight: '800',
+  },
+  footer: {
+    alignItems: 'center',
+    gap: Dimens.margin.small,
+    paddingVertical: Dimens.padding.medium,
+  },
+})
 
 export default SettingsScreen

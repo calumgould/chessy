@@ -5,7 +5,9 @@ import { Text } from 'react-native-paper'
 import VectorIcon from '@/components/common/VectorIcon'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
+import type { BoardPlayers } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
+import gamePlayersLabel from '@/utils/chess/game/gamePlayersLabel'
 import listGameStatus from '@/utils/chess/game/listGameStatus'
 
 type Props = {
@@ -13,20 +15,28 @@ type Props = {
   title: string
   fen: string
   gameStatus: GameStatus
+  players?: Partial<BoardPlayers>
+  updatedAt?: number
   moveDetail?: string
 }
 
-const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail }: Props) => {
+const BoardPreviewRow = ({
+  preview,
+  title,
+  fen,
+  gameStatus,
+  players,
+  updatedAt,
+  moveDetail,
+}: Props) => {
   const { colors } = useAppTheme()
-  const status = listGameStatus(gameStatus, fen)
-  const detail = gameStatus.reason === 'declared' ? null : status.detail
+  const status = gameStatus.finished ? listGameStatus(gameStatus, fen) : null
+  const detail = gameStatus.reason === 'declared' ? null : status?.detail
+  const playersLabel = gamePlayersLabel(players)
   let backgroundColor = colors.primaryContainer
   let textColor = colors.onPrimaryContainer
 
-  if (status.inCheck) {
-    backgroundColor = colors.errorContainer
-    textColor = colors.onErrorContainer
-  } else if (gameStatus.finished && gameStatus.result === '1-0') {
+  if (gameStatus.finished && gameStatus.result === '1-0') {
     backgroundColor = colors.whiteWin
     textColor = colors.onWhiteWin
   } else if (gameStatus.finished && gameStatus.result === '0-1') {
@@ -58,25 +68,37 @@ const BoardPreviewRow = ({ preview, title, fen, gameStatus, moveDetail }: Props)
           {title}
         </Text>
 
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            borderRadius: Dimens.radius.small,
-            paddingHorizontal: Dimens.padding.small,
-            paddingVertical: Dimens.padding.small / 2,
-            backgroundColor,
-          }}
-        >
-          <Text
-            variant='labelLarge'
+        {status ? (
+          <View
             style={{
-              fontWeight: '700',
-              color: textColor,
+              alignSelf: 'flex-start',
+              borderRadius: Dimens.radius.small,
+              paddingHorizontal: Dimens.padding.small,
+              paddingVertical: Dimens.padding.small / 2,
+              backgroundColor,
             }}
           >
-            {status.label}
+            <Text variant='labelLarge' style={{ fontWeight: '700', color: textColor }}>
+              {status.label}
+            </Text>
+          </View>
+        ) : null}
+
+        {playersLabel ? (
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            {playersLabel}
           </Text>
-        </View>
+        ) : null}
+
+        {updatedAt !== undefined ? (
+          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            {`Updated ${new Date(updatedAt).toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}`}
+          </Text>
+        ) : null}
 
         {detail || moveDetail ? (
           <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>

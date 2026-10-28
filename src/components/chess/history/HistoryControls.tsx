@@ -15,6 +15,8 @@ type HistoryControl = {
 }
 
 type Props = {
+  compact?: boolean
+  disabled?: boolean
   status: string
   cursor: number
   lastPly: number
@@ -28,6 +30,8 @@ type Props = {
 }
 
 const HistoryControls = ({
+  compact = false,
+  disabled = false,
   status,
   cursor,
   lastPly,
@@ -85,9 +89,9 @@ const HistoryControls = ({
     <View
       style={{
         width: '100%',
-        gap: Dimens.margin.small,
-        paddingTop: Dimens.padding.small,
-        paddingBottom: Dimens.padding.large,
+        gap: compact ? Dimens.margin.small / 2 : Dimens.margin.small,
+        paddingTop: compact ? 0 : Dimens.padding.small,
+        paddingBottom: compact ? 0 : Dimens.padding.large,
       }}
     >
       {status ? (
@@ -108,7 +112,7 @@ const HistoryControls = ({
             <IconButton
               key={control.id}
               testID={control.id}
-              disabled={control.disabled}
+              disabled={disabled || control.disabled}
               onPress={control.onPress}
               containerColor={primary ? colors.primary : colors.elevation.level2}
               iconColor={primary ? colors.onPrimary : colors.onSurface}

@@ -8,6 +8,7 @@ import type { VectorIconName } from '@/types/icons'
 
 type SideItem =
   | { type: 'icon'; icon: VectorIconName }
+  | { type: 'dropdown'; value: string }
   | {
       type: 'radio'
       value: string
@@ -24,7 +25,7 @@ type SideItem =
 type ActionListItemProps = {
   label: string
   subtitle?: string
-  onPress: () => void
+  onPress?: () => void
   disabled?: boolean
   testID?: string
   showDivider?: boolean
@@ -54,6 +55,32 @@ const ActionListItem = ({
             name={item.icon}
             color={disabled ? colors.onSurfaceDisabled : colors.primary}
           />
+        )
+      case 'dropdown':
+        return (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: Dimens.margin.small,
+              flexShrink: 1,
+            }}
+          >
+            <Text
+              variant='labelLarge'
+              style={{
+                color: disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant,
+                flexShrink: 1,
+              }}
+            >
+              {item.value}
+            </Text>
+
+            <VectorIcon
+              name='chevron-down'
+              color={disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant}
+            />
+          </View>
         )
       case 'radio':
         return (
@@ -92,7 +119,7 @@ const ActionListItem = ({
               gap: Dimens.margin.medium,
               paddingVertical:
                 subtitle && !rightItem ? Dimens.padding.small : Dimens.padding.medium,
-              paddingRight: rightItem ? Dimens.padding.medium : 0,
+              paddingRight: rightItem && rightItem.type !== 'dropdown' ? Dimens.padding.medium : 0,
             }}
           >
             {renderItem(leftItem)}
@@ -122,13 +149,15 @@ const ActionListItem = ({
               ) : null}
             </View>
 
+            {rightItem?.type === 'dropdown' ? renderItem(rightItem) : null}
+
             {showChevron ? (
               <VectorIcon name='chevron-right' color={colors.onSurfaceVariant} />
             ) : null}
           </View>
         </TouchableRipple>
 
-        {renderItem(rightItem)}
+        {rightItem?.type !== 'dropdown' ? renderItem(rightItem) : null}
       </View>
 
       {showDivider ? <Divider /> : null}

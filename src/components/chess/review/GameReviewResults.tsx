@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 
+import EvaluationBar from '@/components/chess/analysis/EvaluationBar'
 import SourceBoard from '@/components/chess/board/SourceBoard'
 import HistoryControls from '@/components/chess/history/HistoryControls'
 import MovePillStrip from '@/components/chess/history/MovePillStrip'
@@ -8,15 +9,15 @@ import GameReviewSummaryModal from '@/components/modals/GameReviewSummaryModal'
 import useGameReviewSummary from '@/hooks/chess/useGameReviewSummary'
 import useMoveFeedback from '@/hooks/chess/useMoveFeedback'
 import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
-import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardRecord } from '@/types/boards'
 import type { ReviewDisplayProgress, SourceFrame } from '@/types/games'
 import type { Preferences } from '@/types/settings'
 import { getOppositeOrientation } from '@/utils/chess/board/orientation'
+import { formatMoveLabel } from '@/utils/chess/history/formatMoveLabel'
 import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
 import { clampPly } from '@/utils/chess/history/ply'
-import { type prepareReview } from '@/utils/chess/review/reviewPresentation'
+import { type prepareReview, reviewEvaluation } from '@/utils/chess/review/reviewPresentation'
 
 import GameReviewMoveFeedback from './GameReviewMoveFeedback'
 import GameReviewProgress from './GameReviewProgress'
@@ -29,6 +30,7 @@ type GameReviewResultsProps = {
   prepared: ReturnType<typeof prepareReview> | null
   progress: ReviewDisplayProgress | null
   notice?: ReactNode
+  saveFailure?: { onRetry: () => void; enabled: boolean }
 }
 
 const GameReviewResults = ({
@@ -38,10 +40,9 @@ const GameReviewResults = ({
   prepared,
   progress,
   notice,
+  saveFailure,
   settings,
 }: GameReviewResultsProps) => {
-  const { colors } = useAppTheme()
-
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [view, setView] = useState({ id: board?.id, orientation: board?.orientation ?? 'white' })
 
@@ -89,9 +90,9 @@ const GameReviewResults = ({
       frames.map((frame, ply) => ({
         ply,
         san: frame.san,
-        grade: ply && prepared ? prepared.moves[ply - 1].grade : undefined,
+        grade: ply && prepared && !progress ? prepared.moves[ply - 1].grade : undefined,
       })),
-    [frames, prepared]
+    [frames, prepared, progress]
   )
 
   if (view.id !== board?.id) {
@@ -113,70 +114,85 @@ const GameReviewResults = ({
 
   return (
     <>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
+      <View
         style={{
           flex: 1,
+          minHeight: 0,
           width: '100%',
           maxWidth: Dimens.contentWidth,
           alignSelf: 'center',
-        }}
-        contentContainerStyle={{
-          flexGrow: 1,
           paddingHorizontal: Dimens.padding.small,
+          paddingVertical: Dimens.padding.small,
+          gap: Dimens.margin.small,
         }}
       >
-        {!progress && prepared ? (
-          <GameReviewMoveFeedback evaluation={prepared.frames[ply].evaluation} move={move} />
-        ) : null}
-
-        <View style={{ width: '100%', aspectRatio: 1, flexShrink: 0 }}>
-          <SourceBoard
-            boardId={`review-${boardId}`}
-            frame={frame}
-            orientation={view.orientation}
-            overlay={!progress ? prepared?.overlays[ply] : undefined}
-            grade={!progress ? move?.grade : undefined}
-            animateMoves={!progress && Boolean(prepared) && playback.animateMoves}
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          contentContainerStyle={{ gap: Dimens.margin.medium }}
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+          contentInsetAdjustmentBehavior='never'
+        >
+          <EvaluationBar
+            key={boardId}
+            evaluation={prepared?.frames[ply].evaluation ?? reviewEvaluation(undefined, ply, null)}
+            loading={Boolean(progress)}
           />
-        </View>
 
-        {progress ? (
-          <GameReviewProgress progress={progress} notice={notice} />
-        ) : (
-          <>
-            {notice}
+          {progress ? (
+            <GameReviewProgress progress={progress} />
+          ) : (
+            <GameReviewMoveFeedback
+              move={saveFailure ? null : move}
+              title={
+                saveFailure
+                  ? 'Couldn’t save review'
+                  : ply
+                    ? formatMoveLabel(ply, frame.san, { numberBlackMoves: true })
+                    : undefined
+              }
+              summary={saveFailure ? 'Your analysis is ready. Try saving again.' : undefined}
+              onRetry={saveFailure?.onRetry}
+              retryDisabled={saveFailure ? !saveFailure.enabled : undefined}
+            />
+          )}
 
-            {prepared ? (
-              <>
-                <View
-                  style={{
-                    height: 56,
-                    backgroundColor: colors.surfaceInset,
-                    borderRadius: Dimens.radius.small,
-                  }}
-                >
-                  <MovePillStrip moves={pills} cursor={ply} onCursor={playback.select} />
-                </View>
+          <View style={{ width: '100%', aspectRatio: 1, flexShrink: 0 }}>
+            <SourceBoard
+              boardId={`review-${boardId}`}
+              frame={frame}
+              orientation={view.orientation}
+              overlay={!progress ? prepared?.overlays[ply] : undefined}
+              grade={!progress ? move?.grade : undefined}
+              animateMoves={!progress && Boolean(prepared) && playback.animateMoves}
+            />
+          </View>
 
-                <HistoryControls
-                  status=''
-                  cursor={ply}
-                  lastPly={prepared.moves.length}
-                  onCursor={playback.select}
-                  onStep={playback.step}
-                  onFlip={flipBoard}
-                  canPlaySuggestedMove={false}
-                  onPlaySuggestedMove={() => {}}
-                  onTogglePlayback={playback.playing ? playback.pause : playback.toggle}
-                  playing={playback.playing}
-                />
-              </>
-            ) : null}
-          </>
-        )}
-      </ScrollView>
+          {notice}
+        </ScrollView>
+
+        <MovePillStrip
+          moves={pills}
+          cursor={ply}
+          onCursor={playback.select}
+          disabled={Boolean(progress) || !prepared}
+        />
+
+        <HistoryControls
+          compact
+          disabled={Boolean(progress) || !prepared}
+          status=''
+          cursor={ply}
+          lastPly={lastPly}
+          onCursor={playback.select}
+          onStep={playback.step}
+          onFlip={flipBoard}
+          canPlaySuggestedMove={false}
+          onPlaySuggestedMove={() => {}}
+          onTogglePlayback={playback.playing ? playback.pause : playback.toggle}
+          playing={playback.playing}
+        />
+      </View>
 
       <GameReviewSummaryModal
         ref={sheet}

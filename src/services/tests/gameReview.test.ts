@@ -244,7 +244,7 @@ it('bounds legal replay work for a repeated eight-ply source and one-line eviden
     deriveValidatedMoveReviews(review!)
     expect({ runnerMoves, withGrading: move.mock.calls.length }).toEqual({
       runnerMoves: 78,
-      withGrading: 102,
+      withGrading: 95,
     })
   } finally {
     move.mockRestore()

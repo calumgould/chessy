@@ -1,4 +1,4 @@
-import type { NavigationProp } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -16,7 +16,7 @@ import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { SavedBoardRecord } from '@/types/boards'
 import type { OnMoveFeedback } from '@/types/feedback'
-import type { AnalysisScreenProps, HomeTabsParamList } from '@/types/navigation'
+import type { AnalysisScreenProps, RootStackParamList } from '@/types/navigation'
 import { getOppositeOrientation } from '@/utils/chess/board/orientation'
 import { getGameResultDescription } from '@/utils/chess/game/gameResultDescription'
 import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
@@ -127,15 +127,7 @@ const FinishedGameTimeline = ({
           />
         </View>
 
-        <View
-          style={{
-            height: 56,
-            backgroundColor: colors.surfaceInset,
-            borderRadius: Dimens.radius.small,
-          }}
-        >
-          <MovePillStrip moves={pills} cursor={playback.ply} onCursor={playback.select} />
-        </View>
+        <MovePillStrip moves={pills} cursor={playback.ply} onCursor={playback.select} />
 
         <HistoryControls
           status=''
@@ -167,11 +159,14 @@ const FinishedGameTimeline = ({
             disabled={review.status !== 'ready'}
             onPress={() => {
               playback.pause()
-              navigation.getParent<NavigationProp<HomeTabsParamList>>()?.navigate('Review', {
-                screen: 'GameReview',
-                params: { boardId: board.id, entryIntent: `${Date.now()}` },
-                initial: false,
-              })
+              const root = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()
+
+              root?.navigate(
+                'HomeTabs',
+                { screen: 'Review', params: { screen: 'ReviewGames', pop: true } },
+                { pop: true }
+              )
+              root?.navigate('GameReview', { boardId: board.id, entryIntent: `${Date.now()}` })
             }}
           >
             {review.status === 'ready' && review.data ? 'View review' : 'Review'}

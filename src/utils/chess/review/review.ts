@@ -9,7 +9,7 @@ import { isReviewPositionTerminal } from '@/utils/chess/board/status'
 
 export { maxReviewPvPlies } from '@/schemas/games'
 
-const validateGameReview = (value: unknown): ValidatedGameReview => {
+export function* validateGameReviewSteps(value: unknown): Generator<void, ValidatedGameReview> {
   const review: DeepReadonly<GameReview> = gameReviewSchema.parse(value)
 
   const { profile, nodes, sourceMoves } = review
@@ -33,13 +33,12 @@ const validateGameReview = (value: unknown): ValidatedGameReview => {
       throw new Error('Invalid game review position')
     }
 
-    const terminal = isReviewPositionTerminal(chess)
-
     if (position.lines.length === 0) {
-      if (!terminal || position.bestMove !== null) {
+      if (!isReviewPositionTerminal(chess) || position.bestMove !== null) {
         throw new Error('Game review position has no engine evidence')
       }
 
+      yield
       continue
     }
 
@@ -54,6 +53,7 @@ const validateGameReview = (value: unknown): ValidatedGameReview => {
 
       for (const move of line.pv) {
         playUci(continuation, move)
+        yield
       }
     }
 
@@ -66,6 +66,15 @@ const validateGameReview = (value: unknown): ValidatedGameReview => {
   }
 
   return review as ValidatedGameReview
+}
+
+const validateGameReview = (value: unknown): ValidatedGameReview => {
+  const steps = validateGameReviewSteps(value)
+  let step = steps.next()
+
+  while (!step.done) step = steps.next()
+
+  return step.value
 }
 
 export default validateGameReview

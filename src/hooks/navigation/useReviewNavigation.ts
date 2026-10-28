@@ -1,17 +1,17 @@
 import type { NativeBottomTabNavigationEventMap } from '@react-navigation/bottom-tabs/unstable'
 import {
-  type NavigationContainerRef,
   type ScreenListeners,
   type TabNavigationState,
   useNavigation,
 } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 
-import type { HomeTabsParamList } from '@/types/navigation'
+import type { HomeTabsParamList, RootStackParamList } from '@/types/navigation'
 
 const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
-  const navigation = useNavigation<NavigationContainerRef<HomeTabsParamList>>()
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
   const reviewVisible = useRef(false)
   const afterAppear = useRef<string | null>(null)
@@ -41,11 +41,7 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
       return
     }
 
-    navigation.navigate('Review', {
-      screen: 'GameReview',
-      params: { boardId, entryIntent: `${Date.now()}` },
-      initial: false,
-    })
+    navigation.navigate('GameReview', { boardId, entryIntent: `${Date.now()}` })
   }
 
   const openReview = (boardId: string) => {
@@ -53,8 +49,11 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
       return
     }
 
-    const state = navigation.getRootState()
-    const onReview = state?.routes[state.index]?.name === 'Review'
+    const state = navigation.getState()
+    const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+    const onReview =
+      state.routes[state.index]?.name === 'HomeTabs' &&
+      tabs?.routes[tabs.index ?? 0]?.name === 'Review'
 
     if (reviewVisible.current && onReview) {
       showDestination(boardId)
@@ -63,7 +62,10 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
     }
 
     afterAppear.current = boardId
-    navigation.navigate('Review')
+    navigation.navigate('HomeTabs', {
+      screen: 'Review',
+      params: { screen: 'ReviewGames', pop: true },
+    })
   }
 
   const reviewListeners: ScreenListeners<
@@ -74,7 +76,6 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
       reviewVisible.current = false
     },
     blur: () => {
-      reviewVisible.current = false
       afterAppear.current = null
     },
     transitionEnd: ({ data }) => {
@@ -82,9 +83,13 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
         return
       }
 
-      const state = navigation.getRootState()
+      const state = navigation.getState()
+      const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
 
-      if (state?.routes[state.index]?.name !== 'Review') {
+      if (
+        state.routes[state.index]?.name !== 'HomeTabs' ||
+        tabs?.routes[tabs.index ?? 0]?.name !== 'Review'
+      ) {
         return
       }
 

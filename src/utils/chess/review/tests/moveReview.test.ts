@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import type { EngineScore } from '@/types/analysis'
 import type { GameReview } from '@/types/games'
 import { playUci } from '@/utils/chess/board/position'
+import matchOpeningPrefixes from '@/utils/chess/game/openings'
 import {
   expectedPoints,
   gradePointLoss,
@@ -10,8 +11,13 @@ import {
   hasMissedMaterialOpportunity,
   hasSupportedSacrifice,
 } from '@/utils/chess/review/moveGrading'
-import { deriveMoveReviews, deriveValidatedMoveReviews } from '@/utils/chess/review/moveReview'
-import validateGameReview from '@/utils/chess/review/review'
+import {
+  deriveMoveReview,
+  deriveMoveReviews,
+  deriveValidatedMoveReviewSteps,
+  deriveValidatedMoveReviews,
+} from '@/utils/chess/review/moveReview'
+import validateGameReview, { validateGameReviewSteps } from '@/utils/chess/review/review'
 
 const cp = (value: number, bound: EngineScore['bound'] = 'exact'): EngineScore => ({
   unit: 'cp',
@@ -83,7 +89,7 @@ it.each(['white', 'black'] as const)('normalizes v3 ordinary grades for %s', sid
     const result = deriveMoveReviews(evidence(moves, scores)).at(-1)!
 
     expect(result).toMatchObject({ lossCp: loss, grade, symbol, side })
-    expect(result.explanation).toContain(`Evaluation drop: ${loss} cp`)
+    expect(result.explanation).toContain(`Eval loss vs best: ${(loss / 100).toFixed(2)}`)
   }
 })
 
@@ -206,6 +212,21 @@ it('labels an exact best-move match without inventing a numeric loss', () => {
   expect(result).toMatchObject({ grade: 'best', lossCp: null, symbol: null, preferredSan: 'e4' })
   expect(result.bestContinuation).toMatchObject({ uci: ['e2e4', 'e7e5'], san: ['e4', 'e5'] })
   expect(result.playedContinuation.uci[0]).toBe('e2e4')
+  expect(result.description).toBe('')
+  expect(result.explanation).toContain('Engine’s first choice.')
+})
+
+it('keeps immediate observed facts without repeating the Best badge', () => {
+  const review = evidence(['e2e4', 'd7d5', 'e4d5'], [cp(0), cp(0), mate(4), mate(-3)])
+
+  review.positions[2].bestMove = 'e4d5'
+  review.positions[2].lines[0].pv = ['e4d5']
+
+  const result = deriveMoveReviews(review)[2]
+
+  expect(result.grade).toBe('best')
+  expect(result.description).toBe('exd5: White captures Black’s pawn on d5.')
+  expect(result.explanation).toContain('Engine’s first choice.')
 })
 
 it.each([
@@ -229,6 +250,7 @@ it('uses terminal checkmate facts even without a post-move engine line', () => {
 
   expect(result).toMatchObject({ playedSan: 'Qh4#', grade: 'best', lossCp: null })
   expect(result.explanation).toContain('Gives checkmate')
+  expect(result.description).toContain('Gives checkmate')
   expect(result.afterScore).toBeNull()
 })
 
@@ -306,7 +328,7 @@ it('keeps feedback to the comparison and immediate facts, not the full engine li
   const result = deriveMoveReviews(review)[1]
 
   expect(result.explanation).toBe(
-    `Evaluation drop: 100 cp. Outcome-estimate drop: 9.1 points. Preferred: ${result.preferredSan}. exd5: White captures Black’s pawn on d5.`
+    `Eval loss vs best: 1.00. Outcome-estimate drop: 9.1 points. Preferred: ${result.preferredSan}. exd5: White captures Black’s pawn on d5.`
   )
 
   expect(result.description).toBe(
@@ -336,9 +358,11 @@ it('uses Book only for a sound exact reference prefix, without changing cached e
   const results = deriveMoveReviews(review)
 
   expect(results[0]).toMatchObject({ grade: 'book' })
-  expect(results[0].description).toContain('Amar Opening')
+  expect(results[0].description).toBe('Amar Opening.')
+  expect(results[0].explanation).toContain('Amar Opening.')
+  expect(results[0].explanation).not.toContain('Reference line')
   expect(results[1]).toMatchObject({ grade: 'book' })
-  expect(results[1].description).not.toContain('Paris')
+  expect(results[1].description).toBe('Book opening move.')
   expect(JSON.stringify(review)).toBe(snapshot)
 
   expect(deriveMoveReviews(evidence(['e2e4'], [cp(0), cp(300)]))[0].grade).toBe('blunder')
@@ -505,4 +529,51 @@ it('rejects incomplete evidence rather than displaying fabricated grades', () =>
   review.positions[1].lines = []
   review.positions[1].bestMove = null
   expect(() => deriveMoveReviews(review)).toThrow('no engine evidence')
+})
+
+it('keeps incremental evidence validation and cached primary continuations equal to independent replay', () => {
+  const source = ['g1f3', 'g8f6', 'f3g1', 'f6g8']
+  const value = evidence(source, [])
+  const validation = validateGameReviewSteps(value)
+  let validated = validation.next()
+  let yields = 0
+
+  while (!validated.done) {
+    yields++
+    validated = validation.next()
+  }
+
+  expect(yields).toBeGreaterThan(source.length)
+  expect(validated.value).toEqual(validateGameReview(value))
+  const grading = deriveValidatedMoveReviewSteps(validated.value)
+  let graded = grading.next()
+
+  while (!graded.done) graded = grading.next()
+
+  const chess = new Chess()
+  const openings = matchOpeningPrefixes(source)
+  const independent = source.map((uci, index) => {
+    const before = new Chess(chess.fen())
+    const played = playUci(chess, uci)
+
+    return deriveMoveReview(
+      { before, after: chess, played },
+      value.positions[index],
+      value.positions[index + 1],
+      index + 1,
+      openings[index]
+    )
+  })
+
+  expect(graded.value).toEqual(independent)
+
+  value.positions.at(-1)!.lines[0].pv.push('e2e5')
+  const corrupted = validateGameReviewSteps(value)
+
+  expect(() => {
+    let step = corrupted.next()
+
+    while (!step.done) step = corrupted.next()
+  }).toThrow('Illegal move')
+  expect(() => validateGameReview(value)).toThrow('Illegal move')
 })

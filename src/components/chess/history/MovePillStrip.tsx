@@ -7,18 +7,11 @@ import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { MoveGrade } from '@/types/games'
+import formatFigurineSan from '@/utils/chess/history/formatFigurineSan'
 import { getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
 import { getMoveSide } from '@/utils/chess/history/ply'
 
 type MovePill = { ply: number; san: string; visible?: boolean; grade?: MoveGrade }
-
-const pieceSymbols: Record<string, { white: string; black: string }> = {
-  K: { white: '♚', black: '♔' },
-  Q: { white: '♛', black: '♕' },
-  R: { white: '♜', black: '♖' },
-  B: { white: '♝', black: '♗' },
-  N: { white: '♞', black: '♘' },
-}
 
 const MovePairSeparator = ({ leadingItem }: { leadingItem: MovePill }) => {
   const { colors } = useAppTheme()
@@ -44,7 +37,9 @@ const MovePillStrip = ({
   moves,
   cursor,
   onCursor,
+  disabled = false,
 }: {
+  disabled?: boolean
   moves: readonly MovePill[]
   cursor: number
   onCursor: (cursor: number, jump?: boolean) => void
@@ -69,7 +64,18 @@ const MovePillStrip = ({
   }, [scrollToCurrent, moves])
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', paddingVertical: Dimens.padding.small }}>
+    <View
+      style={{
+        minHeight: 48,
+        justifyContent: 'center',
+        paddingVertical: Dimens.padding.small / 2,
+        paddingHorizontal: Dimens.padding.small,
+        backgroundColor: colors.surfaceInset,
+        borderRadius: Dimens.radius.small,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.outlineVariant,
+      }}
+    >
       <LegendList
         ref={strip}
         testID='compact-history-strip'
@@ -94,6 +100,7 @@ const MovePillStrip = ({
           return (
             <TouchableRipple
               borderless
+              disabled={disabled}
               testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
               onPress={() => onCursor(move.ply, true)}
               style={{ borderRadius: Dimens.radius.medium }}
@@ -116,23 +123,25 @@ const MovePillStrip = ({
                 {move.grade ? <ReviewGradeBadge grade={move.grade} size={18} /> : null}
 
                 <Text variant={cursor === move.ply ? 'titleMedium' : 'bodyLarge'} style={{ color }}>
-                  {move.san.split(/([KQRBN])/g).map((part, index) =>
-                    side && pieceSymbols[part] ? (
-                      <Text
-                        key={index}
-                        style={{
-                          fontSize: fonts.bodyLarge.fontSize * 1.35,
-                          lineHeight: fonts.bodyLarge.lineHeight,
-                          fontWeight: '400',
-                          color,
-                        }}
-                      >
-                        {pieceSymbols[part][side]}
-                      </Text>
-                    ) : (
-                      part
-                    )
-                  )}
+                  {formatFigurineSan(move.ply, move.san)
+                    .split(/([♚♔♛♕♜♖♝♗♞♘♟♙]\uFE0E?)/g)
+                    .map((part, index) =>
+                      /^[♚♔♛♕♜♖♝♗♞♘♟♙]\uFE0E?$/.test(part) ? (
+                        <Text
+                          key={index}
+                          style={{
+                            fontSize: fonts.bodyLarge.fontSize * 1.35,
+                            lineHeight: fonts.bodyLarge.lineHeight,
+                            fontWeight: '400',
+                            color,
+                          }}
+                        >
+                          {part}
+                        </Text>
+                      ) : (
+                        part
+                      )
+                    )}
                 </Text>
 
                 {cursor === move.ply ? (

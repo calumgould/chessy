@@ -3,10 +3,15 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { ChessConnection, ChessDatabase, LoadState } from '@/types/database'
 import asError from '@/utils/errors/asError'
+import scheduleAfterPaint from '@/utils/scheduleAfterPaint'
 
 import useDatabase from './useDatabase'
 
-const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly string[]) => {
+const useDatabaseQuery = <T, Prepared = T>(
+  read: (db: ChessDatabase) => T,
+  tables: readonly string[],
+  prepare?: (data: T) => Generator<void, Prepared>
+) => {
   const connection = useDatabase()
 
   const [attempt, setAttempt] = useState(0)
@@ -14,7 +19,8 @@ const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly st
     connection: ChessConnection
     read: (db: ChessDatabase) => T
     attempt: number
-    state: LoadState<T>
+    prepare: typeof prepare
+    state: LoadState<Prepared>
   }>()
 
   const retry = useCallback(() => setAttempt(value => value + 1), [])
@@ -23,22 +29,70 @@ const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly st
     let disposed = false
     let queued = false
 
+    let generation = 0
+    let cancelWork: (() => void) | undefined
+
     const refresh = () => {
       if (disposed) {
         return
       }
 
-      try {
-        const data = read(connection.db)
+      const current = ++generation
+      cancelWork?.()
+      let steps: Generator<void, Prepared> | undefined
 
-        setResult({ connection, read, attempt, state: { status: 'ready', data, error: null } })
-      } catch (error) {
-        setResult({
-          connection,
-          read,
-          attempt,
-          state: { status: 'error', data: undefined, error: asError(error) },
-        })
+      const chunk = () => {
+        if (disposed || current !== generation) return
+
+        try {
+          if (!prepare) {
+            const data = read(connection.db) as unknown as Prepared
+
+            setResult({
+              connection,
+              read,
+              prepare,
+              attempt,
+              state: { status: 'ready', data, error: null },
+            })
+
+            return
+          }
+
+          steps ??= prepare(read(connection.db))
+          const start = performance.now()
+          let step = steps.next()
+
+          while (!step.done && performance.now() - start < 8) {
+            step = steps.next()
+          }
+
+          if (step.done) {
+            setResult({
+              connection,
+              read,
+              prepare,
+              attempt,
+              state: { status: 'ready', data: step.value, error: null },
+            })
+          } else {
+            cancelWork = scheduleAfterPaint(chunk)
+          }
+        } catch (error) {
+          setResult({
+            connection,
+            read,
+            prepare,
+            attempt,
+            state: { status: 'error', data: undefined, error: asError(error) },
+          })
+        }
+      }
+
+      if (prepare) {
+        cancelWork = scheduleAfterPaint(chunk)
+      } else {
+        chunk()
       }
     }
 
@@ -63,12 +117,16 @@ const useDatabaseQuery = <T>(read: (db: ChessDatabase) => T, tables: readonly st
 
     return () => {
       disposed = true
+      cancelWork?.()
       subscription.remove()
     }
-  }, [connection, read, tables, attempt])
+  }, [connection, read, tables, attempt, prepare])
 
-  const state: LoadState<T> =
-    result?.connection === connection && result.read === read && result.attempt === attempt
+  const state: LoadState<Prepared> =
+    result?.connection === connection &&
+    result.read === read &&
+    result.attempt === attempt &&
+    result.prepare === prepare
       ? result.state
       : { status: 'loading', data: undefined, error: null }
 

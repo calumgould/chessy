@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 
 import { gameMetadataSchema } from '@/schemas/games'
 import type { BoardRecord, SavedBoardRecord } from '@/types/boards'
@@ -7,7 +7,7 @@ import type { GameMetadata, ValidatedGameReview } from '@/types/games'
 import type { Preferences } from '@/types/settings'
 import { replayMoves } from '@/utils/chess/board/position'
 import { getGameStatus, isGameCompleted } from '@/utils/chess/board/status'
-import validateGameReview from '@/utils/chess/review/review'
+import validateGameReview, { validateGameReviewSteps } from '@/utils/chess/review/review'
 
 import { boards, gameMetadata, gameReviews, settings } from './schema'
 
@@ -168,7 +168,7 @@ export const readActiveBoard = (db: ChessDatabase): SavedBoardRecord | null => {
 export const readReviewGames = (db: ChessDatabase) => {
   const rows = db.query.boards
     .findMany({
-      orderBy: [asc(boards.createdAt), asc(boards.id)],
+      orderBy: [desc(boards.updatedAt), asc(boards.id)],
       with: {
         moves: {
           columns: { ply: true, uci: true },
@@ -207,7 +207,7 @@ export const readReviewGames = (db: ChessDatabase) => {
 export const readBoardSummaries = (db: ChessDatabase) => {
   const rows = db.query.boards
     .findMany({
-      orderBy: [asc(boards.createdAt), asc(boards.id)],
+      orderBy: [desc(boards.updatedAt), asc(boards.id)],
       with: {
         gameMetadata: true,
         moves: {
@@ -225,7 +225,7 @@ export const readBoardSummaries = (db: ChessDatabase) => {
   })
 }
 
-export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
+export const readSelectedReviewSnapshot = (db: ChessDatabase, boardId: string) => {
   return db.transaction(tx => {
     const preferences = readSettings(tx)
     const row = tx.query.boards
@@ -245,7 +245,29 @@ export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
       board,
       settings: preferences,
       metadata: row?.gameMetadata ? parseGameMetadata(row.gameMetadata) : null,
-      review: board && row?.gameReview ? parseSavedReview(board, row.gameReview.reviewJson) : null,
+      reviewJson: board && row?.gameReview ? row.gameReview.reviewJson : null,
     }
   })
+}
+
+export function* prepareSelectedReviewData(
+  snapshot: ReturnType<typeof readSelectedReviewSnapshot>
+) {
+  const { reviewJson, ...data } = snapshot
+  const review = reviewJson !== null ? yield* validateGameReviewSteps(JSON.parse(reviewJson)) : null
+
+  if (review && JSON.stringify(data.board?.moves) !== JSON.stringify(review.sourceMoves)) {
+    throw new Error('Game review does not match the saved history')
+  }
+
+  return { ...data, review }
+}
+
+export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
+  const steps = prepareSelectedReviewData(readSelectedReviewSnapshot(db, boardId))
+  let step = steps.next()
+
+  while (!step.done) step = steps.next()
+
+  return step.value
 }

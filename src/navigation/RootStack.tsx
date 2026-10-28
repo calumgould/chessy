@@ -1,4 +1,5 @@
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
 
 import AddSheet from '@/components/modals/AddSheet'
 import ImportPgnSheet from '@/components/modals/ImportPgnSheet'
@@ -6,19 +7,23 @@ import ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
 import useReviewGames from '@/hooks/data/useReviewGames'
 import useBoardNavigation from '@/hooks/navigation/useBoardNavigation'
 import useReviewNavigation from '@/hooks/navigation/useReviewNavigation'
+import useStackOptions from '@/hooks/navigation/useStackOptions'
 import useAddBoardFlow from '@/hooks/sharing/useAddBoardFlow'
 import useAppTheme from '@/hooks/theme/useAppTheme'
+import BoardModalStack from '@/navigation/stacks/BoardModalStack'
 import BoardsStack from '@/navigation/stacks/BoardsStack'
+import GameReviewModalStack from '@/navigation/stacks/GameReviewModalStack'
 import ReviewStack from '@/navigation/stacks/ReviewStack'
 import SettingsStack from '@/navigation/stacks/SettingsStack'
-import type { HomeTabsParamList } from '@/types/navigation'
+import type { HomeTabsParamList, RootStackParamList } from '@/types/navigation'
 import { isGameCompleted } from '@/utils/chess/board/status'
 
+const Root = createNativeStackNavigator<RootStackParamList>()
 const Tabs = createNativeBottomTabNavigator<HomeTabsParamList>()
 
 const NewBoardAction = () => null
 
-const RootStack = ({ ready }: { ready: boolean }) => {
+const HomeTabs = ({ ready }: { ready: boolean }) => {
   const { colors } = useAppTheme()
 
   const games = useReviewGames()
@@ -59,7 +64,7 @@ const RootStack = ({ ready }: { ready: boolean }) => {
         <Tabs.Screen
           name='Review'
           component={ReviewStack}
-          options={{ tabBarIcon: { type: 'sfSymbol', name: 'checkmark.seal' } }}
+          options={{ tabBarIcon: { type: 'sfSymbol', name: 'magnifyingglass' } }}
           listeners={reviewListeners}
         />
 
@@ -92,5 +97,21 @@ const RootStack = ({ ready }: { ready: boolean }) => {
     </>
   )
 }
+
+const RootStack = ({ ready }: { ready: boolean }) => (
+  <Root.Navigator screenOptions={{ ...useStackOptions(), headerShown: false }}>
+    <Root.Screen name='HomeTabs'>{() => <HomeTabs ready={ready} />}</Root.Screen>
+
+    <Root.Group screenOptions={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
+      <Root.Screen name='AnalysisBoard' component={BoardModalStack} />
+
+      <Root.Screen
+        name='GameReview'
+        component={GameReviewModalStack}
+        getId={({ params }) => params.boardId}
+      />
+    </Root.Group>
+  </Root.Navigator>
+)
 
 export default RootStack

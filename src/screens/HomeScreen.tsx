@@ -48,9 +48,13 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
     return (
       <SafeAreaView
         edges={['left', 'right']}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}
       >
-        <LoadingView />
+        <LoadingView
+          illustration='loading-boards'
+          title='Loading boards…'
+          description='Reading your saved boards.'
+        />
 
         {edit ? (
           <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
@@ -103,7 +107,7 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
             <BoardListSectionHeader
               title={section.title}
               count={section.data.length}
-              icon={section.key === 'completed' ? 'flag-checkered' : 'chess-knight'}
+              icon={section.key === 'completed' ? 'check-circle-outline' : 'clock-outline'}
             />
           </View>
         )}

@@ -1,28 +1,31 @@
 import type { NativeBottomTabNavigationEventMap } from '@react-navigation/bottom-tabs/unstable'
 import {
-  type NavigationContainerRef,
   type ScreenListeners,
   type TabNavigationState,
   useNavigation,
 } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useRef } from 'react'
 
-import type { HomeTabsParamList } from '@/types/navigation'
+import type { HomeTabsParamList, RootStackParamList } from '@/types/navigation'
 
 const useBoardNavigation = () => {
-  const navigation = useNavigation<NavigationContainerRef<HomeTabsParamList>>()
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
   const boardsVisible = useRef(false)
   const afterAppear = useRef<'board' | null>(null)
 
   const showDestination = () => {
     afterAppear.current = null
-    navigation.navigate('Boards', { screen: 'AnalysisBoard', initial: false, pop: true })
+    navigation.navigate('AnalysisBoard')
   }
 
   const openBoard = () => {
-    const state = navigation.getRootState()
-    const onBoards = state?.routes[state.index]?.name === 'Boards'
+    const state = navigation.getState()
+    const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+    const onBoards =
+      state.routes[state.index]?.name === 'HomeTabs' &&
+      tabs?.routes[tabs.index ?? 0]?.name === 'Boards'
 
     if (boardsVisible.current && onBoards) {
       showDestination()
@@ -30,9 +33,11 @@ const useBoardNavigation = () => {
       return
     }
 
-    // Wait for the Boards tab to appear before opening the board.
     afterAppear.current = 'board'
-    navigation.navigate('Boards')
+    navigation.navigate('HomeTabs', {
+      screen: 'Boards',
+      params: { screen: 'BoardsList', pop: true },
+    })
   }
 
   const boardsListeners: ScreenListeners<
@@ -43,7 +48,6 @@ const useBoardNavigation = () => {
       boardsVisible.current = false
     },
     blur: () => {
-      boardsVisible.current = false
       afterAppear.current = null
     },
     transitionEnd: ({ data }) => {
@@ -51,9 +55,13 @@ const useBoardNavigation = () => {
         return
       }
 
-      const state = navigation.getRootState()
+      const state = navigation.getState()
+      const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
 
-      if (state?.routes[state.index]?.name !== 'Boards') {
+      if (
+        state.routes[state.index]?.name !== 'HomeTabs' ||
+        tabs?.routes[tabs.index ?? 0]?.name !== 'Boards'
+      ) {
         return
       }
 

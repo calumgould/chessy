@@ -12,6 +12,7 @@ import type {
   ReviewedMove,
 } from '@/types/games'
 import type { DeepReadonly } from '@/types/readonly'
+import { describeWhiteScore } from '@/utils/chess/analysis/explanations'
 import { formatWhiteScore } from '@/utils/chess/analysis/formatScore'
 import { colorToOrientation } from '@/utils/chess/board/orientation'
 import { playUci } from '@/utils/chess/board/position'
@@ -25,28 +26,37 @@ export const reviewEvaluation = (
 ): ReviewEvaluation => {
   if (terminal) {
     return {
+      description:
+        terminal === 'draw'
+          ? 'The game is drawn.'
+          : terminal === 'white-wins'
+            ? 'White wins.'
+            : 'Black wins.',
       label: terminal === 'draw' ? '½–½' : terminal === 'white-wins' ? '1–0' : '0–1',
       whiteShare: terminal === 'draw' ? 0.5 : terminal === 'white-wins' ? 1 : 0,
+      whiteCp: null,
     }
   }
 
   if (!score) {
-    return { label: '—', whiteShare: null }
+    return { label: '—', whiteShare: null, whiteCp: null, description: 'No evaluation available.' }
   }
 
   const sideToMove = getSideToMove(ply)
-  const label = formatWhiteScore(score, sideToMove)
-    .replace(' pawns', '')
-    .replace(/^Mate \+?/, 'M')
+  const label = formatWhiteScore(score, sideToMove).replace(/^Mate \+?/, 'M')
 
-  if (score.bound !== 'exact' || (score.unit === 'mate' && score.value === 0)) {
-    return { label, whiteShare: null }
+  const description = describeWhiteScore(score, sideToMove)
+
+  if (score.unit === 'mate' && (score.bound !== 'exact' || score.value === 0)) {
+    return { label, description, whiteShare: null, whiteCp: null }
   }
 
   const whiteValue = score.value * (sideToMove === 'white' ? 1 : -1)
 
   return {
     label,
+    description,
+    whiteCp: score.unit === 'cp' && score.bound === 'exact' ? whiteValue : null,
     whiteShare:
       score.unit === 'mate'
         ? whiteValue > 0
@@ -136,21 +146,39 @@ export const buildReviewFrames = (
     ),
   }))
 
+export function* prepareReviewSteps(
+  review: DeepReadonly<GameReview>,
+  moves: ReviewedMove[],
+  sourceFrames: SourceFrame[]
+) {
+  const frames = buildReviewFrames(review, sourceFrames)
+  const overlays: MoveOverlay[] = []
+
+  for (const [ply, frame] of frames.entries()) {
+    overlays.push(
+      buildMoveOverlay(
+        frames[Math.max(0, ply - 1)].fen,
+        frame.lastMove,
+        ply ? moves[ply - 1].bestContinuation.uci[0] : undefined
+      )
+    )
+    yield
+  }
+
+  return { review, frames, overlays, moves, counts: countReviewGrades(moves) }
+}
+
 export const prepareReview = (
   review: DeepReadonly<GameReview>,
   moves: ReviewedMove[],
   sourceFrames = buildSourceFrames(review.sourceMoves)
 ) => {
-  const frames = buildReviewFrames(review, sourceFrames)
-  const overlays = frames.map((frame, ply) =>
-    buildMoveOverlay(
-      frames[Math.max(0, ply - 1)].fen,
-      frame.lastMove,
-      ply ? moves[ply - 1].bestContinuation.uci[0] : undefined
-    )
-  )
+  const steps = prepareReviewSteps(review, moves, sourceFrames)
+  let step = steps.next()
 
-  return { review, frames, overlays, moves, counts: countReviewGrades(moves) }
+  while (!step.done) step = steps.next()
+
+  return step.value
 }
 
 export const countReviewGrades = (moves: readonly ReviewedMove[]) => {

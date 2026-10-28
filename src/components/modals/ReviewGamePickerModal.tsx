@@ -37,7 +37,7 @@ const ReviewGamePickerModal = forwardRef<
             label={game.name}
             showDivider={index < games.length - 1}
             onPress={() => onSelect(game.id)}
-            leftItem={{ type: 'icon', icon: 'chess-knight' }}
+            leftItem={{ type: 'icon', icon: 'magnify' }}
             showChevron
           />
         ))

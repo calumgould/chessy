@@ -10,6 +10,7 @@ import {
   readActiveBoard,
   readBoard,
   readBoardSummaries,
+  readReviewGames,
   readSettings,
   readSettingsRow,
 } from '../queries'
@@ -92,6 +93,27 @@ test('creation activates, summaries stay lean and ordering has a stable tie brea
   expect(() => commands.createBoard('  ')).toThrow(
     expect.objectContaining({ code: 'command.invalid', userMessage: 'Enter a board name.' })
   )
+})
+
+test('board and review lists put the last updated game first with a stable tie break', () => {
+  const now = jest.spyOn(Date, 'now').mockReturnValue(100)
+  const first = commands.importPgn('1. e4 1-0', 'First')
+  const second = commands.importPgn('1. d4 1-0', 'Second')
+
+  now.mockReturnValue(200)
+  const newest = commands.importPgn('1. c4 1-0', 'Newest')
+
+  for (const read of [readBoardSummaries, readReviewGames]) {
+    expect(read(database.db).map(board => board.id)).toEqual([newest, ...[first, second].sort()])
+  }
+
+  now.mockReturnValue(300)
+  commands.renameBoard(first, 'Updated first')
+
+  for (const read of [readBoardSummaries, readReviewGames]) {
+    expect(read(database.db).map(board => board.id)).toEqual([first, newest, second])
+    expect(read(database.db)[0].updatedAt).toBe(300)
+  }
 })
 
 test('cursor preserves redo and branching truncates only the selected board with matching previews', () => {

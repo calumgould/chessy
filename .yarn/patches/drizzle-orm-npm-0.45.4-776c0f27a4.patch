@@ -1,8 +1,13 @@
 diff --git a/expo-sqlite/session.cjs b/expo-sqlite/session.cjs
-index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..0900cef09be2e236c2e92dbb68e5d6df54a6ea88 100644
+index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..e08b1e5a628a943f259b3278135bd242284117d4 100644
 --- a/expo-sqlite/session.cjs
 +++ b/expo-sqlite/session.cjs
-@@ -50,6 +50,18 @@ class ExpoSQLiteSession extends import_session.SQLiteSession {
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): finalize one-time SQLite statements.
+ "use strict";
+ var __defProp = Object.defineProperty;
+ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+@@ -50,6 +51,18 @@ class ExpoSQLiteSession extends import_session.SQLiteSession {
        customResultMapper
      );
    }
@@ -21,7 +26,7 @@ index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..0900cef09be2e236c2e92dbb68e5d6df
    transaction(transaction, config = {}) {
      const tx = new ExpoSQLiteTransaction("sync", this.dialect, this, this.schema);
      this.run(import_sql.sql.raw(`begin${config?.behavior ? " " + config.behavior : ""}`));
-@@ -80,55 +92,74 @@ class ExpoSQLiteTransaction extends import_sqlite_core.SQLiteTransaction {
+@@ -80,55 +93,74 @@ class ExpoSQLiteTransaction extends import_sqlite_core.SQLiteTransaction {
    }
  }
  class ExpoSQLitePreparedQuery extends import_session.SQLitePreparedQuery {
@@ -131,10 +136,15 @@ index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..0900cef09be2e236c2e92dbb68e5d6df
      this.logger.logQuery(this.query.sql, params);
      return this.stmt.executeForRawResultSync(params).getAllSync();
 diff --git a/expo-sqlite/session.d.cts b/expo-sqlite/session.d.cts
-index 800145df4d886254c7978e7bf5db42f635fa140d..032eb3cfaeb0f8ad93de27c2ed7b35b6325c11c7 100644
+index 800145df4d886254c7978e7bf5db42f635fa140d..0ce6a1bf786d3f9b3ba6d608a7353b1540c308ba 100644
 --- a/expo-sqlite/session.d.cts
 +++ b/expo-sqlite/session.d.cts
-@@ -18,6 +18,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): declare one-time statement ownership.
+ import type { SQLiteDatabase, SQLiteRunResult, SQLiteStatement } from 'expo-sqlite';
+ import { entityKind } from "../entity.cjs";
+ import type { Logger } from "../logger.cjs";
+@@ -18,6 +19,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
      private logger;
      constructor(client: SQLiteDatabase, dialect: SQLiteSyncDialect, schema: RelationalSchemaConfig<TSchema> | undefined, options?: ExpoSQLiteSessionOptions);
      prepareQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
@@ -142,7 +152,7 @@ index 800145df4d886254c7978e7bf5db42f635fa140d..032eb3cfaeb0f8ad93de27c2ed7b35b6
      transaction<T>(transaction: (tx: ExpoSQLiteTransaction<TFullSchema, TSchema>) => T, config?: SQLiteTransactionConfig): T;
  }
  export declare class ExpoSQLiteTransaction<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SQLiteTransaction<'sync', SQLiteRunResult, TFullSchema, TSchema> {
-@@ -37,8 +38,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
+@@ -37,8 +39,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
      private fields;
      private _isResponseInArrayMode;
      private customResultMapper?;
@@ -156,10 +166,15 @@ index 800145df4d886254c7978e7bf5db42f635fa140d..032eb3cfaeb0f8ad93de27c2ed7b35b6
      all(placeholderValues?: Record<string, unknown>): T['all'];
      get(placeholderValues?: Record<string, unknown>): T['get'];
 diff --git a/expo-sqlite/session.d.ts b/expo-sqlite/session.d.ts
-index 830f45cfe3cf6704617714258111aada434ed16f..d08737a666fff72c73f1267d8007a8f5ca9e9c08 100644
+index 830f45cfe3cf6704617714258111aada434ed16f..e74641c545642d06912896e64c4ff21455c61a6d 100644
 --- a/expo-sqlite/session.d.ts
 +++ b/expo-sqlite/session.d.ts
-@@ -18,6 +18,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): declare one-time statement ownership.
+ import type { SQLiteDatabase, SQLiteRunResult, SQLiteStatement } from 'expo-sqlite';
+ import { entityKind } from "../entity.js";
+ import type { Logger } from "../logger.js";
+@@ -18,6 +19,7 @@ export declare class ExpoSQLiteSession<TFullSchema extends Record<string, unknow
      private logger;
      constructor(client: SQLiteDatabase, dialect: SQLiteSyncDialect, schema: RelationalSchemaConfig<TSchema> | undefined, options?: ExpoSQLiteSessionOptions);
      prepareQuery<T extends Omit<PreparedQueryConfig, 'run'>>(query: Query, fields: SelectedFieldsOrdered | undefined, executeMethod: SQLiteExecuteMethod, isResponseInArrayMode: boolean, customResultMapper?: (rows: unknown[][]) => unknown): ExpoSQLitePreparedQuery<T>;
@@ -167,7 +182,7 @@ index 830f45cfe3cf6704617714258111aada434ed16f..d08737a666fff72c73f1267d8007a8f5
      transaction<T>(transaction: (tx: ExpoSQLiteTransaction<TFullSchema, TSchema>) => T, config?: SQLiteTransactionConfig): T;
  }
  export declare class ExpoSQLiteTransaction<TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends SQLiteTransaction<'sync', SQLiteRunResult, TFullSchema, TSchema> {
-@@ -37,8 +38,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
+@@ -37,8 +39,11 @@ export declare class ExpoSQLitePreparedQuery<T extends PreparedQueryConfig = Pre
      private fields;
      private _isResponseInArrayMode;
      private customResultMapper?;
@@ -181,10 +196,15 @@ index 830f45cfe3cf6704617714258111aada434ed16f..d08737a666fff72c73f1267d8007a8f5
      all(placeholderValues?: Record<string, unknown>): T['all'];
      get(placeholderValues?: Record<string, unknown>): T['get'];
 diff --git a/expo-sqlite/session.js b/expo-sqlite/session.js
-index 23dcc2a7448137b64d7e54887ce5a003a413aff4..0ea6d19f830836a2dd8f6adbdd7799480ac7e6c3 100644
+index 23dcc2a7448137b64d7e54887ce5a003a413aff4..110753b91226b16c83db5299fb0a112f542901b3 100644
 --- a/expo-sqlite/session.js
 +++ b/expo-sqlite/session.js
-@@ -28,6 +28,18 @@ class ExpoSQLiteSession extends SQLiteSession {
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): finalize one-time SQLite statements.
+ import { entityKind } from "../entity.js";
+ import { NoopLogger } from "../logger.js";
+ import { fillPlaceholders, sql } from "../sql/sql.js";
+@@ -28,6 +29,18 @@ class ExpoSQLiteSession extends SQLiteSession {
        customResultMapper
      );
    }
@@ -203,7 +223,7 @@ index 23dcc2a7448137b64d7e54887ce5a003a413aff4..0ea6d19f830836a2dd8f6adbdd779948
    transaction(transaction, config = {}) {
      const tx = new ExpoSQLiteTransaction("sync", this.dialect, this, this.schema);
      this.run(sql.raw(`begin${config?.behavior ? " " + config.behavior : ""}`));
-@@ -58,55 +70,74 @@ class ExpoSQLiteTransaction extends SQLiteTransaction {
+@@ -58,55 +71,74 @@ class ExpoSQLiteTransaction extends SQLiteTransaction {
    }
  }
  class ExpoSQLitePreparedQuery extends SQLitePreparedQuery {
@@ -313,10 +333,15 @@ index 23dcc2a7448137b64d7e54887ce5a003a413aff4..0ea6d19f830836a2dd8f6adbdd779948
      this.logger.logQuery(this.query.sql, params);
      return this.stmt.executeForRawResultSync(params).getAllSync();
 diff --git a/sqlite-core/query-builders/query.cjs b/sqlite-core/query-builders/query.cjs
-index 44d66f1a227b67d75af0d507f77756528ce8a719..492a56c899c3f6f952390938a537c33d7a3d4b0a 100644
+index 44d66f1a227b67d75af0d507f77756528ce8a719..e687ae5045e1b9942ba8bcb0f4ef1d44ca3b43d4 100644
 --- a/sqlite-core/query-builders/query.cjs
 +++ b/sqlite-core/query-builders/query.cjs
-@@ -154,9 +154,9 @@ class SQLiteRelationalQuery extends import_query_promise.QueryPromise {
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): use one-time relational queries.
+ "use strict";
+ var __defProp = Object.defineProperty;
+ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+@@ -154,9 +155,9 @@ class SQLiteRelationalQuery extends import_query_promise.QueryPromise {
    /** @internal */
    executeRaw() {
      if (this.mode === "first") {
@@ -329,10 +354,15 @@ index 44d66f1a227b67d75af0d507f77756528ce8a719..492a56c899c3f6f952390938a537c33d
    async execute() {
      return this.executeRaw();
 diff --git a/sqlite-core/query-builders/query.js b/sqlite-core/query-builders/query.js
-index d62dce791f2e96db7b3b65b37d2b55f17c8bc9aa..ee96566722b93a8af05813fbd5585c7fb4e96e4f 100644
+index d62dce791f2e96db7b3b65b37d2b55f17c8bc9aa..5037c55c2421b674fc4db2ad15436476dd3f0f46 100644
 --- a/sqlite-core/query-builders/query.js
 +++ b/sqlite-core/query-builders/query.js
-@@ -131,9 +131,9 @@ class SQLiteRelationalQuery extends QueryPromise {
+@@ -1,3 +1,4 @@
++// Modified for Chessy by Calum Gould (2026-10-27): use one-time relational queries.
+ import { entityKind } from "../../entity.js";
+ import { QueryPromise } from "../../query-promise.js";
+ import {
+@@ -131,9 +132,9 @@ class SQLiteRelationalQuery extends QueryPromise {
    /** @internal */
    executeRaw() {
      if (this.mode === "first") {

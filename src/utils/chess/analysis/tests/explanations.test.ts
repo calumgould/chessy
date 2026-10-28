@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 
 import type { AnalysisResult } from '@/types/analysis'
 import type { BoardRecord } from '@/types/boards'
-import { explainAnalysis } from '@/utils/chess/analysis/explanations'
+import { describeWhiteScore, explainAnalysis } from '@/utils/chess/analysis/explanations'
 import { formatWhiteScore } from '@/utils/chess/analysis/formatScore'
 import { positionKey, replayMoves } from '@/utils/chess/board/position'
 import { expectedPoints, gradePointLoss } from '@/utils/chess/review/moveGrading'
@@ -57,6 +57,7 @@ it.each([{ moves: [] }, { moves: ['e2e4'] }])(
     const explanation = explain(value)!
 
     expect(explanation.lines.map(line => line.rank)).toEqual([1, 2, 3])
+    expect(explanation.lines.map(line => line.lossCp)).toEqual([0, 500, 200])
     expect(explanation.gradedMoves.map(line => [line.grade, line.rank, line.lossCp])).toEqual([
       ['excellent', 8, 10],
       ['good', 7, 30],
@@ -78,7 +79,7 @@ it.each([{ moves: [] }, { moves: ['e2e4'] }])(
     const blunder = explanation.gradedMoves[4]
 
     expect(formatWhiteScore(blunder.score, value.turn)).toBe(
-      value.turn === 'white' ? '-5.00 pawns' : '+5.00 pawns'
+      value.turn === 'white' ? '-5.00' : '+5.00'
     )
   }
 )
@@ -178,4 +179,40 @@ it.each([
   if (kind === 'wrong request') value.analysis.requestId = 'stale'
 
   expect(explain(value)).toBeNull()
+})
+
+it.each([
+  { score: { unit: 'mate', bound: 'exact', value: -1 } },
+  { score: { unit: 'cp', bound: 'lower', value: -100 } },
+  { score: { unit: 'cp', bound: 'exact', value: 1 } },
+  { depth: 0 },
+  { depth: 11 },
+] satisfies Partial<EngineLine>[])(
+  'omits top-candidate loss without comparable evidence: %j',
+  change => {
+    const value = fixture()
+
+    Object.assign(value.analysis.lines[1], change)
+    expect(explain(value)?.lines[1].lossCp).toBeUndefined()
+  }
+)
+
+it('describes White-POV advantages without changing mate or bound meaning', () => {
+  expect(describeWhiteScore({ unit: 'cp', value: 100, bound: 'exact' }, 'black')).toBe(
+    'Black has the advantage with best play.'
+  )
+  expect(describeWhiteScore({ unit: 'cp', value: -100, bound: 'exact' }, 'black')).toBe(
+    'White has the advantage with best play.'
+  )
+  expect(describeWhiteScore({ unit: 'cp', value: -0, bound: 'exact' }, 'black')).toBe(
+    'The position is even.'
+  )
+  expect(describeWhiteScore({ unit: 'mate', value: -3, bound: 'exact' }, 'black')).toBe(
+    'Stockfish finds that White can force mate in 3 moves.'
+  )
+  const bound = describeWhiteScore({ unit: 'mate', value: 3, bound: 'lower' }, 'black')
+
+  expect(bound).toContain('possible mate in 3 moves for Black')
+  expect(bound).toContain('not confirmed')
+  expect(bound).not.toContain('can force')
 })

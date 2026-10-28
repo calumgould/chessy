@@ -14,9 +14,12 @@ import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import { useCommonStyles } from '@/theme/styles'
 import type { BoardPosition } from '@/types/boards'
-import { formatWhiteScore } from '@/utils/chess/analysis/formatScore'
+import { describeWhiteScore } from '@/utils/chess/analysis/explanations'
+import { formatEvalLoss, formatWhiteScore } from '@/utils/chess/analysis/formatScore'
 import { gameResultDescriptions } from '@/utils/chess/game/gameResultDescription'
 import formatLabel from '@/utils/formatLabel'
+
+import EvaluationHeading from './EvaluationHeading'
 
 type Props = ReturnType<typeof useBoardAnalysis> & {
   position: BoardPosition
@@ -70,7 +73,7 @@ const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: Ca
           variant='labelMedium'
           style={commonStyles.evaluationPill}
         >
-          {formatWhiteScore(line.score, position.turn)}
+          {`After this move: ${formatWhiteScore(line.score, position.turn)}`}
         </Text>
       </View>
 
@@ -79,9 +82,13 @@ const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: Ca
           variant='labelMedium'
           style={[commonStyles.evaluationPill, { alignSelf: 'flex-start' }]}
         >
-          {`Drop: ${(lossCp / 100).toFixed(2)} pawns`}
+          {formatEvalLoss(lossCp)}
         </Text>
       ) : null}
+
+      <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+        {describeWhiteScore(line.score, position.turn)}
+      </Text>
 
       <Text variant='bodySmall'>{line.description}</Text>
 
@@ -126,6 +133,7 @@ const SuggestionCard = ({ line, index, grade, lossCp, position, onPlayMove }: Ca
         </ScrollView>
 
         <IconButton
+          testID={`analysis-play-${line.rank}`}
           variant='raised'
           icon={({ size, color }) => <VectorIcon name='play' size={size} color={color} />}
           style={{
@@ -178,9 +186,6 @@ const MovesByGrade = ({
 }
 
 const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPlayMove }: Props) => {
-  const theme = useAppTheme()
-  const { colors } = theme
-
   if (position.noLegalMoves) {
     const reason = position.checkmate ? 'checkmate' : 'stalemate'
 
@@ -197,9 +202,7 @@ const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPla
 
   return (
     <RaisedPanel>
-      <Text variant='titleMedium' style={{ color: colors.onSurfaceVariant }}>
-        Suggested moves
-      </Text>
+      <EvaluationHeading title='Suggested moves' />
 
       {snapshot.status === 'error' || rejected ? (
         <ErrorView
@@ -222,6 +225,7 @@ const AnalysisPanel = ({ snapshot, explanation, rejected, retry, position, onPla
             <SuggestionCard
               key={line.rank}
               line={line}
+              lossCp={line.lossCp}
               index={index}
               position={position}
               onPlayMove={onPlayMove}

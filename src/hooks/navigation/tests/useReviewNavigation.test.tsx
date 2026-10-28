@@ -5,11 +5,18 @@ import useReviewNavigation from '@/hooks/navigation/useReviewNavigation'
 
 const mockNavigate = jest.fn()
 let mockTab = 'Boards'
+let mockRootRoute = 'HomeTabs'
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     navigate: mockNavigate,
-    getRootState: () => ({ index: 0, routes: [{ name: mockTab }] }),
+    getState: () => ({
+      index: mockRootRoute === 'HomeTabs' ? 0 : 1,
+      routes: [
+        { name: 'HomeTabs', state: { index: 0, routes: [{ name: mockTab }] } },
+        { name: 'GameReview' },
+      ],
+    }),
   }),
 }))
 
@@ -17,6 +24,7 @@ let changeAppState: (state: AppStateStatus) => void
 
 beforeEach(() => {
   mockTab = 'Boards'
+  mockRootRoute = 'HomeTabs'
   AppState.currentState = 'active'
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
     changeAppState = state => {
@@ -46,26 +54,32 @@ it('waits for the Review tab to appear and consumes each entry once with a fresh
   const { result } = await renderHook(() => useReviewNavigation(() => true))
 
   await act(() => result.current.openReview('game'))
-  expect(mockNavigate.mock.calls).toEqual([['Review']])
+  expect(mockNavigate.mock.calls).toEqual([
+    ['HomeTabs', { screen: 'Review', params: { screen: 'ReviewGames', pop: true } }],
+  ])
   await act(() => appeared(result.current))
   mockTab = 'Review'
   await act(() => appeared(result.current, true))
   expect(mockNavigate).toHaveBeenCalledTimes(1)
   await act(() => appeared(result.current))
-  expect(mockNavigate).toHaveBeenLastCalledWith('Review', {
-    screen: 'GameReview',
-    params: { boardId: 'game', entryIntent: '10' },
-    initial: false,
+  expect(mockNavigate).toHaveBeenLastCalledWith('GameReview', {
+    boardId: 'game',
+    entryIntent: '10',
   })
 
   await act(() => appeared(result.current))
   expect(mockNavigate).toHaveBeenCalledTimes(2)
+  mockRootRoute = 'GameReview'
+  await act(() => result.current.reviewListeners.blur?.({ type: 'blur', target: 'Review-tab' }))
+  await act(() => appeared(result.current))
+  expect(mockNavigate).toHaveBeenCalledTimes(2)
+
+  mockRootRoute = 'HomeTabs'
   now.mockReturnValue(20)
   await act(() => result.current.openReview('game'))
-  expect(mockNavigate).toHaveBeenLastCalledWith('Review', {
-    screen: 'GameReview',
-    params: { boardId: 'game', entryIntent: '20' },
-    initial: false,
+  expect(mockNavigate).toHaveBeenLastCalledWith('GameReview', {
+    boardId: 'game',
+    entryIntent: '20',
   })
 })
 
@@ -92,7 +106,9 @@ it.each(['eligibility', 'blur', 'background'])(
     mockTab = 'Review'
     await act(() => appeared(result.current))
     await act(() => appeared(result.current))
-    expect(mockNavigate.mock.calls).toEqual([['Review']])
+    expect(mockNavigate.mock.calls).toEqual([
+      ['HomeTabs', { screen: 'Review', params: { screen: 'ReviewGames', pop: true } }],
+    ])
   }
 )
 

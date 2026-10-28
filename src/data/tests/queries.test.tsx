@@ -21,6 +21,25 @@ import createCommands from '../commands'
 import { readActiveBoard } from '../queries'
 import openChessDatabase from '../startup'
 
+const mockScheduled: { work: () => void; cancel: jest.Mock }[] = []
+
+jest.mock('@/utils/scheduleAfterPaint', () => ({
+  __esModule: true,
+  default: (work: () => void) => {
+    const cancel = jest.fn()
+    mockScheduled.push({ work, cancel })
+
+    return cancel
+  },
+}))
+
+const finishScheduled = async () => {
+  while (mockScheduled.length) {
+    const task = mockScheduled.shift()!
+    await act(() => task.work())
+  }
+}
+
 const mockListeners = new Set<(event: DatabaseChangeEvent) => void>()
 
 jest.mock('expo-sqlite', () => ({
@@ -39,6 +58,7 @@ let connection: ChessConnection
 
 beforeEach(async () => {
   jest.clearAllMocks()
+  mockScheduled.length = 0
   database = createExpoClient()
   await migrate(database.db, migrations)
   commands = createCommands(database.db)
@@ -272,6 +292,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     { wrapper, initialProps: { boardId: first } }
   )
 
+  await finishScheduled()
   expect(result.current.data).toMatchObject({
     boardId: first,
     board: { id: first, gameStatus: { finished: true } },
@@ -280,17 +301,20 @@ test('one selected review snapshot gates board identity, watches every resource 
   })
 
   await rerender({ boardId: second })
+  await finishScheduled()
   expect(seen.some(item => item.requested === second && item.loaded === first)).toBe(false)
 
   const snapshot = result.current.data
 
   await rerender({ boardId: second })
+  await finishScheduled()
   expect(result.current.data).toBe(snapshot)
   await act(() => {
     commands.activateBoard(first)
     commands.setAnalysisProfile('deep')
     notify('settings')
   })
+  await finishScheduled()
 
   expect(result.current.data).toMatchObject({
     boardId: second,
@@ -302,6 +326,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     commands.renameBoard(second, 'Renamed')
     notify('boards')
   })
+  await finishScheduled()
 
   expect(result.current.data?.board?.name).toBe('Renamed')
   await act(() => {
@@ -314,18 +339,21 @@ test('one selected review snapshot gates board identity, watches every resource 
 
     notify('moves')
   })
+  await finishScheduled()
 
   expect(result.current.data?.board?.moves).toEqual(['d2d4', 'd7d5'])
   await act(() => {
     commands.setCursor(second, 0)
     notify('boards')
   })
+  await finishScheduled()
 
   expect(result.current.data?.board).toMatchObject({ cursor: 0, moves: ['d2d4', 'd7d5'] })
   await act(() => {
     database.native.prepare('DELETE FROM moves WHERE board_id = ? AND ply = 1').run(second)
     notify('moves')
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('error')
   expect(result.current.data).toBeUndefined()
@@ -334,6 +362,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     database.native.prepare('INSERT INTO moves VALUES (?, 1, ?)').run(second, 'd2d4')
     result.current.retry()
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('ready')
   expect(result.current.data?.board).toMatchObject({ cursor: 0, moves: ['d2d4', 'd7d5'] })
@@ -344,6 +373,7 @@ test('one selected review snapshot gates board identity, watches every resource 
 
     notify('game_metadata')
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('error')
   expect(result.current.data).toBeUndefined()
@@ -354,12 +384,14 @@ test('one selected review snapshot gates board identity, watches every resource 
 
     result.current.retry()
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('ready')
   await act(() => {
-    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(second, '{')
+    database.native.prepare('INSERT INTO game_reviews VALUES (?, ?)').run(second, '')
     notify('game_reviews')
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('error')
   expect(result.current.data).toBeUndefined()
@@ -367,6 +399,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     database.native.prepare('DELETE FROM game_reviews WHERE board_id = ?').run(second)
     result.current.retry()
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('ready')
   expect(result.current.data?.review).toBeNull()
@@ -374,6 +407,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     commands.deleteBoard(second)
     notify('boards')
   })
+  await finishScheduled()
 
   expect(result.current.status).toBe('ready')
   expect(result.current.data).toMatchObject({
@@ -382,6 +416,7 @@ test('one selected review snapshot gates board identity, watches every resource 
     metadata: null,
     review: null,
   })
+  await finishScheduled()
 
   expect(readActiveBoard(database.db)?.id).toBe(first)
 })
@@ -523,4 +558,47 @@ test('unreadable feedback settings expose no opt-ins and retry reads the committ
   expect(result.current.status).toBe('ready')
   expect(result.current.data).toMatchObject({ moveSounds: false, moveHaptics: false })
   expect(database.native.prepare('SELECT total_changes() AS count').get()).toEqual(before)
+})
+
+test('deferred query reads after paint and rejects interrupted snapshot generations', async () => {
+  let value = 1
+  const read = jest.fn(() => value)
+  const prepare = function* (snapshot: number) {
+    yield
+    yield
+
+    return snapshot
+  }
+
+  const tables = ['boards']
+  let now = 0
+  jest.spyOn(performance, 'now').mockImplementation(() => (now += 10))
+  const { result, unmount } = await renderHook(() => useDatabaseQuery(read, tables, prepare), {
+    wrapper,
+  })
+
+  expect(read).not.toHaveBeenCalled()
+  expect(result.current.status).toBe('loading')
+  await act(() => mockScheduled.shift()!.work())
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(result.current.status).toBe('loading')
+  const interrupted = mockScheduled.shift()!
+
+  await act(() => {
+    value = 2
+    notify('boards')
+  })
+  expect(interrupted.cancel).toHaveBeenCalled()
+  await act(() => interrupted.work())
+  expect(result.current.status).toBe('loading')
+  await finishScheduled()
+  expect(result.current.data).toBe(2)
+
+  await act(() => result.current.retry())
+  const abandoned = mockScheduled.shift()!
+  await unmount()
+  expect(abandoned.cancel).toHaveBeenCalled()
+  await act(() => abandoned.work())
+  expect(read).toHaveBeenCalledTimes(2)
+  jest.restoreAllMocks()
 })

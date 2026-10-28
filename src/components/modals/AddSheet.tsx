@@ -90,7 +90,7 @@ const AddSheet = forwardRef<
                 onSelected('review')
               }
             }}
-            leftItem={{ type: 'icon', icon: 'chess-knight' }}
+            leftItem={{ type: 'icon', icon: 'magnify' }}
             showChevron
           />
         </View>
