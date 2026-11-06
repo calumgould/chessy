@@ -8,7 +8,13 @@ import {
   booleanSettingSchema,
   moveFeedbackSettingSchema,
 } from '@/schemas/settings'
-import type { MoveInput, ResignInput, BoardOrientation, BoardPlayers } from '@/types/boards'
+import type {
+  MoveInput,
+  ResignInput,
+  CheckmateConfirmationInput,
+  BoardOrientation,
+  BoardPlayers,
+} from '@/types/boards'
 import type { ChessDatabase } from '@/types/database'
 import type { GameReview, ValidatedGameReview } from '@/types/games'
 import type { DeepReadonly } from '@/types/readonly'
@@ -350,6 +356,56 @@ const createCommands = (db: ChessDatabase) => ({
     )
   },
 
+  confirmCheckmate(input: CheckmateConfirmationInput): boolean {
+    return db.transaction(
+      tx => {
+        const board = readBoard(tx, input.boardId)
+
+        if (
+          !board ||
+          readSettingsRow(tx).activeBoardId !== input.boardId ||
+          positionKey(board) !== input.positionKey
+        ) {
+          throw createChessyError(
+            'command.stale',
+            'The board changed. Check the final move again.',
+            {
+              userMessage: 'The board changed. Check the final move again.',
+            }
+          )
+        }
+
+        if (board.cursor !== board.moves.length || board.gameStatus.reason !== 'checkmate') {
+          throw createChessyError(
+            'command.invalid',
+            'Go to the final checkmate to complete this game.',
+            {
+              userMessage: 'Go to the final checkmate to complete this game.',
+            }
+          )
+        }
+
+        const row = requireBoardRow(tx, board.id)
+
+        if (row.checkmateConfirmed) return false
+
+        if (isGameCompleted(board)) {
+          throw createChessyError('command.invalid', 'This game is already finished.', {
+            userMessage: 'This game is already finished.',
+          })
+        }
+
+        tx.update(boards)
+          .set({ checkmateConfirmed: true, updatedAt: updatedAt(row.updatedAt) })
+          .where(eq(boards.id, board.id))
+          .run()
+
+        return true
+      },
+      { behavior: 'immediate' }
+    )
+  },
+
   resignBoard(input: ResignInput): boolean {
     if (input.resignedSide !== 'white' && input.resignedSide !== 'black') {
       throw createChessyError('command.invalid', 'Choose White or Black to resign.', {
@@ -383,7 +439,7 @@ const createCommands = (db: ChessDatabase) => ({
           return false
         }
 
-        if (isGameCompleted(board)) {
+        if (board.gameStatus.finished) {
           throw createChessyError('command.invalid', 'This game is already finished.', {
             userMessage: 'This game is already finished.',
           })

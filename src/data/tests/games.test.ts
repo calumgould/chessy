@@ -453,6 +453,10 @@ test('review list unions imports and finished manual games using full history an
     move(manualMate, uci)
   }
 
+  commands.confirmCheckmate({
+    boardId: manualMate,
+    positionKey: positionKey(readBoard(database.db, manualMate)!),
+  })
   commands.setCursor(manualMate, 0)
   commands.setOrientation(manualMate, 'black')
   commands.setCursor(importedMate, 1)

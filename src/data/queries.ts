@@ -124,6 +124,14 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
   }
 
   const moves = row.moves.map(move => move.uci)
+  const gameStatus = getGameStatus(
+    moves,
+    row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined,
+    row.resignedSide
+  )
+  const completed =
+    gameStatus.finished &&
+    (gameStatus.reason !== 'checkmate' || row.checkmateConfirmed || row.gameMetadata !== null)
 
   return {
     id: row.id,
@@ -135,11 +143,8 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     moves,
-    gameStatus: getGameStatus(
-      moves,
-      row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined,
-      row.resignedSide
-    ),
+    gameStatus,
+    completed,
   }
 }
 

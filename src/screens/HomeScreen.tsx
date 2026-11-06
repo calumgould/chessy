@@ -11,6 +11,7 @@ import EmptyView from '@/components/common/EmptyView'
 import ErrorView from '@/components/common/ErrorView'
 import LoadingView from '@/components/common/LoadingView'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
+import useBoardDeletion from '@/hooks/data/useBoardDeletion'
 import useBoardSummaries from '@/hooks/data/useBoardSummaries'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useAppTheme from '@/hooks/theme/useAppTheme'
@@ -24,6 +25,10 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   const summaries = useBoardSummaries()
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
+  const deletion = useBoardDeletion(
+    summaries.data,
+    id => databaseMutation.run(() => commands.deleteBoard(id)).ok
+  )
 
   const [edit, setEdit] = useState<BoardSummary | null>(null)
 
@@ -65,7 +70,9 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
     )
   }
 
-  const boards = summaries.data.map((board, index) => ({ board, index }))
+  const boards = summaries.data
+    .filter(board => !deletion.hiddenIds.includes(board.id))
+    .map((board, index) => ({ board, index }))
   const sections = [
     {
       key: 'in-progress',
@@ -91,9 +98,8 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
       return
     }
 
-    if (databaseMutation.run(() => commands.deleteBoard(edit.id)).ok) {
-      setEdit(null)
-    }
+    deletion.remove(edit.id)
+    setEdit(null)
   }
 
   return (

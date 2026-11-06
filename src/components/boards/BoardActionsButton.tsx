@@ -18,7 +18,6 @@ import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardOrientation, ResignInput } from '@/types/boards'
 import { positionKey } from '@/utils/chess/board/position'
-import { isGameCompleted } from '@/utils/chess/board/status'
 import formatLabel from '@/utils/formatLabel'
 
 type Props = {
@@ -81,7 +80,7 @@ const BoardActionsButton = ({ board }: Props) => {
       !board.data ||
       pending.current ||
       board.data.cursor !== board.data.moves.length ||
-      isGameCompleted(board.data)
+      board.data.gameStatus.finished
     )
       return
 
@@ -104,7 +103,7 @@ const BoardActionsButton = ({ board }: Props) => {
       board.status !== 'ready' ||
       !board.data ||
       board.data.id !== confirmation?.boardId ||
-      isGameCompleted(board.data) ||
+      board.data.gameStatus.finished ||
       board.data.cursor !== board.data.moves.length
     )
       return
@@ -276,7 +275,7 @@ const BoardActionsButton = ({ board }: Props) => {
                 !board.data ||
                 board.data.id !== confirmation?.boardId ||
                 board.data.cursor !== board.data.moves.length ||
-                isGameCompleted(board.data)
+                board.data.gameStatus.finished
               }
               onPress={confirmResignation}
             >

@@ -14,6 +14,7 @@ import MoveGradeOverlay from '@/components/chess/board/MoveGradeOverlay'
 import { stauntyPieceRenderers } from '@/components/chess/board/StauntyPieces'
 import HistoryControls from '@/components/chess/history/HistoryControls'
 import MoveHistory from '@/components/chess/history/MoveHistory'
+import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
 import VectorIcon from '@/components/common/VectorIcon'
 import SuggestedMovesModal from '@/components/modals/SuggestedMovesModal'
@@ -51,8 +52,16 @@ const BoardContent = ({
     if (!focused) suggestions.current?.dismiss()
   }, [focused])
 
-  const { position, readOnly, analysis, interaction, changeCursor, flipBoard, playSuggestedMove } =
-    useBoardController(board, settings, onFeedback)
+  const {
+    position,
+    readOnly,
+    analysis,
+    interaction,
+    changeCursor,
+    completeGame,
+    flipBoard,
+    playSuggestedMove,
+  } = useBoardController(board, settings, onFeedback)
 
   const { selected, targets, promotionVisible, activateSquare, promote, cancelPromotion } =
     interaction
@@ -238,6 +247,12 @@ const BoardContent = ({
             <Text variant='bodyMedium'>Fifty-move rule · A draw can be claimed.</Text>
           ) : null}
         </ScrollView>
+
+        {position.checkmate && board.cursor === board.moves.length && !readOnly ? (
+          <Button testID='complete-game' variant='raised' onPress={completeGame}>
+            Complete game
+          </Button>
+        ) : null}
 
         <MoveHistory key={board.id} board={board} onCursor={changeCursor} compact />
 

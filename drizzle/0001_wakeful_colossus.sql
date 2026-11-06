@@ -1,0 +1,1 @@
+ALTER TABLE `boards` ADD `checkmate_confirmed` integer DEFAULT false NOT NULL;

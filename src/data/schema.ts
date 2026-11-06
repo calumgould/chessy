@@ -9,6 +9,9 @@ export const boards = sqliteTable(
     whitePlayer: text('white_player'),
     blackPlayer: text('black_player'),
     resignedSide: text('resigned_side', { enum: ['white', 'black'] }),
+    checkmateConfirmed: integer('checkmate_confirmed', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     cursor: integer('cursor').notNull().default(0),
     orientation: text('orientation', { enum: ['white', 'black'] })
       .notNull()

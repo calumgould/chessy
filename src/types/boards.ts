@@ -59,15 +59,22 @@ export type BoardRecord = Partial<BoardPlayers> & {
   createdAt: number
   updatedAt: number
   gameStatus?: GameStatus
+  completed?: boolean
 }
 
-export type SavedBoardRecord = BoardRecord & BoardPlayers & { gameStatus: GameStatus }
+export type SavedBoardRecord = BoardRecord &
+  BoardPlayers & {
+    gameStatus: GameStatus
+    completed: boolean
+  }
 
 export type ResignInput = {
   boardId: string
   positionKey: string
   resignedSide: BoardOrientation
 }
+
+export type CheckmateConfirmationInput = { boardId: string; positionKey: string }
 
 export type MoveInput = { boardId: string; positionKey: string; uci: string }
 

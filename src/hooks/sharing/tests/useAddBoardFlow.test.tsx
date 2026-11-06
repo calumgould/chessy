@@ -11,6 +11,7 @@ const game: ReviewGameSummary = {
   whitePlayer: null,
   blackPlayer: null,
   resignedSide: null,
+  checkmateConfirmed: false,
   cursor: 1,
   orientation: 'white',
   createdAt: 1,

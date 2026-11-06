@@ -1,0 +1,364 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "384df271-cf70-41af-95ef-fc34ee635bf8",
+  "prevId": "6b6134d9-04da-4764-8125-de6203f745fc",
+  "tables": {
+    "boards": {
+      "name": "boards",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "white_player": {
+          "name": "white_player",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "black_player": {
+          "name": "black_player",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resigned_side": {
+          "name": "resigned_side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "checkmate_confirmed": {
+          "name": "checkmate_confirmed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "cursor": {
+          "name": "cursor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "orientation": {
+          "name": "orientation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'white'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "current_fen": {
+          "name": "current_fen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_move_san": {
+          "name": "last_move_san",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "boards_creation_order": {
+          "name": "boards_creation_order",
+          "columns": ["created_at", "id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "boards_name": {
+          "name": "boards_name",
+          "value": "length(trim(\"boards\".\"name\")) > 0"
+        },
+        "boards_cursor": {
+          "name": "boards_cursor",
+          "value": "\"boards\".\"cursor\" >= 0"
+        },
+        "boards_orientation": {
+          "name": "boards_orientation",
+          "value": "\"boards\".\"orientation\" in ('white', 'black')"
+        },
+        "boards_timestamps": {
+          "name": "boards_timestamps",
+          "value": "\"boards\".\"updated_at\" >= \"boards\".\"created_at\""
+        }
+      }
+    },
+    "game_metadata": {
+      "name": "game_metadata",
+      "columns": {
+        "board_id": {
+          "name": "board_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "headers_json": {
+          "name": "headers_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "game_metadata_board_id_boards_id_fk": {
+          "name": "game_metadata_board_id_boards_id_fk",
+          "tableFrom": "game_metadata",
+          "tableTo": "boards",
+          "columnsFrom": ["board_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "game_reviews": {
+      "name": "game_reviews",
+      "columns": {
+        "board_id": {
+          "name": "board_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "review_json": {
+          "name": "review_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "game_reviews_board_id_boards_id_fk": {
+          "name": "game_reviews_board_id_boards_id_fk",
+          "tableFrom": "game_reviews",
+          "tableTo": "boards",
+          "columnsFrom": ["board_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "moves": {
+      "name": "moves",
+      "columns": {
+        "board_id": {
+          "name": "board_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ply": {
+          "name": "ply",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "uci": {
+          "name": "uci",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "moves_board_id_boards_id_fk": {
+          "name": "moves_board_id_boards_id_fk",
+          "tableFrom": "moves",
+          "tableTo": "boards",
+          "columnsFrom": ["board_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "moves_board_id_ply_pk": {
+          "columns": ["board_id", "ply"],
+          "name": "moves_board_id_ply_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "moves_ply": {
+          "name": "moves_ply",
+          "value": "\"moves\".\"ply\" > 0"
+        }
+      }
+    },
+    "settings": {
+      "name": "settings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "active_board_id": {
+          "name": "active_board_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "analysis_profile": {
+          "name": "analysis_profile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'standard'"
+        },
+        "autoplay_interval_ms": {
+          "name": "autoplay_interval_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 500
+        },
+        "move_sounds": {
+          "name": "move_sounds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "move_haptics": {
+          "name": "move_haptics",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "show_suggestion_arrow": {
+          "name": "show_suggestion_arrow",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "settings_active_board_id_boards_id_fk": {
+          "name": "settings_active_board_id_boards_id_fk",
+          "tableFrom": "settings",
+          "tableTo": "boards",
+          "columnsFrom": ["active_board_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "settings_singleton": {
+          "name": "settings_singleton",
+          "value": "\"settings\".\"id\" = 1"
+        },
+        "settings_profile": {
+          "name": "settings_profile",
+          "value": "\"settings\".\"analysis_profile\" in ('quick', 'standard', 'deep')"
+        },
+        "settings_autoplay_interval": {
+          "name": "settings_autoplay_interval",
+          "value": "\"settings\".\"autoplay_interval_ms\" between 250 and 2000 and \"settings\".\"autoplay_interval_ms\" % 250 = 0"
+        },
+        "settings_sounds": {
+          "name": "settings_sounds",
+          "value": "\"settings\".\"move_sounds\" in (0, 1)"
+        },
+        "settings_haptics": {
+          "name": "settings_haptics",
+          "value": "\"settings\".\"move_haptics\" in (0, 1)"
+        },
+        "settings_arrow": {
+          "name": "settings_arrow",
+          "value": "\"settings\".\"show_suggestion_arrow\" in (0, 1)"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

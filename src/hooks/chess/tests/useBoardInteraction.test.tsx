@@ -140,6 +140,43 @@ test.each(['declared', 'checkmate'] as const)(
   }
 )
 
+test('unconfirmed local mate permits a rewound alternative but confirmation locks selections', async () => {
+  for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
+    commands.playMove({ boardId, positionKey: positionKey(readBoard(database.db, boardId)!), uci })
+  }
+
+  commands.setCursor(boardId, 2)
+
+  const board = readBoard(database.db, boardId)!
+  const { result } = await renderHook(() => useBoardInteraction(board, getBoardPosition(board)), {
+    wrapper,
+  })
+
+  await act(() => result.current.activateSquare(activate('b1')))
+  expect(result.current.targets).toContain('c3')
+  await act(() => result.current.activateSquare(activate('c3')))
+  expect(readBoard(database.db, boardId)?.moves).toEqual(['f2f3', 'e7e5', 'b1c3'])
+
+  commands.setCursor(boardId, 2)
+
+  for (const uci of ['g2g4', 'd8h4']) {
+    commands.playMove({ boardId, positionKey: positionKey(readBoard(database.db, boardId)!), uci })
+  }
+
+  commands.confirmCheckmate({ boardId, positionKey: positionKey(readBoard(database.db, boardId)!) })
+  commands.setCursor(boardId, 2)
+
+  const confirmed = readBoard(database.db, boardId)!
+  const locked = await renderHook(
+    () => useBoardInteraction(confirmed, getBoardPosition(confirmed)),
+    { wrapper }
+  )
+
+  await act(() => locked.result.current.activateSquare(activate('b1')))
+  expect(locked.result.current.selected).toBeNull()
+  expect(locked.result.current.targets).toEqual([])
+})
+
 test('suggestion commands retain their analyzed key rather than using the current legal position', async () => {
   const analyzedIdentity = { boardId, positionKey: positionKey(readBoard(database.db, boardId)!) }
 

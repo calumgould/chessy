@@ -401,6 +401,31 @@ test.each(['declared', 'legal'] as const)(
   }
 )
 
+test('pending local mate is terminal at the end but analyzes its rewound history until confirmed', async () => {
+  const current: BoardRecord = {
+    ...board,
+    moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
+    cursor: 4,
+    completed: false,
+    gameStatus: { finished: true, result: '0-1', reason: 'checkmate' },
+  }
+  const { result, rerender } = await renderHook(
+    ({ saved }: { saved: BoardRecord }) => useBoardAnalysis(saved, saved.cursor === 4, 'quick'),
+    { initialProps: { saved: current } }
+  )
+
+  expect(analyze).not.toHaveBeenCalled()
+  expect(result.current.snapshot.status).toBe('idle')
+  await rerender({ saved: { ...current, cursor: 2 } })
+  expect(analyze).toHaveBeenCalledTimes(1)
+  expect(analyze.mock.calls[0][1]).toEqual(['f2f3', 'e7e5'])
+  await rerender({ saved: current })
+  expect(analyze.mock.calls[0][3].aborted).toBe(true)
+  expect(result.current.snapshot.status).toBe('idle')
+  await rerender({ saved: { ...current, completed: true, cursor: 2 } })
+  expect(analyze).toHaveBeenCalledTimes(1)
+})
+
 test('a newly committed result cancels the exact live owner and hides completed evidence', async () => {
   const finish = pending()
   const { result, rerender } = await renderHook(

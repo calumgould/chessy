@@ -10,7 +10,6 @@ import LoadingView from '@/components/common/LoadingView'
 import type useActiveBoard from '@/hooks/data/useActiveBoard'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { BoardOrientation } from '@/types/boards'
-import { isGameCompleted } from '@/utils/chess/board/status'
 
 const BoardActionsModal = forwardRef<
   GorhomBottomSheetModal,
@@ -44,10 +43,10 @@ const BoardActionsModal = forwardRef<
             label='Edit board details'
             onPress={onRename}
             leftItem={{ type: 'icon', icon: 'pencil-outline' }}
-            showDivider={!isGameCompleted(saved)}
+            showDivider={!saved.gameStatus.finished}
           />
 
-          {!isGameCompleted(saved) ? (
+          {!saved.gameStatus.finished ? (
             <>
               <ActionListItem
                 label='White resigns'

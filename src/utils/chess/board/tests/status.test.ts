@@ -60,6 +60,8 @@ test('completion uses the full saved line without status and honors supplied sta
   const board = { moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], cursor: 0 }
 
   expect(isGameCompleted(board)).toBe(true)
+  expect(isGameCompleted({ ...board, completed: false })).toBe(false)
+  expect(isGameCompleted({ gameStatus: getGameStatus(board.moves), completed: false })).toBe(false)
   expect(isGameCompleted({ moves: ['e2e4'] })).toBe(false)
   expect(isGameCompleted({ ...board, gameStatus: getGameStatus([]) })).toBe(false)
 

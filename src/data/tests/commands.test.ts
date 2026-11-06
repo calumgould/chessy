@@ -145,13 +145,15 @@ test('cursor preserves redo and branching truncates only the selected board with
   })
 })
 
-test('completion follows the saved history end and prevents branching from earlier history', () => {
+test('confirmed completion follows the saved history end and prevents branching from earlier history', () => {
   const id = commands.createBoard('Finished')
 
   for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
     move(uci)
   }
 
+  expect(readBoardSummaries(database.db)[0]).toMatchObject({ id, completed: false })
+  commands.confirmCheckmate({ boardId: id, positionKey: positionKey(active()) })
   expect(readBoardSummaries(database.db)[0]).toMatchObject({ id, completed: true })
   commands.setCursor(id, 0)
   expect(readBoardSummaries(database.db)[0]).toMatchObject({

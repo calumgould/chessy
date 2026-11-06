@@ -52,11 +52,14 @@ export const getGameStatus = (
 }
 
 export const isGameCompleted = (
-  game: { gameStatus: GameStatus } | { gameStatus?: GameStatus; moves: readonly string[] }
+  game: { completed?: boolean } & (
+    { gameStatus: GameStatus } | { gameStatus?: GameStatus; moves: readonly string[] }
+  )
 ): boolean =>
-  'moves' in game
+  game.completed ??
+  ('moves' in game
     ? (game.gameStatus ?? getGameStatus(game.moves)).finished
-    : game.gameStatus.finished
+    : game.gameStatus.finished)
 
 export const isReviewPositionTerminal = (chess: Chess): boolean =>
   chess.moves().length === 0 || chess.isInsufficientMaterial()

@@ -43,6 +43,14 @@ const useBoardController = (
     }
   }
 
+  const completeGame = () => {
+    if (!position.checkmate || board.cursor !== board.moves.length || readOnly) return
+
+    databaseMutation.run(() =>
+      commands.confirmCheckmate({ boardId: board.id, positionKey: position.positionKey })
+    )
+  }
+
   const flipBoard = () => {
     const orientation = getOppositeOrientation(board.orientation)
 
@@ -77,6 +85,7 @@ const useBoardController = (
     interaction,
     databaseMutation,
     changeCursor,
+    completeGame,
     flipBoard,
     playSuggestedMove,
   }

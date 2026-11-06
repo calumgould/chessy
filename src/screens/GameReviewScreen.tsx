@@ -2,11 +2,11 @@ import { View } from 'react-native'
 import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
+import GameReviewProgress from '@/components/chess/review/GameReviewProgress'
 import GameReviewResults from '@/components/chess/review/GameReviewResults'
 import Button from '@/components/common/Button'
 import EmptyView from '@/components/common/EmptyView'
 import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
 import useGameReviewRunner from '@/hooks/chess/useGameReviewRunner'
 import usePreparedReview from '@/hooks/chess/usePreparedReview'
 import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'
@@ -60,24 +60,6 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
     return <ErrorView onRetry={resource.retry} />
   }
 
-  if (
-    resource.status !== 'ready' ||
-    (!preparationFailed && (source.status !== 'ready' || (evidence && !presentation.model)))
-  ) {
-    return (
-      <SafeAreaView
-        edges={{ left: true, right: true, bottom: true }}
-        style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}
-      >
-        <LoadingView
-          illustration='loading-review'
-          title='Loading game review…'
-          description='Reading the game and any saved analysis.'
-        />
-      </SafeAreaView>
-    )
-  }
-
   if (preparationFailed) {
     return (
       <ErrorView
@@ -100,15 +82,34 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
         entry.pending &&
         Boolean(board?.moves.length)))
 
-  const progress = showingProgress
-    ? {
-        ratio: snapshot.progress
-          ? snapshot.progress.completedPositions / snapshot.progress.totalPositions
-          : 0,
-        ply: snapshot.progress?.ply ?? 0,
-        cancel: snapshot.status === 'running' ? runner.cancel : undefined,
-      }
-    : null
+  if (
+    resource.status !== 'ready' ||
+    (!preparationFailed &&
+      (source.status !== 'ready' || (evidence && !presentation.model) || showingProgress))
+  ) {
+    return (
+      <SafeAreaView
+        edges={{ left: true, right: true, bottom: true }}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
+        <GameReviewProgress
+          boardId={boardId}
+          moves={board?.moves ?? []}
+          frames={source.frames}
+          ply={snapshot.progress?.ply ?? (evidence ? board?.moves.length : 0)}
+          ratio={
+            snapshot.progress
+              ? snapshot.progress.completedPositions / snapshot.progress.totalPositions
+              : evidence
+                ? 1
+                : undefined
+          }
+          orientation={board?.orientation}
+          settings={resource.data?.settings}
+        />
+      </SafeAreaView>
+    )
+  }
 
   const message = !board?.moves.length
     ? 'No moves to review.'
@@ -164,7 +165,6 @@ const GameReviewScreen = ({ route }: GameReviewScreenProps) => {
           board={board}
           sourceFrames={source.frames ?? []}
           prepared={presentation.model}
-          progress={progress}
           notice={renderNotice()}
           saveFailure={
             snapshot.unsavedReview

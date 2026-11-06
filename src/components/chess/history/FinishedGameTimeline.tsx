@@ -2,13 +2,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
-import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
 import SourceBoard from '@/components/chess/board/SourceBoard'
+import GameReviewProgress from '@/components/chess/review/GameReviewProgress'
 import Button from '@/components/common/Button'
 import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
 import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'
 import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
 import useGameReviewPresence from '@/hooks/data/useGameReviewPresence'
@@ -91,11 +90,12 @@ const FinishedGameTimeline = ({
 
   if (review.status !== 'ready' || preparation.status !== 'ready' || !frame) {
     return (
-      <View style={{ alignItems: 'center' }}>
-        <LoadingView />
-
-        <Text>Opening game…</Text>
-      </View>
+      <GameReviewProgress
+        boardId={board.id}
+        moves={board.moves}
+        frames={frames}
+        orientation={orientation}
+      />
     )
   }
 
