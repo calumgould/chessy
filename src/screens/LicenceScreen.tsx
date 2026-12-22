@@ -18,7 +18,7 @@ import { acknowledgementSections, documentSections } from '@/utils/licences/docu
 const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
   const { colors } = useAppTheme()
   const id = route.params.id
-  const isAcknowledgements = id === 'software'
+  const isThirdPartyNotices = id === 'software'
   const notice = licences.entries.find(item => item.id === id)
   const documentId = id.startsWith('document:') ? id.slice('document:'.length) : null
   const document = documentId ? licences.documents[documentId] : undefined
@@ -26,15 +26,15 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
     documentId === 'gpl-3.0'
       ? 'GNU GPL v3'
       : licences.entries.flatMap(item => item.documents).find(item => item.id === documentId)?.title
-  const title = isAcknowledgements
-    ? 'Acknowledgements'
+  const title = isThirdPartyNotices
+    ? 'Third-party notices'
     : (notice?.title ?? documentTitle ?? 'Licence')
 
   useLayoutEffect(() => {
     navigation.setOptions({ title })
   }, [navigation, title])
 
-  if (!isAcknowledgements && !notice && !document) {
+  if (!isThirdPartyNotices && !notice && !document) {
     return <ErrorView title='Licence unavailable' description='Go back to About and try again.' />
   }
 
@@ -47,11 +47,11 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-      {isAcknowledgements || document ? (
+      {isThirdPartyNotices || document ? (
         <LegendList
           key={id}
           data={
-            isAcknowledgements
+            isThirdPartyNotices
               ? acknowledgementSections(licences.entries.slice(1), licences.documents)
               : documentSections(
                   documentId!,
@@ -134,6 +134,14 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
                   showDivider
                 />
               ))}
+
+              {notice.id === 'chessy' ? (
+                <ActionListItem
+                  label='Third-party notices'
+                  onPress={() => navigation.push('Licence', { id: 'software' })}
+                  showChevron
+                />
+              ) : null}
             </View>
           ) : null}
         </ScrollView>

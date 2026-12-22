@@ -65,12 +65,6 @@ const CreditsScreen = ({ navigation }: CreditsScreenProps) => {
             showChevron
           />
 
-          <ActionListItem
-            label='Acknowledgements'
-            onPress={() => navigation.navigate('Licence', { id: 'software' })}
-            showChevron
-          />
-
           <Divider />
 
           {app.source ? <ExternalLink label='Source code' url={app.source} /> : null}
