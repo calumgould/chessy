@@ -109,7 +109,7 @@ const useGameReviewRunner = (
   }, [])
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       appActive.current = state === 'active'
 
       if (!appActive.current) {
@@ -209,7 +209,7 @@ const useGameReviewRunner = (
       const review = await runGameReview(
         { boardId, sourceMoves: JSON.parse(source) as string[], profile },
         controller.signal,
-        progress => {
+        (progress) => {
           if (current()) {
             setOwned({
               key,

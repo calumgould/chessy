@@ -2,7 +2,8 @@ import { Chess, type Move, type Square } from 'chess.js'
 
 import { uciMoveSchema } from '@/schemas/analysis'
 import type { BoardHistoryEntry, BoardPosition, BoardRecord } from '@/types/boards'
-import { colorToOrientation } from '@/utils/chess/board/orientation'
+
+import { colorToOrientation } from './orientation'
 
 export const visibleMoves = (board: Pick<BoardRecord, 'moves' | 'cursor'>): string[] =>
   board.moves.slice(0, board.cursor)
@@ -43,7 +44,7 @@ export const replayMoves = (moves: readonly string[]): Chess => {
 export const getBoardPosition = (board: BoardRecord): BoardPosition => {
   const chess = replayMoves(visibleMoves(board))
 
-  const legalMoves = chess.moves({ verbose: true }).map(move => ({
+  const legalMoves = chess.moves({ verbose: true }).map((move) => ({
     uci: move.lan,
     from: move.from,
     to: move.to,
@@ -58,7 +59,7 @@ export const getBoardPosition = (board: BoardRecord): BoardPosition => {
     squares: chess
       .board()
       .flat()
-      .filter(piece => piece !== null),
+      .filter((piece) => piece !== null),
     turn: colorToOrientation(chess.turn()),
     legalMoves,
     inCheck: chess.isCheck(),

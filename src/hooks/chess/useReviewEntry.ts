@@ -50,9 +50,9 @@ const useReviewEntry = ({
   }
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
-        setIntent(value => ({ ...value, consumed: true, calculate: false }))
+        setIntent((value) => ({ ...value, consumed: true, calculate: false }))
       }
     })
 

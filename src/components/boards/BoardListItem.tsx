@@ -1,12 +1,12 @@
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable'
-import { TouchableRipple } from 'react-native-paper'
 
-import BoardPreviewRow from '@/components/boards/BoardPreviewRow'
 import BoardPreview from '@/components/chess/board/BoardPreview'
-import VectorIcon from '@/components/common/VectorIcon'
+import { RowAction, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardSummary } from '@/types/boards'
+
+import BoardPreviewRow from './BoardPreviewRow'
 
 type Props = {
   board: BoardSummary
@@ -23,30 +23,19 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
       containerStyle={{ borderRadius: Dimens.radius.medium, overflow: 'hidden' }}
       overshootRight={false}
       renderRightActions={(_progress, _translation, swipeable) => (
-        <TouchableRipple
+        <RowAction
+          variant='destructive'
           testID={`delete-board-${index}`}
           onPress={() => {
             swipeable.close()
             onDelete(board)
           }}
-          style={{
-            justifyContent: 'center',
-            alignItems: 'center',
-            paddingHorizontal: Dimens.padding.large,
-            backgroundColor: colors.error,
-            minWidth: 48,
-          }}
         >
           <VectorIcon name='trash-can-outline' color={colors.onError} />
-        </TouchableRipple>
+        </RowAction>
       )}
     >
-      <TouchableRipple
-        testID={`open-board-${index}`}
-        onPress={() => onOpen(board)}
-        borderless
-        style={{ borderRadius: Dimens.radius.medium }}
-      >
+      <RowAction testID={`open-board-${index}`} onPress={() => onOpen(board)}>
         <BoardPreviewRow
           title={board.name}
           fen={board.currentFen}
@@ -61,7 +50,7 @@ const BoardListItem = ({ board, index, onOpen, onDelete }: Props) => {
             />
           }
         />
-      </TouchableRipple>
+      </RowAction>
     </Swipeable>
   )
 }

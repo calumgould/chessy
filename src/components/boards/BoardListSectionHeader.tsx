@@ -1,7 +1,6 @@
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import VectorIcon from '@/components/common/VectorIcon'
+import { Text, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { VectorIconName } from '@/types/icons'
@@ -28,19 +27,19 @@ const BoardListSectionHeader = ({ title, count, icon, testID }: Props) => {
     >
       <VectorIcon name={icon} color={colors.onSurfaceVariant} />
 
-      <Text variant='titleMedium' style={{ flex: 1, fontWeight: '600' }}>
+      <Text variant='titleMedium' semibold style={{ flex: 1 }}>
         {title}
       </Text>
 
       <Text
         variant='labelLarge'
+        semibold
         style={{
           color: colors.onPrimaryContainer,
           backgroundColor: colors.primaryContainer,
           borderRadius: Dimens.radius.small,
           paddingHorizontal: Dimens.padding.small,
           paddingVertical: Dimens.padding.small / 2,
-          fontWeight: '600',
         }}
       >
         {count}

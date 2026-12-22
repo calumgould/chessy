@@ -33,14 +33,18 @@ const useImportSubmission = ({
   }, [])
 
   useLayoutEffect(() => {
-    if (latest.current.owner !== owner || !ready) cancel()
+    if (latest.current.owner !== owner || !ready) {
+      cancel()
+    }
 
     latest.current = { owner, ready, commit, onCommitted }
   }, [owner, ready, commit, onCommitted, cancel])
 
   useLayoutEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') cancel()
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        cancel()
+      }
     })
 
     return () => {
@@ -56,8 +60,9 @@ const useImportSubmission = ({
       latest.current.owner !== owner ||
       !latest.current.ready ||
       AppState.currentState !== 'active'
-    )
+    ) {
       return
+    }
 
     const submitted = { ...snapshot }
     const work = { cancel: () => {}, started: false }

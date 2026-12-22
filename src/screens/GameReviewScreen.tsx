@@ -1,12 +1,9 @@
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
 import GameReviewProgress from '@/components/chess/review/GameReviewProgress'
 import GameReviewResults from '@/components/chess/review/GameReviewResults'
-import Button from '@/components/common/Button'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
+import { Button, EmptyView, ErrorView, Text } from '@/components/ui'
 import useGameReviewRunner from '@/hooks/chess/useGameReviewRunner'
 import usePreparedReview from '@/hooks/chess/usePreparedReview'
 import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'

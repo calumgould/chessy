@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { ProgressBar } from 'react-native-paper'
 
 import SourceBoard from '@/components/chess/board/SourceBoard'
+import { ProgressBar } from '@/components/ui'
 import useMoveFeedback from '@/hooks/chess/useMoveFeedback'
 import useReviewProgressFeedback from '@/hooks/chess/useReviewProgressFeedback'
 import Dimens from '@/theme/dimens'
@@ -29,13 +29,13 @@ const GameReviewProgress = ({
   settings?: Preferences
 }) => {
   const [initialFrame] = useState(() => createSourceFrameBuilder()(null))
+
   const source = JSON.stringify([boardId, moves, Boolean(frames)])
   const visiblePly = Math.max(0, Math.min(ply, (frames?.length ?? 1) - 1))
   const frame = frames?.[visiblePly] ?? initialFrame
+
   const playFeedback = useMoveFeedback(source, settings)
   useReviewProgressFeedback(source, moves, visiblePly, frame.san, playFeedback)
-
-  const progress = ratio === undefined ? undefined : Math.max(0, Math.min(1, ratio))
 
   return (
     <View
@@ -53,10 +53,7 @@ const GameReviewProgress = ({
         <SourceBoard boardId={`loading-${boardId}`} frame={frame} orientation={orientation} />
       </View>
 
-      <ProgressBar
-        testID='review-loading-bar'
-        {...(progress === undefined ? { indeterminate: true } : { progress })}
-      />
+      <ProgressBar testID='review-loading-bar' ratio={ratio} />
     </View>
   )
 }

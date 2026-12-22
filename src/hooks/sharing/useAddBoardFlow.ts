@@ -5,7 +5,8 @@ import { AppState } from 'react-native'
 import type AddSheet from '@/components/modals/AddSheet'
 import type ImportPgnSheet from '@/components/modals/ImportPgnSheet'
 import type ReviewGamePickerModal from '@/components/modals/ReviewGamePickerModal'
-import useImportFlow from '@/hooks/sharing/useImportFlow'
+
+import useImportFlow from './useImportFlow'
 
 const useAddBoardFlow = ({
   ready,
@@ -39,7 +40,7 @@ const useAddBoardFlow = ({
   const flow = useImportFlow(ready && foreground)
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         selectedReview.current = null
       }
@@ -78,14 +79,14 @@ const useAddBoardFlow = ({
   const addSheetProps: ComponentProps<typeof AddSheet> = {
     ref: sheet,
     reviewUnavailable: reviewsReady && reviewGames.length === 0,
-    onPresentedChange: presented => {
+    onPresentedChange: (presented) => {
       addPresented.current = presented
 
       if (presented && closeAddRequested.current) {
         sheet.current?.dismiss()
       }
     },
-    onSelected: destination => {
+    onSelected: (destination) => {
       if (
         (destination === 'review' && reviewsReady && reviewGames.length === 0) ||
         !flow.selectAdd(destination)
@@ -115,7 +116,7 @@ const useAddBoardFlow = ({
 
   const importSheetProps: ComponentProps<typeof ImportPgnSheet> = {
     ref: importSheet,
-    onPresentedChange: presented => {
+    onPresentedChange: (presented) => {
       importPresented.current = presented
 
       if (presented && closeImportRequested.current) {
@@ -139,14 +140,14 @@ const useAddBoardFlow = ({
     ready &&
     AppState.currentState === 'active' &&
     reviewsReady &&
-    reviewGames.some(game => game.id === boardId)
+    reviewGames.some((game) => game.id === boardId)
 
   const reviewSheetProps: ComponentProps<typeof ReviewGamePickerModal> = {
     ref: reviewSheet,
     games: reviewGames,
     loading: !reviewsReady,
     retry: retryReviews,
-    onSelect: boardId => {
+    onSelect: (boardId) => {
       if (
         flow.mode !== 'review' ||
         !reviewPresented.current ||
@@ -160,7 +161,7 @@ const useAddBoardFlow = ({
       closeReviewRequested.current = true
       reviewSheet.current?.dismiss()
     },
-    onPresentedChange: presented => {
+    onPresentedChange: (presented) => {
       reviewPresented.current = presented
 
       if (presented && closeReviewRequested.current) {

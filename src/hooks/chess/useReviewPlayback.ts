@@ -47,7 +47,7 @@ const useReviewPlayback = (
   }
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', next => {
+    const subscription = AppState.addEventListener('change', (next) => {
       owner.current.foreground = next === 'active'
       setForeground(next === 'active')
 

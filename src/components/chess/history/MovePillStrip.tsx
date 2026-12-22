@@ -1,9 +1,9 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import { useCallback, useEffect, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { Text, TouchableRipple } from 'react-native-paper'
+import { View } from 'react-native'
 
 import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
+import { RowAction, Text } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { MoveGrade } from '@/types/games'
@@ -11,27 +11,9 @@ import formatFigurineSan from '@/utils/chess/history/formatFigurineSan'
 import { getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
 import { getMoveSide } from '@/utils/chess/history/ply'
 
+import MovePairSeparator from './MovePairSeparator'
+
 type MovePill = { ply: number; san: string; visible?: boolean; grade?: MoveGrade }
-
-const MovePairSeparator = ({ leadingItem }: { leadingItem: MovePill }) => {
-  const { colors } = useAppTheme()
-
-  if (getMoveSide(leadingItem.ply) !== 'black') {
-    return null
-  }
-
-  return (
-    <View
-      style={{
-        alignSelf: 'center',
-        height: 20,
-        width: StyleSheet.hairlineWidth,
-        marginHorizontal: Dimens.margin.small / 2,
-        backgroundColor: colors.outlineVariant,
-      }}
-    />
-  )
-}
 
 const MovePillStrip = ({
   moves,
@@ -47,7 +29,8 @@ const MovePillStrip = ({
   const { colors, fonts } = useAppTheme()
 
   const strip = useRef<LegendListRef>(null)
-  const currentIndex = moves.findIndex(move => move.ply === cursor)
+
+  const currentIndex = moves.findIndex((move) => move.ply === cursor)
 
   const scrollToCurrent = useCallback(() => {
     if (currentIndex >= 0) {
@@ -66,7 +49,7 @@ const MovePillStrip = ({
   return (
     <View
       style={{
-        minHeight: 48,
+        minHeight: Dimens.control.history,
         justifyContent: 'center',
         paddingVertical: Dimens.padding.small / 2,
         paddingHorizontal: Dimens.padding.small,
@@ -82,7 +65,7 @@ const MovePillStrip = ({
         horizontal
         data={moves}
         extraData={cursor}
-        keyExtractor={move => String(move.ply)}
+        keyExtractor={(move) => String(move.ply)}
         recycleItems={false}
         initialScrollIndex={{ index: Math.max(0, currentIndex), viewPosition: 0.5 }}
         columnWrapperStyle={{ gap: Dimens.margin.small / 2 }}
@@ -98,12 +81,10 @@ const MovePillStrip = ({
           const color = move.visible === false ? colors.onSurfaceVariant : colors.onSurface
 
           return (
-            <TouchableRipple
-              borderless
+            <RowAction
               disabled={disabled}
               testID={move.ply === 0 ? 'compact-history-start' : `compact-history-${move.ply}`}
               onPress={() => onCursor(move.ply, true)}
-              style={{ borderRadius: Dimens.radius.medium }}
             >
               <View
                 style={{
@@ -115,7 +96,7 @@ const MovePillStrip = ({
                 }}
               >
                 {side === 'white' ? (
-                  <Text variant='bodyLarge' style={{ color: colors.onSurfaceVariant }}>
+                  <Text variant='bodyLarge' tone='muted'>
                     {getMoveNumber(move.ply)}.
                   </Text>
                 ) : null}
@@ -159,7 +140,7 @@ const MovePillStrip = ({
                   />
                 ) : null}
               </View>
-            </TouchableRipple>
+            </RowAction>
           )
         }}
       />

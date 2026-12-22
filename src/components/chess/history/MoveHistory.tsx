@@ -1,15 +1,14 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import MovePillStrip from '@/components/chess/history/MovePillStrip'
-import Button from '@/components/common/Button'
-import EmptyView from '@/components/common/EmptyView'
+import { Button, EmptyView, Text } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { BoardRecord } from '@/types/boards'
 import { getBoardHistory } from '@/utils/chess/board/position'
 import { getMoveNumber } from '@/utils/chess/history/formatMoveLabel'
 import { getMoveSide } from '@/utils/chess/history/ply'
+
+import MovePillStrip from './MovePillStrip'
 
 type Props = {
   board: BoardRecord
@@ -18,11 +17,11 @@ type Props = {
 }
 
 const MoveHistory = ({ board, onCursor, compact = false }: Props) => {
-  const history = useMemo(() => getBoardHistory(board), [board])
-
   const { colors } = useAppTheme()
 
-  const whiteMoves = history.filter(move => getMoveSide(move.ply) === 'white')
+  const history = useMemo(() => getBoardHistory(board), [board])
+
+  const whiteMoves = history.filter((move) => getMoveSide(move.ply) === 'white')
 
   if (compact) {
     const moves = [{ ply: 0, san: 'Start', visible: true }, ...history]
@@ -49,7 +48,7 @@ const MoveHistory = ({ board, onCursor, compact = false }: Props) => {
         />
       ) : null}
 
-      {whiteMoves.map(white => (
+      {whiteMoves.map((white) => (
         <View key={white.ply} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ width: 36, textAlign: 'center' }}>{getMoveNumber(white.ply)}.</Text>
 

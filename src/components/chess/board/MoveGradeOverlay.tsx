@@ -18,7 +18,9 @@ const MoveGradeOverlay = ({
   boardSize: number
   testID?: string
 }) => {
-  if (boardSize <= 0) return null
+  if (boardSize <= 0) {
+    return null
+  }
 
   const size = Math.min(26, boardSize / 16)
 

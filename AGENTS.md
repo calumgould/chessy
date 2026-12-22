@@ -8,6 +8,10 @@ dependencies, permissions or changing storage formats.
 
 - SQLite owns committed boards and preferences. Drizzle queries feed the UI;
   context carries only the stable connection, not a second domain store.
+- Reserve TanStack Query for future server data. Keep remote hooks and cache
+  updates in `src/hooks/<domain>/`, with keys and requests in
+  `src/services/clients/query/<domain>/`. Route requests through a typed API
+  client backed by a shared HTTP client. Do not cache SQLite rows there.
 - Root `ios/` is generated and ignored. Durable native changes belong in
   `app.config.ts` or `modules/chessy-stockfish/`, not generated Xcode files.
 - Native generation, builds, installs, data resets, signing and publication need
@@ -20,6 +24,9 @@ exports named.
 
 ## UI conventions
 
+- Import shared controls from `@/components/ui`. Inside that library, import
+  concrete modules. Keep Paper theme helpers in `@/components/ui/styles` to
+  avoid a cycle between the theme and its controls.
 - Use LegendList or its section-list adapter for virtualized lists, never React
   Native or Gesture Handler FlatList.
 - Keep named sheet modal components in `src/components/modals/`. Screens compose

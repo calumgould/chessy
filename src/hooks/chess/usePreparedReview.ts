@@ -23,10 +23,10 @@ const usePreparedReview = (evidence: ValidatedGameReview | null, frames: SourceF
   } | null>(null)
 
   useLayoutEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         cancelWork.current?.()
-        setAttempt(value => value + 1)
+        setAttempt((value) => value + 1)
       }
 
       setForeground(state === 'active')
@@ -42,8 +42,9 @@ const usePreparedReview = (evidence: ValidatedGameReview | null, frames: SourceF
       !focused ||
       !foreground ||
       (result?.evidence === evidence && result.frames === frames)
-    )
+    ) {
       return
+    }
 
     let cancelled = false
     let cancelTask: (() => void) | undefined
@@ -54,13 +55,17 @@ const usePreparedReview = (evidence: ValidatedGameReview | null, frames: SourceF
     })()
 
     const chunk = () => {
-      if (cancelled) return
+      if (cancelled) {
+        return
+      }
 
       try {
         const start = performance.now()
         let step = steps.next()
 
-        while (!step.done && performance.now() - start < 8) step = steps.next()
+        while (!step.done && performance.now() - start < 8) {
+          step = steps.next()
+        }
 
         if (step.done) {
           setResult({ evidence, frames, model: step.value, failed: false })

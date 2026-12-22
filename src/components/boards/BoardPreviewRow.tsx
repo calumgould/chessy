@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import VectorIcon from '@/components/common/VectorIcon'
+import { Text, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardPlayers } from '@/types/boards'
@@ -30,9 +29,11 @@ const BoardPreviewRow = ({
   moveDetail,
 }: Props) => {
   const { colors } = useAppTheme()
+
   const status = gameStatus.finished ? listGameStatus(gameStatus, fen) : null
   const detail = gameStatus.reason === 'declared' ? null : status?.detail
   const playersLabel = gamePlayersLabel(players)
+
   let backgroundColor = colors.primaryContainer
   let textColor = colors.onPrimaryContainer
 
@@ -60,11 +61,7 @@ const BoardPreviewRow = ({
       </View>
 
       <View style={{ flex: 1, minWidth: 0, gap: Dimens.margin.small }}>
-        <Text
-          variant='titleMedium'
-          numberOfLines={2}
-          style={{ color: colors.onSurface, fontWeight: '600' }}
-        >
+        <Text variant='titleMedium' numberOfLines={2} semibold style={{ color: colors.onSurface }}>
           {title}
         </Text>
 
@@ -78,20 +75,20 @@ const BoardPreviewRow = ({
               backgroundColor,
             }}
           >
-            <Text variant='labelLarge' style={{ fontWeight: '600', color: textColor }}>
+            <Text variant='labelLarge' semibold style={{ color: textColor }}>
               {status.label}
             </Text>
           </View>
         ) : null}
 
         {playersLabel ? (
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             {playersLabel}
           </Text>
         ) : null}
 
         {updatedAt !== undefined ? (
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             {`Updated ${new Date(updatedAt).toLocaleDateString(undefined, {
               day: 'numeric',
               month: 'short',
@@ -101,7 +98,7 @@ const BoardPreviewRow = ({
         ) : null}
 
         {detail || moveDetail ? (
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             {[detail, moveDetail].filter(Boolean).join(' • ')}
           </Text>
         ) : null}

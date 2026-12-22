@@ -2,9 +2,10 @@ import { Chessboard } from '@vibechess/chessboard-native'
 import { memo } from 'react'
 import { View } from 'react-native'
 
-import { stauntyPieceRenderers } from '@/components/chess/board/StauntyPieces'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { BoardOrientation } from '@/types/boards'
+
+import { stauntyPieceRenderers } from './StauntyPieces'
 
 type Props = {
   boardId: string

@@ -1,10 +1,8 @@
 import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
-import { Divider, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import ExternalLink from '@/components/common/ExternalLink'
+import { ActionListItem, Divider, ExternalLink, Text } from '@/components/ui'
 import licences from '@/constants/licences'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -12,6 +10,7 @@ import type { CreditsScreenProps } from '@/types/navigation'
 
 const CreditsScreen = ({ navigation }: CreditsScreenProps) => {
   const { colors } = useAppTheme()
+
   const app = licences.entries[0]
 
   return (
@@ -29,7 +28,7 @@ const CreditsScreen = ({ navigation }: CreditsScreenProps) => {
         <View style={{ gap: Dimens.margin.small }}>
           <Text variant='headlineMedium'>Chessy</Text>
 
-          <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodyMedium' tone='muted'>
             Copyright © 2026 Calum Gould.
           </Text>
 
@@ -40,13 +39,13 @@ const CreditsScreen = ({ navigation }: CreditsScreenProps) => {
         </View>
 
         <View>
-          <Text variant='titleSmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='titleSmall' tone='muted'>
             Made with
           </Text>
 
           {licences.entries
-            .filter(entry => entry.id === 'stockfish' || entry.id === 'pieces')
-            .map(credit => (
+            .filter((entry) => entry.id === 'stockfish' || entry.id === 'pieces')
+            .map((credit) => (
               <ActionListItem
                 key={credit.id}
                 label={credit.title}

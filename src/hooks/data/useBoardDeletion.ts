@@ -12,17 +12,19 @@ const useBoardDeletion = (
   const mounted = useRef(true)
 
   useEffect(() => {
-    if (!boards) return
+    if (!boards) {
+      return
+    }
 
     for (const [id, work] of pending.current) {
-      if (!boards.some(board => board.id === id)) {
+      if (!boards.some((board) => board.id === id)) {
         work.cancel()
         pending.current.delete(id)
       }
     }
 
-    setHiddenIds(previous => {
-      const next = previous.filter(id => pending.current.has(id))
+    setHiddenIds((previous) => {
+      const next = previous.filter((id) => pending.current.has(id))
 
       return next.length === previous.length ? previous : next
     })
@@ -37,14 +39,18 @@ const useBoardDeletion = (
   }, [])
 
   const remove = (id: string) => {
-    if (!boards?.some(board => board.id === id) || pending.current.has(id)) return
+    if (!boards?.some((board) => board.id === id) || pending.current.has(id)) {
+      return
+    }
 
     const work = { cancel: () => {}, started: false }
 
     pending.current.set(id, work)
-    setHiddenIds(previous => [...previous, id])
+    setHiddenIds((previous) => [...previous, id])
     work.cancel = scheduleAfterPaint(() => {
-      if (pending.current.get(id) !== work || work.started) return
+      if (pending.current.get(id) !== work || work.started) {
+        return
+      }
 
       work.started = true
 
@@ -52,7 +58,7 @@ const useBoardDeletion = (
         pending.current.delete(id)
 
         if (mounted.current) {
-          setHiddenIds(previous => previous.filter(hidden => hidden !== id))
+          setHiddenIds((previous) => previous.filter((hidden) => hidden !== id))
         }
       }
     })

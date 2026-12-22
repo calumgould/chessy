@@ -59,7 +59,7 @@ export function* validateGameReviewSteps(value: unknown): Generator<void, Valida
 
     if (
       position.bestMove !== lines[0].pv[0] ||
-      new Set(lines.map(line => line.pv[0])).size !== lines.length
+      new Set(lines.map((line) => line.pv[0])).size !== lines.length
     ) {
       throw new Error('Game review best move does not match its lines')
     }
@@ -72,7 +72,9 @@ const validateGameReview = (value: unknown): ValidatedGameReview => {
   const steps = validateGameReviewSteps(value)
   let step = steps.next()
 
-  while (!step.done) step = steps.next()
+  while (!step.done) {
+    step = steps.next()
+  }
 
   return step.value
 }

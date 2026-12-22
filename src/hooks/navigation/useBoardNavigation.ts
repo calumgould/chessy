@@ -22,7 +22,7 @@ const useBoardNavigation = () => {
 
   const openBoard = () => {
     const state = navigation.getState()
-    const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+    const tabs = state.routes.find((route) => route.name === 'HomeTabs')?.state
     const onBoards =
       state.routes[state.index]?.name === 'HomeTabs' &&
       tabs?.routes[tabs.index ?? 0]?.name === 'Boards'
@@ -56,7 +56,7 @@ const useBoardNavigation = () => {
       }
 
       const state = navigation.getState()
-      const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+      const tabs = state.routes.find((route) => route.name === 'HomeTabs')?.state
 
       if (
         state.routes[state.index]?.name !== 'HomeTabs' ||

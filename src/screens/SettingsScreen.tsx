@@ -2,14 +2,18 @@ import Slider from '@react-native-community/slider'
 import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
-import { Divider, Menu, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import Button from '@/components/common/Button'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
-import VectorIcon from '@/components/common/VectorIcon'
+import {
+  ActionListItem,
+  Button,
+  Divider,
+  ErrorView,
+  LoadingView,
+  SelectField,
+  Text,
+  VectorIcon,
+} from '@/components/ui'
 import stockfish from '@/constants/stockfish'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
@@ -28,13 +32,13 @@ const strengthLabels = {
 } satisfies Record<AnalysisProfile, string>
 
 const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
-  const commands = useBoardCommands()
-  const databaseMutation = useDatabaseMutation()
-  const settings = useSettings()
-
   const { colors } = useAppTheme()
 
-  const [strengthMenuVisible, setStrengthMenuVisible] = useState(false)
+  const settings = useSettings()
+
+  const commands = useBoardCommands()
+  const databaseMutation = useDatabaseMutation()
+
   const [autoplayDraft, setAutoplayDraft] = useState<number | null>(null)
   const [autoplayError, setAutoplayError] = useState<string | null>(null)
 
@@ -52,7 +56,6 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
   }
 
   const changeProfile = (profile: AnalysisProfile) => {
-    setStrengthMenuVisible(false)
     databaseMutation.run(() => commands.setAnalysisProfile(profile))
   }
 
@@ -91,7 +94,7 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
         }}
       >
         <View style={styles.section}>
-          <Text variant='titleMedium' style={styles.heading}>
+          <Text variant='titleMedium' semibold>
             Analysis
           </Text>
 
@@ -103,37 +106,19 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
               disabled
             />
 
-            <Menu
-              visible={strengthMenuVisible}
-              onDismiss={() => setStrengthMenuVisible(false)}
-              anchorPosition='bottom'
-              anchor={
-                <ActionListItem
-                  label='Strength'
-                  leftItem={{ type: 'icon', icon: 'speedometer' }}
-                  rightItem={{
-                    type: 'dropdown',
-                    value: strengthLabels[settings.data.analysisProfile],
-                  }}
-                  onPress={() => setStrengthMenuVisible(true)}
-                />
-              }
-            >
-              {(['quick', 'standard', 'deep'] satisfies AnalysisProfile[]).map(profile => (
-                <Menu.Item
-                  key={profile}
-                  testID={`analysis-profile-${profile}`}
-                  title={strengthLabels[profile]}
-                  trailingIcon={settings.data.analysisProfile === profile ? 'check' : undefined}
-                  onPress={() => changeProfile(profile)}
-                />
-              ))}
-            </Menu>
+            <SelectField
+              label='Strength'
+              icon='speedometer'
+              value={settings.data.analysisProfile}
+              labels={strengthLabels}
+              options={['quick', 'standard', 'deep']}
+              optionTestID={(profile) => `analysis-profile-${profile}`}
+              onChange={changeProfile}
+            />
 
             <ActionListItem
               label='Suggestion arrow'
               leftItem={{ type: 'icon', icon: 'arrow-top-right' }}
-              onPress={() => changeArrow(!settings.data.showSuggestionArrow)}
               rightItem={{
                 type: 'switch',
                 testID: 'suggestion-arrow-toggle',
@@ -147,7 +132,7 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
         <Divider />
 
         <View style={styles.section}>
-          <Text variant='titleMedium' style={styles.heading}>
+          <Text variant='titleMedium' semibold>
             Autoplay
           </Text>
 
@@ -161,7 +146,7 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
           >
             <VectorIcon name='timer-outline' color={colors.onSurfaceVariant} />
 
-            <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
+            <Text variant='bodyMedium' tone='muted'>
               {(autoplayIntervalMs / 1000).toLocaleString()} seconds per move
             </Text>
           </View>
@@ -171,8 +156,8 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
             maximumValue={7}
             step={1}
             value={(2000 - autoplayIntervalMs) / 250}
-            onValueChange={value => setAutoplayDraft(2000 - value * 250)}
-            onSlidingComplete={value => saveAutoplayInterval(2000 - value * 250)}
+            onValueChange={(value) => setAutoplayDraft(2000 - value * 250)}
+            onSlidingComplete={(value) => saveAutoplayInterval(2000 - value * 250)}
             minimumTrackTintColor={colors.primary}
             maximumTrackTintColor={colors.outline}
             thumbTintColor={colors.primary}
@@ -200,7 +185,7 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
 
         <View>
           <View style={styles.section}>
-            <Text variant='titleMedium' style={styles.heading}>
+            <Text variant='titleMedium' semibold>
               Sounds &amp; haptics
             </Text>
 
@@ -208,16 +193,11 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
               <ActionListItem
                 label='Move sounds'
                 leftItem={{ type: 'icon', icon: 'volume-high' }}
-                onPress={() => {
-                  databaseMutation.run(() =>
-                    commands.setMoveFeedback('moveSounds', !settings.data.moveSounds)
-                  )
-                }}
                 rightItem={{
                   type: 'switch',
                   testID: 'move-sounds-toggle',
                   value: settings.data.moveSounds,
-                  onValueChange: value => {
+                  onValueChange: (value) => {
                     databaseMutation.run(() => commands.setMoveFeedback('moveSounds', value))
                   },
                 }}
@@ -226,16 +206,11 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
               <ActionListItem
                 label='Move haptics'
                 leftItem={{ type: 'icon', icon: 'vibrate' }}
-                onPress={() => {
-                  databaseMutation.run(() =>
-                    commands.setMoveFeedback('moveHaptics', !settings.data.moveHaptics)
-                  )
-                }}
                 rightItem={{
                   type: 'switch',
                   testID: 'move-haptics-toggle',
                   value: settings.data.moveHaptics,
-                  onValueChange: value => {
+                  onValueChange: (value) => {
                     databaseMutation.run(() => commands.setMoveFeedback('moveHaptics', value))
                   },
                 }}
@@ -264,11 +239,11 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
         </View>
 
         <View style={styles.footer}>
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             Version {version}
           </Text>
 
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             Built by Calum Gould
           </Text>
         </View>
@@ -280,9 +255,6 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
 const styles = StyleSheet.create({
   section: {
     gap: Dimens.margin.small,
-  },
-  heading: {
-    fontWeight: '600',
   },
   footer: {
     alignItems: 'center',

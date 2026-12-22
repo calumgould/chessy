@@ -18,7 +18,7 @@ const openChessDatabase = async (): Promise<ChessConnection> => {
   try {
     const main = sqlite
       .getAllSync<{ name: string; file: string }>('PRAGMA database_list')
-      .find(database => database.name === 'main')
+      .find((database) => database.name === 'main')
 
     if (!main?.file?.trim()) {
       throw new Error('Database file identity is missing')

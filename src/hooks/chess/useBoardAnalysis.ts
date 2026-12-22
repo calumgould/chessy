@@ -52,8 +52,10 @@ const useBoardAnalysis = (
   const key = board ? positionKey(board) : null
   const moveLine = board?.moves.slice(0, board.cursor).join(' ') ?? ''
   const nodes = analysisProfiles[analysisProfile].nodes
+
   const finished = useMemo(() => (board ? isGameCompleted(board) : false), [board])
   const enabled = Boolean(boardId && key && !finished && !noLegalMoves && focused && foreground)
+
   const ownerKey = JSON.stringify([boardId, key, nodes, retryVersion])
   const workKey = JSON.stringify([ownerKey, feedbackRetry])
 
@@ -66,7 +68,7 @@ const useBoardAnalysis = (
   }, [moveLine])
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       setForeground(state === 'active')
     })
 
@@ -86,7 +88,9 @@ const useBoardAnalysis = (
     const cacheKey = (current: typeof currentBoard) =>
       JSON.stringify([boardId, positionKey(current), nodes])
     const remember = (current: typeof currentBoard, snapshot: AnalysisState) => {
-      if (!validateCompletedAnalysis(current, snapshot)) return false
+      if (!validateCompletedAnalysis(current, snapshot)) {
+        return false
+      }
 
       const id = cacheKey(current)
       const cache = evidenceCache.current
@@ -94,19 +98,25 @@ const useBoardAnalysis = (
       cache.delete(id)
       cache.set(id, snapshot)
 
-      if (cache.size > 4) cache.delete(cache.keys().next().value!)
+      if (cache.size > 4) {
+        cache.delete(cache.keys().next().value!)
+      }
 
       return true
     }
 
     const publishFeedback = (snapshot: LastMoveFeedbackState) => {
-      if (!controller.signal.aborted) setFeedback({ workKey, snapshot })
+      if (!controller.signal.aborted) {
+        setFeedback({ workKey, snapshot })
+      }
     }
 
     const run = async () => {
       await Promise.resolve()
 
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted) {
+        return
+      }
 
       publishFeedback(waiting)
 
@@ -152,11 +162,15 @@ const useBoardAnalysis = (
             maxAnalysisLines
           )
 
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted) {
+            return
+          }
 
           current = { ...pending, status: analysis ? 'ready' : 'idle', analysis }
 
-          if (analysis?.complete) completedCurrent.current = { ownerKey, snapshot: current }
+          if (analysis?.complete) {
+            completedCurrent.current = { ownerKey, snapshot: current }
+          }
         } catch {
           if (!controller.signal.aborted) {
             setOwned({
@@ -214,7 +228,9 @@ const useBoardAnalysis = (
             controller.signal
           )
 
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted) {
+            return
+          }
 
           previous = { status: analysis ? 'ready' : 'idle', identity, analysis, error: null }
 
@@ -264,6 +280,7 @@ const useBoardAnalysis = (
 
   const snapshot = visible ? current : idle
   const rejected = Boolean(snapshot.analysis && !explanation)
+
   const lastMove = feedback?.workKey === workKey ? feedback.snapshot : waiting
   const lastMoveFeedback =
     !finished && !noLegalMoves && lastMoveSan
@@ -272,7 +289,7 @@ const useBoardAnalysis = (
         : lastMove
       : null
 
-  const retry = useCallback(() => setRetryVersion(version => version + 1), [])
+  const retry = useCallback(() => setRetryVersion((version) => version + 1), [])
 
   const retryLastMove = useCallback(() => {
     const completed = completedCurrent.current
@@ -288,9 +305,9 @@ const useBoardAnalysis = (
       board &&
       validateCompletedAnalysis(board, completed.snapshot)
     ) {
-      setFeedbackRetry(version => version + 1)
+      setFeedbackRetry((version) => version + 1)
     } else {
-      setRetryVersion(version => version + 1)
+      setRetryVersion((version) => version + 1)
     }
   }, [board, ownerKey, nodes])
 

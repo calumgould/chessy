@@ -3,8 +3,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack'
 
-import IconButton from '@/components/common/IconButton'
-import VectorIcon from '@/components/common/VectorIcon'
+import { IconButton, VectorIcon } from '@/components/ui'
 import useStackOptions from '@/hooks/navigation/useStackOptions'
 import ModalProviders from '@/navigation/ModalProviders'
 import GameReviewScreen from '@/screens/GameReviewScreen'
@@ -26,7 +25,7 @@ const GameReviewModalStack = ({
             <IconButton
               testID='close-review'
               icon={({ color, size }) => <VectorIcon name='close' color={color} size={size} />}
-              style={{ margin: 0, width: 44, height: 44 }}
+              variant='compact'
               onPress={() =>
                 navigation.navigate(
                   'HomeTabs',
@@ -38,7 +37,9 @@ const GameReviewModalStack = ({
           ),
         }}
       >
-        {props => <GameReviewScreen {...props} route={{ ...props.route, params: route.params }} />}
+        {(props) => (
+          <GameReviewScreen {...props} route={{ ...props.route, params: route.params }} />
+        )}
       </Review.Screen>
     </Review.Navigator>
   </ModalProviders>

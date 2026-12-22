@@ -2,7 +2,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { type ComponentProps, forwardRef } from 'react'
 
 import AnalysisPanel from '@/components/chess/analysis/AnalysisPanel'
-import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
+import { BottomSheetScrollModal } from '@/components/ui'
 
 const SuggestedMovesModal = forwardRef<BottomSheetModal, ComponentProps<typeof AnalysisPanel>>(
   (props, ref) => (

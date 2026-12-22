@@ -1,4 +1,4 @@
-import { getMoveSide } from '@/utils/chess/history/ply'
+import { getMoveSide } from './ply'
 
 export const getMoveNumber = (ply: number): number => Math.ceil(ply / 2)
 

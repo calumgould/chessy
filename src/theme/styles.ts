@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import { StyleSheet } from 'react-native'
 
 import useAppTheme from '@/hooks/theme/useAppTheme'
-import Dimens from '@/theme/dimens'
 import type { AppTheme } from '@/types/theme'
+
+import Dimens from './dimens'
 
 export const createCommonStyles = (colors: AppTheme['colors']) =>
   StyleSheet.create({
@@ -21,6 +22,11 @@ export const createCommonStyles = (colors: AppTheme['colors']) =>
       borderRadius: Dimens.radius.small,
       paddingHorizontal: Dimens.padding.small,
       paddingVertical: Dimens.padding.small / 2,
+    },
+    compactIconButton: {
+      margin: 0,
+      width: Dimens.control.iconButton,
+      height: Dimens.control.iconButton,
     },
     raisedButton: {
       borderRadius: Dimens.radius.small,

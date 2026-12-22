@@ -1,4 +1,4 @@
-import { isChessyError } from '@/utils/errors/ChessyError'
+import { isChessyError } from './ChessyError'
 
 const getSaveErrorMessage = (error: unknown): string =>
   (isChessyError(error) && error.userMessage) ||

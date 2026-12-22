@@ -1,14 +1,9 @@
 import type { BottomSheetModal as GorhomBottomSheetModal } from '@gorhom/bottom-sheet'
 import { forwardRef } from 'react'
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import BottomSheetModal from '@/components/common/bottom-sheet/BottomSheetModal'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { ActionListItem, BottomSheetModal, ErrorView, LoadingView, Text } from '@/components/ui'
 import type useActiveBoard from '@/hooks/data/useActiveBoard'
-import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { BoardOrientation } from '@/types/boards'
 
 const BoardActionsModal = forwardRef<
@@ -21,7 +16,6 @@ const BoardActionsModal = forwardRef<
     onPresentedChange: (presented: boolean) => void
   }
 >(({ board, onRename, onResign, onDismiss, onPresentedChange }, ref) => {
-  const { colors } = useAppTheme()
   const saved = board.status === 'ready' ? board.data : null
   const atEnd = saved && saved.cursor === saved.moves.length
 
@@ -64,7 +58,7 @@ const BoardActionsModal = forwardRef<
               />
 
               {!atEnd ? (
-                <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+                <Text variant='bodySmall' tone='muted'>
                   Go to the last saved move to resign. All saved moves will be kept.
                 </Text>
               ) : null}

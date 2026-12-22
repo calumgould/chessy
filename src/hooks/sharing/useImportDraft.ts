@@ -21,15 +21,15 @@ const useImportDraft = (enabled = true) => {
   }
 
   const update = (changes: Partial<Draft>) => {
-    setValidationSession(current => ({ ...current, active: true }))
-    setDraft(current => ({ ...current, ...changes }))
+    setValidationSession((current) => ({ ...current, active: true }))
+    setDraft((current) => ({ ...current, ...changes }))
   }
 
   const cancelValidation = useRef<(() => void) | null>(null)
 
   const dismiss = (committed: boolean) => {
     cancelValidation.current?.()
-    setValidationSession(current => ({ ...current, active: false }))
+    setValidationSession((current) => ({ ...current, active: false }))
 
     if (committed) {
       setDraft({ pgn: '', name: '' })
@@ -46,18 +46,24 @@ const useImportDraft = (enabled = true) => {
   const hasPgn = Boolean(pgn.trim())
 
   useLayoutEffect(() => {
-    if (!enabled || !validationSession.active || !hasPgn) return
+    if (!enabled || !validationSession.active || !hasPgn) {
+      return
+    }
 
     let cancelled = false
     let cancelFrame: (() => void) | undefined
     const timer = setTimeout(() => {
       cancelFrame = scheduleAfterPaint(() => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         try {
           const parsed = parsePgn(pgn)
 
-          if (!cancelled) setValidated({ owner, parsed, error: null })
+          if (!cancelled) {
+            setValidated({ owner, parsed, error: null })
+          }
         } catch (error) {
           if (!cancelled) {
             setValidated({

@@ -3,9 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import BoardContent from '@/components/chess/board/BoardContent'
 import FinishedGameTimeline from '@/components/chess/history/FinishedGameTimeline'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { EmptyView, ErrorView, LoadingView } from '@/components/ui'
 import useMoveFeedback from '@/hooks/chess/useMoveFeedback'
 import useActiveBoard from '@/hooks/data/useActiveBoard'
 import useSettings from '@/hooks/data/useSettings'
@@ -18,7 +16,6 @@ const BoardScreen = ({ navigation }: AnalysisScreenProps) => {
   const { colors } = useAppTheme()
 
   const active = useActiveBoard()
-
   const settings = useSettings()
 
   const feedback = useMoveFeedback(

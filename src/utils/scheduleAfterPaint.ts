@@ -4,7 +4,9 @@ const scheduleAfterPaint = (work: () => void) => {
   const frame = requestAnimationFrame(() => {
     // A task after the frame lets the loading view paint before synchronous work.
     task = setTimeout(() => {
-      if (!cancelled) work()
+      if (!cancelled) {
+        work()
+      }
     }, 0)
   })
 

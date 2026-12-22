@@ -3,21 +3,15 @@ import { useIsFocused } from '@react-navigation/native'
 import { type BoardAnnotation, Chessboard } from '@vibechess/chessboard-native'
 import { useEffect, useRef, useState } from 'react'
 import { AppState, ScrollView, View } from 'react-native'
-import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-screens/experimental'
 
 import EvaluationBar from '@/components/chess/analysis/EvaluationBar'
 import LastMoveFeedback from '@/components/chess/analysis/LastMoveFeedback'
 import MoveFeedback from '@/components/chess/analysis/MoveFeedback'
-import CheckmateBadges from '@/components/chess/board/CheckmateBadges'
-import MoveGradeOverlay from '@/components/chess/board/MoveGradeOverlay'
-import { stauntyPieceRenderers } from '@/components/chess/board/StauntyPieces'
 import HistoryControls from '@/components/chess/history/HistoryControls'
 import MoveHistory from '@/components/chess/history/MoveHistory'
-import Button from '@/components/common/Button'
-import IconButton from '@/components/common/IconButton'
-import VectorIcon from '@/components/common/VectorIcon'
 import SuggestedMovesModal from '@/components/modals/SuggestedMovesModal'
+import { Button, IconButton, Text, VectorIcon } from '@/components/ui'
 import useBoardController from '@/hooks/chess/useBoardController'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -28,7 +22,10 @@ import type { Preferences } from '@/types/settings'
 import gamePlayersLabel from '@/utils/chess/game/gamePlayersLabel'
 import { reviewEvaluation } from '@/utils/chess/review/reviewPresentation'
 
+import CheckmateBadges from './CheckmateBadges'
+import MoveGradeOverlay from './MoveGradeOverlay'
 import PromotionDialog from './PromotionDialog'
+import { stauntyPieceRenderers } from './StauntyPieces'
 
 const BoardContent = ({
   board,
@@ -40,16 +37,18 @@ const BoardContent = ({
   onFeedback: OnMoveFeedback
   settings: Preferences
 }) => {
+  const focused = useIsFocused()
+
   const { colors } = useAppTheme()
 
   const [boardSize, setBoardSize] = useState(0)
 
-  const focused = useIsFocused()
-
   const suggestions = useRef<BottomSheetModal>(null)
 
   useEffect(() => {
-    if (!focused) suggestions.current?.dismiss()
+    if (!focused) {
+      suggestions.current?.dismiss()
+    }
   }, [focused])
 
   const {
@@ -70,6 +69,7 @@ const BoardContent = ({
   const reviewedMove =
     analysis.lastMoveFeedback?.status === 'ready' ? analysis.lastMoveFeedback.move : null
   const lastMove = position.moves.at(-1)
+
   const evaluationLoading =
     focused &&
     AppState.currentState === 'active' &&
@@ -113,7 +113,7 @@ const BoardContent = ({
   }
 
   const evaluation = reviewEvaluation(
-    explanation?.lines.find(line => line.rank === 1)?.score,
+    explanation?.lines.find((line) => line.rank === 1)?.score,
     board.cursor,
     position.checkmate
       ? position.turn === 'white'
@@ -160,7 +160,7 @@ const BoardContent = ({
                 <VectorIcon name='lightbulb-outline' color={color} size={size} />
               )}
               iconColor={colors.primary}
-              style={{ width: 44, height: 44, margin: 0 }}
+              variant='compact'
               onPress={() => suggestions.current?.present()}
             />
           </View>
@@ -186,7 +186,7 @@ const BoardContent = ({
             testID='chessboard-host'
             collapsable={false}
             style={{ width: '100%', aspectRatio: 1, flexShrink: 0 }}
-            onLayout={event => {
+            onLayout={(event) => {
               setBoardSize(event.nativeEvent.layout.width)
             }}
           >
@@ -258,12 +258,12 @@ const BoardContent = ({
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Dimens.margin.small }}>
           {playersLabel ? (
-            <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            <Text variant='bodySmall' tone='muted'>
               {playersLabel}
             </Text>
           ) : null}
 
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             {`Created ${new Date(board.createdAt).toLocaleDateString(undefined, {
               day: 'numeric',
               month: 'short',
@@ -281,7 +281,9 @@ const BoardContent = ({
           onFlip={flipBoard}
           canPlaySuggestedMove={Boolean(explanation) && !position.noLegalMoves}
           onPlaySuggestedMove={() => {
-            if (explanation) playSuggestedMove(explanation.bestMove)
+            if (explanation) {
+              playSuggestedMove(explanation.bestMove)
+            }
           }}
         />
       </View>
@@ -290,7 +292,7 @@ const BoardContent = ({
         ref={suggestions}
         {...analysis}
         position={position}
-        onPlayMove={uci => {
+        onPlayMove={(uci) => {
           playSuggestedMove(uci)
           suggestions.current?.dismiss()
         }}

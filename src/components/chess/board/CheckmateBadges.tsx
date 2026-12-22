@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 
-import VectorIcon from '@/components/common/VectorIcon'
+import { VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { BoardOrientation, BoardPosition } from '@/types/boards'
 import { orientationToColor } from '@/utils/chess/board/orientation'
@@ -19,7 +19,7 @@ const CheckmateBadges = ({ position, orientation, size = 24 }: Props) => {
     return null
   }
 
-  const kings = position.squares.filter(piece => piece.type === 'k')
+  const kings = position.squares.filter((piece) => piece.type === 'k')
   const losingColor = orientationToColor(position.turn)
 
   return (
@@ -27,7 +27,7 @@ const CheckmateBadges = ({ position, orientation, size = 24 }: Props) => {
       pointerEvents='none'
       style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
     >
-      {kings.map(king => {
+      {kings.map((king) => {
         const winner = king.color !== losingColor
 
         return (

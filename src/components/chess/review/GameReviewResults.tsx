@@ -56,7 +56,7 @@ const GameReviewResults = ({
     board?.moves.length ?? 0,
     blocked,
     0,
-    step => {
+    (step) => {
       const event = cursorFeedback(
         board?.moves ?? [],
         step.from,
@@ -102,7 +102,7 @@ const GameReviewResults = ({
 
   const flipBoard = () => {
     playback.pause()
-    setView(value => ({
+    setView((value) => ({
       ...value,
       orientation: getOppositeOrientation(value.orientation),
     }))

@@ -7,23 +7,27 @@ import scheduleAfterPaint from '@/utils/scheduleAfterPaint'
 
 import useDatabase from './useDatabase'
 
-const useDatabaseQuery = <T, Prepared = T>(
-  read: (db: ChessDatabase) => T,
-  tables: readonly string[],
-  prepare?: (data: T) => Generator<void, Prepared>
-) => {
+type Query<T, Result> =
+  | [
+      read: (db: ChessDatabase) => T,
+      tables: readonly string[],
+      prepare: (data: T) => Generator<void, Result>,
+    ]
+  | [read: (db: ChessDatabase) => Result, tables: readonly string[], prepare?: undefined]
+
+const useDatabaseQuery = <T, Prepared = T>(...[read, tables, prepare]: Query<T, Prepared>) => {
   const connection = useDatabase()
 
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{
     connection: ChessConnection
-    read: (db: ChessDatabase) => T
+    read: typeof read
     attempt: number
     prepare: typeof prepare
     state: LoadState<Prepared>
   }>()
 
-  const retry = useCallback(() => setAttempt(value => value + 1), [])
+  const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   useEffect(() => {
     let disposed = false
@@ -42,11 +46,13 @@ const useDatabaseQuery = <T, Prepared = T>(
       let steps: Generator<void, Prepared> | undefined
 
       const chunk = () => {
-        if (disposed || current !== generation) return
+        if (disposed || current !== generation) {
+          return
+        }
 
         try {
           if (!prepare) {
-            const data = read(connection.db) as unknown as Prepared
+            const data = read(connection.db)
 
             setResult({
               connection,
@@ -96,7 +102,7 @@ const useDatabaseQuery = <T, Prepared = T>(
       }
     }
 
-    const subscription = addDatabaseChangeListener(event => {
+    const subscription = addDatabaseChangeListener((event) => {
       if (
         event.databaseFilePath !== connection.databasePath ||
         !tables.includes(event.tableName) ||

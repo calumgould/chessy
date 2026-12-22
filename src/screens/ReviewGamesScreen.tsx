@@ -1,15 +1,12 @@
 import { LegendList } from '@legendapp/list/react-native'
 import { useCallback } from 'react'
 import { View } from 'react-native'
-import { TouchableRipple } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import BoardListSectionHeader from '@/components/boards/BoardListSectionHeader'
 import BoardPreviewRow from '@/components/boards/BoardPreviewRow'
 import BoardPreview from '@/components/chess/board/BoardPreview'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { EmptyView, ErrorView, LoadingView, RowAction } from '@/components/ui'
 import useReviewGames from '@/hooks/data/useReviewGames'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -36,8 +33,8 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
 
   const completed = games.status === 'ready' ? games.data.filter(isGameCompleted) : []
 
-  const rows: ReviewRow[] = [false, true].flatMap(reviewed => {
-    const group = completed.filter(game => game.hasReview === reviewed)
+  const rows: ReviewRow[] = [false, true].flatMap((reviewed) => {
+    const group = completed.filter((game) => game.hasReview === reviewed)
 
     return group.length
       ? [
@@ -48,7 +45,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
             count: group.length,
             reviewed,
           },
-          ...group.map(game => ({ key: game.id, type: 'game' as const, game })),
+          ...group.map((game) => ({ key: game.id, type: 'game' as const, game })),
         ]
       : []
   })
@@ -70,8 +67,8 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           data={rows}
-          keyExtractor={row => row.key}
-          getItemType={row => row.type}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) => row.type}
           recycleItems={false}
           contentInsetAdjustmentBehavior='automatic'
           style={{
@@ -105,14 +102,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
             const moveCount = getMoveNumber(game.moveCount)
 
             return (
-              <TouchableRipple
-                borderless
-                onPress={() => openGame(game.id)}
-                style={{
-                  backgroundColor: colors.surface,
-                  borderRadius: Dimens.radius.medium,
-                }}
-              >
+              <RowAction variant='surface' onPress={() => openGame(game.id)}>
                 <BoardPreviewRow
                   title={game.name}
                   fen={game.finalFen}
@@ -127,7 +117,7 @@ const ReviewGamesScreen = ({ navigation }: ReviewGamesScreenProps) => {
                     />
                   }
                 />
-              </TouchableRipple>
+              </RowAction>
             )
           }}
         />

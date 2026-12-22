@@ -2,7 +2,8 @@ import { Chess } from 'chess.js'
 
 import type { BoardPlayers } from '@/types/boards'
 import type { GameStatus } from '@/types/games'
-import { getGameResultLabel } from '@/utils/chess/game/gameResultDescription'
+
+import { getGameResultLabel } from './gameResultDescription'
 
 const listGameStatus = (status: GameStatus, fen: string, players?: Partial<BoardPlayers>) => {
   if (status.finished) {

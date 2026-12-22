@@ -64,9 +64,9 @@ const useMoveFeedback = (
               shouldPlayInBackground: false,
             })
           },
-          preload: sound => preload(sounds[sound]),
-          createPlayer: sound => createAudioPlayer(sounds[sound]),
-          haptic: async sound => {
+          preload: (sound) => preload(sounds[sound]),
+          createPlayer: (sound) => createAudioPlayer(sounds[sound]),
+          haptic: async (sound) => {
             await impactAsync(
               sound === 'capture' ? ImpactFeedbackStyle.Heavy : ImpactFeedbackStyle.Medium
             )
@@ -80,7 +80,7 @@ const useMoveFeedback = (
 
     start()
 
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         start()
       } else {
@@ -95,7 +95,7 @@ const useMoveFeedback = (
   }, [source, focused, blocked, settings])
 
   return useCallback(
-    event => {
+    (event) => {
       const latest = owner.current
 
       if (

@@ -1,15 +1,9 @@
-import { Text } from 'react-native-paper'
+import { Text } from '@/components/ui'
 
-import useAppTheme from '@/hooks/theme/useAppTheme'
-
-const EvaluationHeading = ({ title }: { title: string }) => {
-  const { colors } = useAppTheme()
-
-  return (
-    <Text variant='titleMedium' style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}>
-      {title}
-    </Text>
-  )
-}
+const EvaluationHeading = ({ title }: { title: string }) => (
+  <Text variant='titleMedium' tone='muted' style={{ flexShrink: 1 }}>
+    {title}
+  </Text>
+)
 
 export default EvaluationHeading

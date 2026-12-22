@@ -3,9 +3,10 @@ import type { z } from 'zod'
 
 import type { readReviewGames } from '@/data/queries'
 import type { gameMetadataSchema, gameReviewSchema, reviewPositionSchema } from '@/schemas/games'
-import type { EngineScore } from '@/types/analysis'
-import type { BoardPlayers, BoardPosition } from '@/types/boards'
-import type { DeepReadonly } from '@/types/readonly'
+
+import type { EngineScore } from './analysis'
+import type { BoardPlayers, BoardPosition } from './boards'
+import type { DeepReadonly } from './readonly'
 
 export type ParsedPgn = BoardPlayers & {
   headers: Record<string, string>

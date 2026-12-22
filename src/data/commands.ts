@@ -62,7 +62,7 @@ const createCommands = (db: ChessDatabase) => ({
     const chess = replayMoves(parsed.moves)
 
     return db.transaction(
-      tx => {
+      (tx) => {
         readSettingsRow(tx)
 
         const at = Date.now()
@@ -124,7 +124,7 @@ const createCommands = (db: ChessDatabase) => ({
     const reviewJson = JSON.stringify(review)
 
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = readBoard(tx, id)
 
         if (!board) {
@@ -165,7 +165,7 @@ const createCommands = (db: ChessDatabase) => ({
     const trimmed = validName(name)
 
     return db.transaction(
-      tx => {
+      (tx) => {
         readSettingsRow(tx)
 
         const at = Date.now()
@@ -193,7 +193,7 @@ const createCommands = (db: ChessDatabase) => ({
     const trimmed = validName(name)
 
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = requireBoardRow(tx, id)
 
         if (board.name === trimmed) {
@@ -219,7 +219,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = requireBoardRow(tx, id)
 
         if (
@@ -243,7 +243,7 @@ const createCommands = (db: ChessDatabase) => ({
 
   deleteBoard(id: string): boolean {
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = tx.select({ id: boards.id }).from(boards).where(eq(boards.id, id)).get()
 
         if (!board) {
@@ -276,7 +276,7 @@ const createCommands = (db: ChessDatabase) => ({
 
   activateBoard(id: string): boolean {
     return db.transaction(
-      tx => {
+      (tx) => {
         requireBoardRow(tx, id)
 
         if (readSettingsRow(tx).activeBoardId === id) {
@@ -299,7 +299,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = requireBoardRow(tx, id)
 
         if (board.orientation === orientation) {
@@ -319,7 +319,7 @@ const createCommands = (db: ChessDatabase) => ({
 
   setCursor(id: string, cursor: number): boolean {
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = readBoard(tx, id)
 
         if (!board) {
@@ -358,7 +358,7 @@ const createCommands = (db: ChessDatabase) => ({
 
   confirmCheckmate(input: CheckmateConfirmationInput): boolean {
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = readBoard(tx, input.boardId)
 
         if (
@@ -387,7 +387,9 @@ const createCommands = (db: ChessDatabase) => ({
 
         const row = requireBoardRow(tx, board.id)
 
-        if (row.checkmateConfirmed) return false
+        if (row.checkmateConfirmed) {
+          return false
+        }
 
         if (isGameCompleted(board)) {
           throw createChessyError('command.invalid', 'This game is already finished.', {
@@ -414,7 +416,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = readBoard(tx, input.boardId)
 
         if (
@@ -458,7 +460,7 @@ const createCommands = (db: ChessDatabase) => ({
 
   playMove(input: MoveInput): 'move' | 'capture' {
     return db.transaction(
-      tx => {
+      (tx) => {
         const board = readBoard(tx, input.boardId)
 
         if (
@@ -537,7 +539,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         if (readSettingsRow(tx)[setting] === enabled) {
           return false
         }
@@ -561,7 +563,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         if (readSettingsRow(tx).autoplayIntervalMs === autoplayIntervalMs) {
           return false
         }
@@ -582,7 +584,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         if (readSettingsRow(tx).analysisProfile === profile) {
           return false
         }
@@ -603,7 +605,7 @@ const createCommands = (db: ChessDatabase) => ({
     }
 
     return db.transaction(
-      tx => {
+      (tx) => {
         if (readSettingsRow(tx).showSuggestionArrow === show) {
           return false
         }

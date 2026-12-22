@@ -2,13 +2,10 @@ import { LegendList } from '@legendapp/list/react-native'
 import { useLayoutEffect } from 'react'
 import { View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
-import { Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import ErrorView from '@/components/common/ErrorView'
-import ExternalLink from '@/components/common/ExternalLink'
-import LicenceMarkdown from '@/components/common/LicenceMarkdown'
+import LicenceMarkdown from '@/components/licences/LicenceMarkdown'
+import { ActionListItem, ErrorView, ExternalLink, Text } from '@/components/ui'
 import licences from '@/constants/licences'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -16,16 +13,21 @@ import type { LicenceScreenProps } from '@/types/navigation'
 import { acknowledgementSections, documentSections } from '@/utils/licences/documents'
 
 const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
-  const { colors } = useAppTheme()
   const id = route.params.id
+
+  const { colors } = useAppTheme()
+
   const isThirdPartyNotices = id === 'software'
-  const notice = licences.entries.find(item => item.id === id)
+  const notice = licences.entries.find((item) => item.id === id)
+
   const documentId = id.startsWith('document:') ? id.slice('document:'.length) : null
   const document = documentId ? licences.documents[documentId] : undefined
   const documentTitle =
     documentId === 'gpl-3.0'
       ? 'GNU GPL v3'
-      : licences.entries.flatMap(item => item.documents).find(item => item.id === documentId)?.title
+      : licences.entries.flatMap((item) => item.documents).find((item) => item.id === documentId)
+          ?.title
+
   const title = isThirdPartyNotices
     ? 'Third-party notices'
     : (notice?.title ?? documentTitle ?? 'Licence')
@@ -57,12 +59,12 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
                   documentId!,
                   documentTitle ?? 'Licence',
                   document!,
-                  licences.entries.find(entry =>
-                    entry.documents.some(item => item.id === documentId)
+                  licences.entries.find((entry) =>
+                    entry.documents.some((item) => item.id === documentId)
                   )?.source
                 )
           }
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           recycleItems={false}
           contentInsetAdjustmentBehavior='automatic'
           contentContainerStyle={contentStyle}
@@ -89,7 +91,7 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
           <View style={{ gap: Dimens.margin.small }}>
             <Text variant='titleLarge'>{notice.title}</Text>
 
-            <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
+            <Text variant='bodyMedium' tone='muted'>
               {notice.license}
             </Text>
 
@@ -111,11 +113,11 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
             <View style={{ gap: Dimens.margin.small }}>
               <Text variant='titleMedium'>Artwork licences</Text>
 
-              <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+              <Text variant='bodySmall' tone='muted'>
                 Full terms open in your browser.
               </Text>
 
-              {notice.links.map(link => (
+              {notice.links.map((link) => (
                 <ExternalLink key={link.url} label={link.label} url={link.url} />
               ))}
             </View>
@@ -125,7 +127,7 @@ const LicenceScreen = ({ navigation, route }: LicenceScreenProps) => {
             <View>
               <Text variant='titleMedium'>Bundled terms & notices</Text>
 
-              {notice.documents.map(item => (
+              {notice.documents.map((item) => (
                 <ActionListItem
                   key={`${item.title}-${item.id}`}
                   label={item.id === 'gpl-3.0' ? 'GNU General Public License v3' : item.title}

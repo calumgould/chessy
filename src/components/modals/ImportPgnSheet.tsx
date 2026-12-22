@@ -1,18 +1,22 @@
-import { type BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { forwardRef, useRef, useState } from 'react'
 import { Keyboard, View } from 'react-native'
-import { ActivityIndicator, Text, TextInput } from 'react-native-paper'
 
-import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
-import Button from '@/components/common/Button'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import BoardDetailsFields from '@/components/boards/BoardDetailsFields'
+import {
+  ActivityIndicator,
+  BottomSheetScrollModal,
+  Button,
+  ErrorView,
+  LoadingView,
+  Text,
+  TextField,
+} from '@/components/ui'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
 import useSettings from '@/hooks/data/useSettings'
 import useImportDraft from '@/hooks/sharing/useImportDraft'
 import useImportSubmission from '@/hooks/sharing/useImportSubmission'
-import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 
 const ImportPgnSheet = forwardRef<
@@ -24,13 +28,14 @@ const ImportPgnSheet = forwardRef<
     onPresentedChange: (presented: boolean) => void
   }
 >(({ onClose, onImported, onDismiss, onPresentedChange }, ref) => {
-  const { colors } = useAppTheme()
+  const settings = useSettings()
 
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
-  const settings = useSettings()
 
   const [presented, setPresented] = useState(false)
+
+  const committed = useRef(false)
 
   const draft = useImportDraft(presented)
 
@@ -48,12 +53,10 @@ const ImportPgnSheet = forwardRef<
     setBlackPlayer,
   } = draft
 
-  const committed = useRef(false)
-
   const submission = useImportSubmission({
     owner: pgn,
     ready: presented && settings.status === 'ready' && canImport && !committed.current,
-    commit: snapshot =>
+    commit: (snapshot) =>
       databaseMutation.run(() =>
         commands.importPgn(snapshot.pgn, snapshot.name.trim() ? snapshot.name : undefined, {
           whitePlayer: snapshot.whitePlayer,
@@ -88,8 +91,10 @@ const ImportPgnSheet = forwardRef<
             submission.cancel()
           }
         },
-        onPresentedChange: value => {
-          if (!value) submission.cancel()
+        onPresentedChange: (value) => {
+          if (!value) {
+            submission.cancel()
+          }
 
           setPresented(value)
           onPresentedChange(value)
@@ -114,7 +119,7 @@ const ImportPgnSheet = forwardRef<
         <LoadingView />
       ) : (
         <>
-          {validationError ? <Text style={{ color: colors.error }}>{validationError}</Text> : null}
+          {validationError ? <Text tone='error'>{validationError}</Text> : null}
 
           {validationPending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Dimens.margin.small }}>
@@ -124,51 +129,30 @@ const ImportPgnSheet = forwardRef<
             </View>
           ) : null}
 
-          <TextInput
-            editable={!submission.busy}
-            testID='import-pgn-name'
-            label='Board name (optional)'
-            value={name}
-            onChangeText={setName}
-            mode='outlined'
-            autoCorrect={false}
-            render={props => <BottomSheetTextInput {...props} />}
+          <BoardDetailsFields
+            mode='import'
+            disabled={submission.busy}
+            name={name}
+            whitePlayer={whitePlayer}
+            blackPlayer={blackPlayer}
+            onNameChange={setName}
+            onWhitePlayerChange={setWhitePlayer}
+            onBlackPlayerChange={setBlackPlayer}
           />
 
-          <TextInput
-            editable={!submission.busy}
-            label='White player (optional)'
-            value={whitePlayer}
-            onChangeText={setWhitePlayer}
-            mode='outlined'
-            autoCorrect={false}
-            render={props => <BottomSheetTextInput {...props} />}
-          />
-
-          <TextInput
-            editable={!submission.busy}
-            label='Black player (optional)'
-            value={blackPlayer}
-            onChangeText={setBlackPlayer}
-            mode='outlined'
-            autoCorrect={false}
-            render={props => <BottomSheetTextInput {...props} />}
-          />
-
-          <TextInput
+          <TextField
+            inSheet
             editable={!submission.busy}
             testID='import-pgn-input'
             label='PGN'
             value={pgn}
             onChangeText={setPgn}
             multiline
-            mode='outlined'
             autoCorrect={false}
             autoCapitalize='none'
             submitBehavior='newline'
             style={{ height: 180 }}
             contentStyle={{ textAlignVertical: 'top' }}
-            render={props => <BottomSheetTextInput {...props} />}
           />
 
           <Button

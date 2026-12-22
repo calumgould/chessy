@@ -1,15 +1,11 @@
 import { SectionList } from '@legendapp/list/section-list'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Dialog, Portal, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import BoardListItem from '@/components/boards/BoardListItem'
 import BoardListSectionHeader from '@/components/boards/BoardListSectionHeader'
-import Button from '@/components/common/Button'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { Button, Dialog, EmptyView, ErrorView, LoadingView, Portal, Text } from '@/components/ui'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useBoardDeletion from '@/hooks/data/useBoardDeletion'
 import useBoardSummaries from '@/hooks/data/useBoardSummaries'
@@ -23,11 +19,12 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   const { colors } = useAppTheme()
 
   const summaries = useBoardSummaries()
+
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
   const deletion = useBoardDeletion(
     summaries.data,
-    id => databaseMutation.run(() => commands.deleteBoard(id)).ok
+    (id) => databaseMutation.run(() => commands.deleteBoard(id)).ok
   )
 
   const [edit, setEdit] = useState<BoardSummary | null>(null)
@@ -71,16 +68,17 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
   }
 
   const boards = summaries.data
-    .filter(board => !deletion.hiddenIds.includes(board.id))
+    .filter((board) => !deletion.hiddenIds.includes(board.id))
     .map((board, index) => ({ board, index }))
+
   const sections = [
     {
       key: 'in-progress',
       title: 'In progress',
-      data: boards.filter(item => !item.board.completed),
+      data: boards.filter((item) => !item.board.completed),
     },
-    { key: 'completed', title: 'Completed', data: boards.filter(item => item.board.completed) },
-  ].filter(section => section.data.length > 0)
+    { key: 'completed', title: 'Completed', data: boards.filter((item) => item.board.completed) },
+  ].filter((section) => section.data.length > 0)
 
   const confirmDelete = (board: BoardSummary) => {
     databaseMutation.clearError()
@@ -125,7 +123,7 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
             onDelete={confirmDelete}
           />
         )}
-        keyExtractor={item => item.board.id}
+        keyExtractor={(item) => item.board.id}
         stickySectionHeadersEnabled={false}
         recycleItems={false}
         contentInsetAdjustmentBehavior='automatic'
@@ -149,30 +147,23 @@ const HomeScreen = ({ navigation }: BoardsScreenProps) => {
       />
 
       <Portal>
-        <Dialog visible={edit !== null} onDismiss={() => setEdit(null)} testID='board-dialog'>
-          <Dialog.Title>Delete this board?</Dialog.Title>
-
-          <Dialog.Content>
-            <Text variant='bodyLarge'>
-              “{edit?.name}” and its whole move history will be removed from this device. This
-              cannot be undone.
-            </Text>
-          </Dialog.Content>
-
-          <Dialog.Actions>
-            <Button testID='dialog-cancel' onPress={() => setEdit(null)}>
-              Cancel
-            </Button>
-
-            <Button
-              testID='confirm-delete'
-              mode='text'
-              textColor={colors.error}
-              onPress={deleteBoard}
-            >
-              Delete board
-            </Button>
-          </Dialog.Actions>
+        <Dialog
+          visible={edit !== null}
+          onDismiss={() => setEdit(null)}
+          title='Delete this board?'
+          testID='board-dialog'
+          cancelTestID='dialog-cancel'
+          confirm={{
+            label: 'Delete board',
+            testID: 'confirm-delete',
+            destructive: true,
+            onPress: deleteBoard,
+          }}
+        >
+          <Text variant='bodyLarge'>
+            “{edit?.name}” and its whole move history will be removed from this device. This cannot
+            be undone.
+          </Text>
         </Dialog>
       </Portal>
     </SafeAreaView>

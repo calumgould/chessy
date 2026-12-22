@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
-import { Text } from 'react-native-paper'
 
+import { Text } from '@/components/ui'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
@@ -31,7 +31,7 @@ const GameReviewSummary = ({ counts, players }: Props) => {
           },
         ]}
       >
-        <Text variant='titleSmall' style={[styles.label, { color: colors.onSurfaceVariant }]}>
+        <Text variant='titleSmall' tone='muted' style={styles.label}>
           Moves
         </Text>
 
@@ -42,7 +42,8 @@ const GameReviewSummary = ({ counts, players }: Props) => {
             <Text
               variant='bodySmall'
               numberOfLines={2}
-              style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+              tone='muted'
+              style={{ textAlign: 'center' }}
             >
               {players.whitePlayer}
             </Text>
@@ -58,7 +59,8 @@ const GameReviewSummary = ({ counts, players }: Props) => {
             <Text
               variant='bodySmall'
               numberOfLines={2}
-              style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+              tone='muted'
+              style={{ textAlign: 'center' }}
             >
               {players.blackPlayer}
             </Text>
@@ -67,7 +69,7 @@ const GameReviewSummary = ({ counts, players }: Props) => {
       </View>
 
       <View style={{ gap: Dimens.margin.small }}>
-        {(Object.keys(gradeSymbols) as MoveGrade[]).map(grade => {
+        {(Object.keys(gradeSymbols) as MoveGrade[]).map((grade) => {
           const color = colors.onSurface
 
           return (
@@ -76,7 +78,7 @@ const GameReviewSummary = ({ counts, players }: Props) => {
                 {formatLabel(grade)}
               </Text>
 
-              <Text variant='headlineSmall' style={[styles.count, { color }]}>
+              <Text variant='headlineSmall' semibold style={[styles.count, { color }]}>
                 {counts.white[grade]}
               </Text>
 
@@ -84,7 +86,7 @@ const GameReviewSummary = ({ counts, players }: Props) => {
                 <ReviewGradeBadge grade={grade} size={28} />
               </View>
 
-              <Text variant='headlineSmall' style={[styles.count, { color }]}>
+              <Text variant='headlineSmall' semibold style={[styles.count, { color }]}>
                 {counts.black[grade]}
               </Text>
             </View>
@@ -117,7 +119,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
-    fontWeight: '600',
   },
 })
 

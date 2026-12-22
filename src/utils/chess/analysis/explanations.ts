@@ -64,7 +64,7 @@ const moveFacts = (move: Move): string[] => {
   const before = new Chess(move.before)
   const after = new Chess(move.after)
   const centralControl = (['d4', 'e4', 'd5', 'e5'] as const).filter(
-    square =>
+    (square) =>
       after.attackers(square, move.color).includes(move.to) &&
       !before.attackers(square, move.color).includes(move.from)
   )
@@ -128,7 +128,9 @@ export const describeScore = (score: EngineScore, turn: 'white' | 'black'): stri
 }
 
 export const describeWhiteScore = (score: EngineScore, turn: 'white' | 'black'): string => {
-  if (score.unit === 'mate') return describeScore(score, turn)
+  if (score.unit === 'mate') {
+    return describeScore(score, turn)
+  }
 
   const white = toWhiteScore(score, turn)
 
@@ -207,14 +209,14 @@ export const explainAnalysis = (
         uci: line.pv[0],
         score: line.score,
         depth: line.depth,
-        san: moves.map(move => move.san),
+        san: moves.map((move) => move.san),
         description: formatLabel(moveAction(firstMove)),
         facts,
         scoreText: describeScore(line.score, colorToOrientation(root.turn())),
       }
     }
 
-    const lines = evidence.lines.filter(line => line.rank <= 3).map(explainLine)
+    const lines = evidence.lines.filter((line) => line.rank <= 3).map(explainLine)
     const best = evidence.lines[0]
     const bestCp = exactCp(best.score)
     const grades = ['excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const
@@ -236,13 +238,13 @@ export const explainAnalysis = (
       }
     }
 
-    const gradedMoves = grades.flatMap(grade => {
+    const gradedMoves = grades.flatMap((grade) => {
       const candidate = selected.get(grade)
 
       return candidate ? [{ ...explainLine(candidate.line), grade, lossCp: candidate.lossCp }] : []
     })
 
-    const first = lines.find(line => line.rank === 1)!
+    const first = lines.find((line) => line.rank === 1)!
 
     return {
       bestMove: evidence.bestMove,

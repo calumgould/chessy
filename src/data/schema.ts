@@ -21,7 +21,7 @@ export const boards = sqliteTable(
     currentFen: text('current_fen').notNull(),
     lastMoveSan: text('last_move_san'),
   },
-  table => [
+  (table) => [
     index('boards_creation_order').on(table.createdAt, table.id),
     check('boards_name', sql`length(trim(${table.name})) > 0`),
     check('boards_cursor', sql`${table.cursor} >= 0`),
@@ -39,7 +39,7 @@ export const moves = sqliteTable(
     ply: integer('ply').notNull(),
     uci: text('uci').notNull(),
   },
-  table => [
+  (table) => [
     primaryKey({ columns: [table.boardId, table.ply] }),
     check('moves_ply', sql`${table.ply} > 0`),
   ]
@@ -75,7 +75,7 @@ export const settings = sqliteTable(
       .notNull()
       .default(true),
   },
-  table => [
+  (table) => [
     check('settings_singleton', sql`${table.id} = 1`),
     check('settings_profile', sql`${table.analysisProfile} in ('quick', 'standard', 'deep')`),
     check(

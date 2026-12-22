@@ -19,7 +19,7 @@ const useReviewProgressFeedback = (
   const previous = useRef<{ source: string; ply: number } | null>(null)
 
   useLayoutEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       previous.current = null
       setForeground(state === 'active')
     })
@@ -35,7 +35,9 @@ const useReviewProgressFeedback = (
     if (focused && foreground && from?.source === source && ply === from.ply + 1) {
       const event = cursorFeedback(moves, from.ply, ply, false, san)
 
-      if (event) onFeedback(event)
+      if (event) {
+        onFeedback(event)
+      }
     }
   }, [source, moves, ply, san, focused, foreground, onFeedback])
 }

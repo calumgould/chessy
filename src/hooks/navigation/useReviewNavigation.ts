@@ -22,7 +22,7 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
   }, [canReview])
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         afterAppear.current = null
       }
@@ -50,7 +50,7 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
     }
 
     const state = navigation.getState()
-    const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+    const tabs = state.routes.find((route) => route.name === 'HomeTabs')?.state
     const onReview =
       state.routes[state.index]?.name === 'HomeTabs' &&
       tabs?.routes[tabs.index ?? 0]?.name === 'Review'
@@ -84,7 +84,7 @@ const useReviewNavigation = (canReview: (boardId: string) => boolean) => {
       }
 
       const state = navigation.getState()
-      const tabs = state.routes.find(route => route.name === 'HomeTabs')?.state
+      const tabs = state.routes.find((route) => route.name === 'HomeTabs')?.state
 
       if (
         state.routes[state.index]?.name !== 'HomeTabs' ||

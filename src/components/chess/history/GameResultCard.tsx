@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import RaisedPanel from '@/components/common/RaisedPanel'
-import VectorIcon from '@/components/common/VectorIcon'
+import { RaisedPanel, Text, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { BoardPlayers } from '@/types/boards'
@@ -87,7 +85,7 @@ const GameResultCard = ({
               backgroundColor,
             }}
           >
-            <Text variant='labelLarge' style={{ fontWeight: '600', color: textColor }}>
+            <Text variant='labelLarge' semibold style={{ color: textColor }}>
               {getGameResultLabel(result)}
             </Text>
           </View>
@@ -121,12 +119,12 @@ const GameResultCard = ({
                 ♚
               </Text>
 
-              <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}>
+              <Text variant='bodyMedium' tone='muted' style={{ flexShrink: 1 }}>
                 {players?.whitePlayer || 'White'}
               </Text>
             </View>
 
-            <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+            <Text variant='bodySmall' tone='muted'>
               vs
             </Text>
 
@@ -149,7 +147,7 @@ const GameResultCard = ({
                 ♔
               </Text>
 
-              <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant, flexShrink: 1 }}>
+              <Text variant='bodyMedium' tone='muted' style={{ flexShrink: 1 }}>
                 {players?.blackPlayer || 'Black'}
               </Text>
             </View>
@@ -157,13 +155,13 @@ const GameResultCard = ({
         ) : null}
 
         {description ? (
-          <Text variant='bodyMedium' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodyMedium' tone='muted'>
             {description}
           </Text>
         ) : null}
 
         {!children ? (
-          <Text variant='bodySmall' style={{ color: colors.onSurfaceVariant }}>
+          <Text variant='bodySmall' tone='muted'>
             Browse back through the moves to review the game.
           </Text>
         ) : null}

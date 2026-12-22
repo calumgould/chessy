@@ -26,17 +26,17 @@ const validateAnalysisEvidence = (
 
     if (
       ranked.some((line, index) => line.rank !== index + 1) ||
-      new Set(ranked.map(line => line.pv[0])).size !== ranked.length ||
+      new Set(ranked.map((line) => line.pv[0])).size !== ranked.length ||
       !top ||
       (analysis.complete && analysis.bestMove !== top.pv[0])
     ) {
       return null
     }
 
-    const lines = ranked.map(line => {
+    const lines = ranked.map((line) => {
       const continuation = new Chess(root.fen())
 
-      return { ...line, moves: line.pv.map(uci => playUci(continuation, uci)) }
+      return { ...line, moves: line.pv.map((uci) => playUci(continuation, uci)) }
     })
 
     return { lines, bestMove: top.pv[0] }

@@ -45,7 +45,7 @@ const analyzePosition = async (
       ...identity,
       bestMove: result.bestMove,
       complete: true,
-      lines: result.lines.map(line => ({
+      lines: result.lines.map((line) => ({
         rank: line.rank,
         depth: line.depth,
         nodes: line.nodes,

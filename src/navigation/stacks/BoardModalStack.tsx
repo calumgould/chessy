@@ -4,8 +4,7 @@ import {
 } from '@react-navigation/native-stack'
 
 import BoardActionsButton from '@/components/boards/BoardActionsButton'
-import IconButton from '@/components/common/IconButton'
-import VectorIcon from '@/components/common/VectorIcon'
+import { IconButton, VectorIcon } from '@/components/ui'
 import useActiveBoard from '@/hooks/data/useActiveBoard'
 import useStackOptions from '@/hooks/navigation/useStackOptions'
 import ModalProviders from '@/navigation/ModalProviders'
@@ -17,8 +16,9 @@ const Board = createNativeStackNavigator<BoardModalStackParamList>()
 const BoardModalStack = ({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, 'AnalysisBoard'>) => {
-  const board = useActiveBoard()
   const options = useStackOptions()
+
+  const board = useActiveBoard()
 
   return (
     <ModalProviders>
@@ -32,7 +32,7 @@ const BoardModalStack = ({
               <IconButton
                 testID='close-board'
                 icon={({ color, size }) => <VectorIcon name='close' color={color} size={size} />}
-                style={{ margin: 0, width: 44, height: 44 }}
+                variant='compact'
                 onPress={() =>
                   navigation.navigate(
                     'HomeTabs',

@@ -1,4 +1,4 @@
-import { getMoveSide } from '@/utils/chess/history/ply'
+import { getMoveSide } from './ply'
 
 const pieceSymbols: Record<string, { white: string; black: string }> = {
   K: { white: '♚', black: '♔' },
@@ -12,10 +12,12 @@ const pieceSymbols: Record<string, { white: string; black: string }> = {
 const formatFigurineSan = (ply: number, san: string): string => {
   const side = getMoveSide(ply)
 
-  if (!side) return san
+  if (!side) {
+    return san
+  }
 
   const mover = san.startsWith('O-O') ? 'K' : /^[KQRBN]/.test(san) ? san[0] : 'P'
-  const notation = san.replace(/[KQRBN]/g, piece => pieceSymbols[piece][side])
+  const notation = san.replace(/[KQRBN]/g, (piece) => pieceSymbols[piece][side])
 
   return mover === 'P' || san.startsWith('O-O') ? pieceSymbols[mover][side] + notation : notation
 }

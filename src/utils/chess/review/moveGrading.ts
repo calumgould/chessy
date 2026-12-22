@@ -76,5 +76,5 @@ export const hasSupportedSacrifice = (
 export const hasMissedMaterialOpportunity = (bestMoves: readonly Move[], played: Move): boolean =>
   bestMoves.length >= 3 &&
   bestMoves[0].lan !== played.lan &&
-  bestMoves.some(move => move.color === played.color && move.captured && move.captured !== 'p') &&
+  bestMoves.some((move) => move.color === played.color && move.captured && move.captured !== 'p') &&
   materialChange(bestMoves, played.color) >= 2

@@ -72,7 +72,7 @@ export const acknowledgementSections = (
         entry.license,
         entry.attribution,
         entry.source,
-        ...entry.links.map(link => `[${link.label}](${link.url})`),
+        ...entry.links.map((link) => `[${link.label}](${link.url})`),
       ]
         .filter(Boolean)
         .join('\n\n'),
@@ -96,7 +96,7 @@ export const acknowledgementSections = (
       markdown: false,
     })
     sections.push(
-      ...documentSections(id, first.title, documents[id], first.entry.source).map(section => ({
+      ...documentSections(id, first.title, documents[id], first.entry.source).map((section) => ({
         ...section,
         title: undefined,
       }))

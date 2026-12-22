@@ -23,7 +23,7 @@ export const gameMetadataSchema = z.object({
   headers: z
     .unknown()
     .refine(
-      value =>
+      (value) =>
         value === null ||
         typeof value !== 'object' ||
         !Object.prototype.hasOwnProperty.call(value, '__proto__')

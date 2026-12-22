@@ -34,13 +34,17 @@ const deriveLastMoveReview = (
   before: AnalysisState,
   after: AnalysisState
 ) => {
-  if (board.cursor < 1) return null
+  if (board.cursor < 1) {
+    return null
+  }
 
   const previous = { ...board, cursor: board.cursor - 1 }
   const beforeEvidence = validateCompletedAnalysis(previous, before)
   const afterEvidence = validateCompletedAnalysis(board, after)
 
-  if (!beforeEvidence || !afterEvidence) return null
+  if (!beforeEvidence || !afterEvidence) {
+    return null
+  }
 
   const moves = visibleMoves(board)
   const root = replayMoves(moves.slice(0, -1))

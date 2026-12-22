@@ -48,7 +48,7 @@ const useBoardInteraction = (
   const selected = selection?.identity === identity ? selection.square : null
 
   const targets =
-    position?.legalMoves.filter(move => move.from === selected).map(move => move.to) ?? []
+    position?.legalMoves.filter((move) => move.from === selected).map((move) => move.to) ?? []
 
   const promotionMoves = promotion?.identity === identity ? promotion.moves : []
 
@@ -82,11 +82,11 @@ const useBoardInteraction = (
     }
 
     const candidates = position.legalMoves.filter(
-      move => move.from === selected && move.to === square
+      (move) => move.from === selected && move.to === square
     )
 
     if (candidates.length > 0) {
-      if (candidates.some(move => move.promotion)) {
+      if (candidates.some((move) => move.promotion)) {
         setPromotion({ identity, moves: candidates })
       } else {
         playMove(candidates[0].uci)
@@ -95,14 +95,14 @@ const useBoardInteraction = (
       return
     }
 
-    const selectableMove = position.legalMoves.find(move => move.from === square)
+    const selectableMove = position.legalMoves.find((move) => move.from === square)
 
     setSelection(
       selectableMove && selected !== square ? { identity, square: selectableMove.from } : null
     )
   }
 
-  const activateSquare: OnSquareActivate = intent => {
+  const activateSquare: OnSquareActivate = (intent) => {
     if (intent.action === 'clear-selection') {
       setSelection(null)
     } else {
@@ -111,7 +111,7 @@ const useBoardInteraction = (
   }
 
   const promote = (piece: Promotion) => {
-    const candidate = promotionMoves.find(move => move.promotion === piece)
+    const candidate = promotionMoves.find((move) => move.promotion === piece)
 
     if (candidate) {
       playMove(candidate.uci)

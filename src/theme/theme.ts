@@ -1,5 +1,6 @@
 import { DarkTheme } from '@react-navigation/native'
-import { adaptNavigationTheme, MD3DarkTheme } from 'react-native-paper'
+
+import { adaptNavigationTheme, MD3DarkTheme } from '@/components/ui/styles'
 
 export const paperDarkTheme = {
   ...MD3DarkTheme,

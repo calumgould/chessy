@@ -52,7 +52,7 @@ const createMoveFeedback = (
       }
 
       await Promise.all(
-        (['move', 'capture', 'navigation'] as const).map(async sound => {
+        (['move', 'capture', 'navigation'] as const).map(async (sound) => {
           try {
             await ports.preload(sound)
           } catch {

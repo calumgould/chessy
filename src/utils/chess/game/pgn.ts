@@ -2,8 +2,9 @@ import { Chess, DEFAULT_POSITION } from 'chess.js'
 
 import { maxGamePlies, maxPgnCharacters, pgnInputSchema } from '@/schemas/games'
 import type { ParsedPgn } from '@/types/games'
-import playerName from '@/utils/chess/game/playerName'
 import createChessyError from '@/utils/errors/ChessyError'
+
+import playerName from './playerName'
 
 export { maxGamePlies, maxPgnCharacters } from '@/schemas/games'
 
@@ -30,7 +31,7 @@ const parsePgn = (pgn: string): ParsedPgn => {
     // Read the original headers because chess.js can add or change them.
     const headerBlock = pgn.trim().match(/^(?:\s*\[\s*[a-zA-Z]+\s*"[^"]*"\s*\])*/)?.[0] ?? ''
     const headers = Object.fromEntries(
-      [...headerBlock.matchAll(/\[\s*([a-zA-Z]+)\s*"([^"]*)"\s*\]/g)].map(match => [
+      [...headerBlock.matchAll(/\[\s*([a-zA-Z]+)\s*"([^"]*)"\s*\]/g)].map((match) => [
         match[1],
         match[2],
       ])
@@ -44,7 +45,7 @@ const parsePgn = (pgn: string): ParsedPgn => {
         (tag === 'setup' && value !== '0' && value !== '1') ||
         (tag === 'setup' &&
           value === '1' &&
-          !Object.keys(headers).some(k => k.toLowerCase() === 'fen')) ||
+          !Object.keys(headers).some((k) => k.toLowerCase() === 'fen')) ||
         (tag === 'variant' && !['standard', 'chess'].includes(value.toLowerCase()))
       ) {
         throw new Error('Unsupported starting position or variant')
@@ -54,14 +55,14 @@ const parsePgn = (pgn: string): ParsedPgn => {
     const declaredResult = chess.getHeaders().Result
 
     if (
-      !Object.keys(headers).some(key => key.toLowerCase() === 'result') &&
+      !Object.keys(headers).some((key) => key.toLowerCase() === 'result') &&
       (declaredResult === '1-0' || declaredResult === '0-1' || declaredResult === '1/2-1/2')
     ) {
       headers.Result = declaredResult
     }
 
     const history = chess.history({ verbose: true })
-    const moves = history.map(move => move.lan)
+    const moves = history.map((move) => move.lan)
 
     if (!moves.length || moves.length > maxGamePlies || history[0].before !== DEFAULT_POSITION) {
       throw new Error('Unsupported game history')

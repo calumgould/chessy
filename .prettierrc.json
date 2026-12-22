@@ -1,15 +1,7 @@
 {
+  "singleQuote": true,
+  "jsxSingleQuote": true,
   "semi": false,
   "trailingComma": "es5",
-  "singleQuote": true,
-  "printWidth": 100,
-  "tabWidth": 2,
-  "useTabs": false,
-  "bracketSpacing": true,
-  "arrowParens": "avoid",
-  "endOfLine": "lf",
-  "bracketSameLine": false,
-  "quoteProps": "as-needed",
-  "jsxSingleQuote": true,
-  "proseWrap": "preserve"
+  "printWidth": 100
 }

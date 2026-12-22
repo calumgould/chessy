@@ -1,6 +1,6 @@
 import { useCallback, useContext, useState } from 'react'
 
-import { NotificationContext } from '@/contexts/NotificationProvider'
+import NotificationContext from '@/contexts/NotificationContext'
 import type { MutationResult } from '@/types/database'
 import asError from '@/utils/errors/asError'
 import getSaveErrorMessage from '@/utils/errors/getSaveErrorMessage'

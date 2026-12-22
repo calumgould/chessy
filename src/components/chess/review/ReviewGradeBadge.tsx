@@ -1,8 +1,6 @@
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6'
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
+import { Text, VectorIcon } from '@/components/ui'
 import gradeSymbols from '@/constants/reviewGrades'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import getReviewGradeColor from '@/theme/getReviewGradeColor'
@@ -38,9 +36,9 @@ const ReviewGradeBadge = ({ grade, size = 26 }: { grade: MoveGrade; size?: numbe
       }}
     >
       {grade === 'book' ? (
-        <FontAwesome6
+        <VectorIcon
+          family='fontAwesomeSolid'
           name='book-open'
-          solid
           size={iconSize}
           color={foreground}
           style={{
@@ -52,7 +50,7 @@ const ReviewGradeBadge = ({ grade, size = 26 }: { grade: MoveGrade; size?: numbe
           }}
         />
       ) : icon ? (
-        <MaterialCommunityIcons
+        <VectorIcon
           name={icon}
           size={iconSize}
           color={foreground}

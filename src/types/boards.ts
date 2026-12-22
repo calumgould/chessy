@@ -2,7 +2,8 @@ import type { PieceSymbol, Square } from 'chess.js'
 
 import type createCommands from '@/data/commands'
 import type { readBoardSummaries } from '@/data/queries'
-import type { GameStatus } from '@/types/games'
+
+import type { GameStatus } from './games'
 
 export type BoardOrientation = 'white' | 'black'
 

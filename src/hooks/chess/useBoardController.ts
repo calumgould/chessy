@@ -19,7 +19,6 @@ const useBoardController = (
   feedback: OnMoveFeedback
 ) => {
   const commands = useBoardCommands()
-
   const databaseMutation = useDatabaseMutation()
 
   const position = useMemo(() => getBoardPosition(board), [board])
@@ -44,7 +43,9 @@ const useBoardController = (
   }
 
   const completeGame = () => {
-    if (!position.checkmate || board.cursor !== board.moves.length || readOnly) return
+    if (!position.checkmate || board.cursor !== board.moves.length || readOnly) {
+      return
+    }
 
     databaseMutation.run(() =>
       commands.confirmCheckmate({ boardId: board.id, positionKey: position.positionKey })
@@ -62,7 +63,7 @@ const useBoardController = (
 
     if (
       !explanation ||
-      ![...explanation.lines, ...explanation.gradedMoves].some(line => line.uci === uci) ||
+      ![...explanation.lines, ...explanation.gradedMoves].some((line) => line.uci === uci) ||
       !identity ||
       identity.boardId !== board.id ||
       identity.positionKey !== position.positionKey ||

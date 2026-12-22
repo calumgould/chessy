@@ -2,10 +2,7 @@ import type { BottomSheetModal as GorhomBottomSheetModal } from '@gorhom/bottom-
 import { forwardRef, useRef } from 'react'
 import { View } from 'react-native'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import BottomSheetModal from '@/components/common/bottom-sheet/BottomSheetModal'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { ActionListItem, BottomSheetModal, ErrorView, LoadingView } from '@/components/ui'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useBoardSummaries from '@/hooks/data/useBoardSummaries'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
@@ -20,6 +17,7 @@ const AddSheet = forwardRef<
   }
 >(({ onSelected, reviewUnavailable, onDismiss, onPresentedChange }, ref) => {
   const summaries = useBoardSummaries()
+
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
 

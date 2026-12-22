@@ -14,7 +14,7 @@ const useDatabaseStartup = () => {
 
   const retry = useCallback(() => {
     setState({ status: 'loading', data: undefined, error: null })
-    setAttempt(value => value + 1)
+    setAttempt((value) => value + 1)
   }, [])
 
   useEffect(() => {

@@ -2,7 +2,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { type ComponentProps, forwardRef } from 'react'
 
 import GameReviewSummary from '@/components/chess/review/GameReviewSummary'
-import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
+import { BottomSheetScrollModal } from '@/components/ui'
 import Dimens from '@/theme/dimens'
 
 const GameReviewSummaryModal = forwardRef<

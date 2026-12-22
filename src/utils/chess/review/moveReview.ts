@@ -24,7 +24,7 @@ import validateGameReview from './review'
 const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 const observedFacts = (moves: Move[]): string => {
-  const facts = moves.flatMap(move => {
+  const facts = moves.flatMap((move) => {
     const observed: string[] = []
 
     if (move.captured) {
@@ -81,10 +81,10 @@ export const deriveMoveReview = (
   const legalMoveCount = root.moves().length
   const bestChess = new Chess(root.fen())
   const bestUci = before.lines[0]?.pv ?? []
-  const bestMoves = continuations?.bestMoves ?? bestUci.map(move => playUci(bestChess, move))
+  const bestMoves = continuations?.bestMoves ?? bestUci.map((move) => playUci(bestChess, move))
   const playedChess = new Chess(chess.fen())
   const replyUci = after.lines[0]?.pv ?? []
-  const replies = continuations?.replies ?? replyUci.map(move => playUci(playedChess, move))
+  const replies = continuations?.replies ?? replyUci.map((move) => playUci(playedChess, move))
   const terminalMate = chess.isCheckmate()
   const terminalDraw = isTerminalDraw(chess)
   const exactBefore = beforeScore?.bound === 'exact'
@@ -92,7 +92,7 @@ export const deriveMoveReview = (
   const beforeCp = exactCp(beforeScore)
   const afterCp = terminalDraw ? 0 : exactCp(afterScore)
   const playedCandidate = before.lines.find(
-    line => line.pv[0] === uci && line.depth === before.lines[0]?.depth
+    (line) => line.pv[0] === uci && line.depth === before.lines[0]?.depth
   )
   const candidateCp =
     !terminalDraw && beforeCp !== null && afterCp !== null ? exactCp(playedCandidate?.score) : null
@@ -211,12 +211,12 @@ export const deriveMoveReview = (
     explanation: `${reason}${comparison}${observedFacts([played, ...replies.slice(0, 1)])}`,
     bestContinuation: {
       uci: [...bestUci],
-      san: bestMoves.map(move => move.san),
+      san: bestMoves.map((move) => move.san),
       score: beforeScore,
     },
     playedContinuation: {
       uci: [uci, ...replyUci],
-      san: [played.san, ...replies.map(move => move.san)],
+      san: [played.san, ...replies.map((move) => move.san)],
       score: afterScore,
     },
   }
@@ -270,7 +270,9 @@ export const deriveValidatedMoveReviews = (review: ValidatedGameReview): Reviewe
   const steps = deriveValidatedMoveReviewSteps(review)
   let step = steps.next()
 
-  while (!step.done) step = steps.next()
+  while (!step.done) {
+    step = steps.next()
+  }
 
   return step.value
 }

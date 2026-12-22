@@ -6,8 +6,7 @@ import { SafeAreaView } from 'react-native-screens/experimental'
 
 import SourceBoard from '@/components/chess/board/SourceBoard'
 import GameReviewProgress from '@/components/chess/review/GameReviewProgress'
-import Button from '@/components/common/Button'
-import ErrorView from '@/components/common/ErrorView'
+import { Button, ErrorView } from '@/components/ui'
 import usePreparedSourceFrames from '@/hooks/chess/usePreparedSourceFrames'
 import useReviewPlayback from '@/hooks/chess/useReviewPlayback'
 import useGameReviewPresence from '@/hooks/data/useGameReviewPresence'
@@ -50,7 +49,7 @@ const FinishedGameTimeline = ({
     board.moves.length,
     review.status !== 'ready' || preparation.status !== 'ready',
     board.cursor,
-    step => {
+    (step) => {
       const event = cursorFeedback(
         board.moves,
         step.from,
@@ -137,7 +136,7 @@ const FinishedGameTimeline = ({
           onStep={playback.step}
           onFlip={() => {
             playback.pause()
-            setOrientation(value => getOppositeOrientation(value))
+            setOrientation((value) => getOppositeOrientation(value))
           }}
           canPlaySuggestedMove={false}
           onPlaySuggestedMove={() => {}}

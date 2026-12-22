@@ -80,7 +80,7 @@ export const createSourceFrameBuilder = () => {
         squares: chess
           .board()
           .flat()
-          .filter(piece => piece !== null),
+          .filter((piece) => piece !== null),
         turn: colorToOrientation(chess.turn()),
         checkmate: chess.isCheckmate(),
       },
@@ -176,7 +176,9 @@ export const prepareReview = (
   const steps = prepareReviewSteps(review, moves, sourceFrames)
   let step = steps.next()
 
-  while (!step.done) step = steps.next()
+  while (!step.done) {
+    step = steps.next()
+  }
 
   return step.value
 }

@@ -123,7 +123,7 @@ const toBoardRecord = (row: BoardWithMoves): SavedBoardRecord => {
     throw new Error('Board resignation is invalid')
   }
 
-  const moves = row.moves.map(move => move.uci)
+  const moves = row.moves.map((move) => move.uci)
   const gameStatus = getGameStatus(
     moves,
     row.gameMetadata ? parseGameMetadata(row.gameMetadata).headers : undefined,
@@ -231,7 +231,7 @@ export const readBoardSummaries = (db: ChessDatabase) => {
 }
 
 export const readSelectedReviewSnapshot = (db: ChessDatabase, boardId: string) => {
-  return db.transaction(tx => {
+  return db.transaction((tx) => {
     const preferences = readSettings(tx)
     const row = tx.query.boards
       .findFirst({
@@ -272,7 +272,9 @@ export const readSelectedReviewData = (db: ChessDatabase, boardId: string) => {
   const steps = prepareSelectedReviewData(readSelectedReviewSnapshot(db, boardId))
   let step = steps.next()
 
-  while (!step.done) step = steps.next()
+  while (!step.done) {
+    step = steps.next()
+  }
 
   return step.value
 }

@@ -10,7 +10,7 @@ const edges = new Map(nodes.map(([parent, uci], index) => [`${parent}:${uci}`, i
 const matchOpeningPrefixes = (moves: readonly string[]): (OpeningReference | null)[] => {
   let parent: number | undefined = -1
 
-  return moves.map(uci => {
+  return moves.map((uci) => {
     parent = parent === undefined ? undefined : edges.get(`${parent}:${uci}`)
 
     if (parent === undefined) {

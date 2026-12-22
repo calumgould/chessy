@@ -1,9 +1,7 @@
 import { useWindowDimensions, View } from 'react-native'
-import { Button, Text } from 'react-native-paper'
 
 import ReviewGradeBadge from '@/components/chess/review/ReviewGradeBadge'
-import IconButton from '@/components/common/IconButton'
-import RaisedPanel from '@/components/common/RaisedPanel'
+import { Button, IconButton, RaisedPanel, Text } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import { useCommonStyles } from '@/theme/styles'
@@ -34,6 +32,7 @@ const MoveFeedback = ({
   const { colors, fonts } = useAppTheme()
   const { fontScale } = useWindowDimensions()
   const commonStyles = useCommonStyles()
+
   const headerHeight = Math.max(
     40,
     fonts.titleSmall.lineHeight * fontScale * 2,
@@ -121,7 +120,7 @@ const MoveFeedback = ({
         {move ? (
           <View style={{ flexDirection: 'row', gap: Dimens.margin.small }}>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text variant='labelSmall' style={{ color: colors.onSurfaceVariant }}>
+              <Text variant='labelSmall' tone='muted'>
                 Loss vs best
               </Text>
 
@@ -131,7 +130,7 @@ const MoveFeedback = ({
             </View>
 
             <View style={{ alignItems: 'flex-end' }}>
-              <Text variant='labelSmall' style={{ color: colors.onSurfaceVariant }}>
+              <Text variant='labelSmall' tone='muted'>
                 Position after
               </Text>
 
@@ -149,11 +148,7 @@ const MoveFeedback = ({
         {onCancel ? <IconButton icon='close' style={{ margin: 0 }} onPress={onCancel} /> : null}
       </View>
 
-      <Text
-        variant='bodySmall'
-        numberOfLines={2}
-        style={{ color: colors.onSurfaceVariant, minHeight: bodyHeight }}
-      >
+      <Text variant='bodySmall' numberOfLines={2} tone='muted' style={{ minHeight: bodyHeight }}>
         {move?.description ?? summary ?? emptyDescription}
       </Text>
     </RaisedPanel>

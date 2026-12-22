@@ -78,7 +78,7 @@ const SourceBoard = ({
     <View
       testID='review-board-space'
       style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }}
-      onLayout={event => {
+      onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout
 
         setSize(Math.max(0, Math.min(width, height)))

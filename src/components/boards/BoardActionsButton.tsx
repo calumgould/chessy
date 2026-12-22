@@ -2,15 +2,17 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useFocusEffect } from '@react-navigation/native'
 import { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { Dialog, Portal, Text, TextInput } from 'react-native-paper'
 
-import Button from '@/components/common/Button'
-import ErrorView from '@/components/common/ErrorView'
-import IconButton from '@/components/common/IconButton'
-import LoadingView from '@/components/common/LoadingView'
-import VectorIcon from '@/components/common/VectorIcon'
 import BoardActionsModal from '@/components/modals/BoardActionsModal'
+import {
+  Dialog,
+  ErrorView,
+  IconButton,
+  LoadingView,
+  Portal,
+  Text,
+  VectorIcon,
+} from '@/components/ui'
 import type useActiveBoard from '@/hooks/data/useActiveBoard'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
 import useDatabaseMutation from '@/hooks/data/useDatabaseMutation'
@@ -19,6 +21,8 @@ import Dimens from '@/theme/dimens'
 import type { BoardOrientation, ResignInput } from '@/types/boards'
 import { positionKey } from '@/utils/chess/board/position'
 import formatLabel from '@/utils/formatLabel'
+
+import BoardDetailsFields from './BoardDetailsFields'
 
 type Props = {
   board: ReturnType<typeof useActiveBoard>
@@ -30,15 +34,19 @@ const BoardActionsButton = ({ board }: Props) => {
   const commands = useBoardCommands()
   const databaseMutation = useDatabaseMutation()
 
+  const [confirmation, setConfirmation] = useState<ResignInput | null>(null)
+  const [visible, setVisible] = useState(false)
+  const [boardId, setBoardId] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [whitePlayer, setWhitePlayer] = useState('')
+  const [blackPlayer, setBlackPlayer] = useState('')
+
   const sheet = useRef<BottomSheetModal>(null)
   const presented = useRef(false)
   const focused = useRef(false)
   const pending = useRef<
     { type: 'rename'; boardId: string } | { type: 'resign'; input: ResignInput } | null
   >(null)
-
-  const [confirmation, setConfirmation] = useState<ResignInput | null>(null)
-  const [visible, setVisible] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
@@ -54,15 +62,12 @@ const BoardActionsButton = ({ board }: Props) => {
     }, [])
   )
 
-  const [boardId, setBoardId] = useState<string | null>(null)
-  const [name, setName] = useState('')
-  const [whitePlayer, setWhitePlayer] = useState('')
-  const [blackPlayer, setBlackPlayer] = useState('')
-
   const canEdit = board.status === 'ready' && !!board.data && board.data.id === boardId
 
   const openRename = () => {
-    if (board.status !== 'ready' || !board.data || pending.current) return
+    if (board.status !== 'ready' || !board.data || pending.current) {
+      return
+    }
 
     databaseMutation.clearError()
     setName(board.data?.name ?? '')
@@ -71,7 +76,9 @@ const BoardActionsButton = ({ board }: Props) => {
     setBoardId(board.data?.id ?? null)
     pending.current = { type: 'rename', boardId: board.data.id }
 
-    if (presented.current) sheet.current?.dismiss()
+    if (presented.current) {
+      sheet.current?.dismiss()
+    }
   }
 
   const chooseSide = (resignedSide: BoardOrientation) => {
@@ -81,8 +88,9 @@ const BoardActionsButton = ({ board }: Props) => {
       pending.current ||
       board.data.cursor !== board.data.moves.length ||
       board.data.gameStatus.finished
-    )
+    ) {
       return
+    }
 
     databaseMutation.clearError()
     pending.current = {
@@ -94,7 +102,9 @@ const BoardActionsButton = ({ board }: Props) => {
       },
     }
 
-    if (presented.current) sheet.current?.dismiss()
+    if (presented.current) {
+      sheet.current?.dismiss()
+    }
   }
 
   const confirmResignation = () => {
@@ -105,8 +115,9 @@ const BoardActionsButton = ({ board }: Props) => {
       board.data.id !== confirmation?.boardId ||
       board.data.gameStatus.finished ||
       board.data.cursor !== board.data.moves.length
-    )
+    ) {
       return
+    }
 
     if (confirmation && databaseMutation.run(() => commands.resignBoard(confirmation)).ok) {
       setConfirmation(null)
@@ -133,7 +144,7 @@ const BoardActionsButton = ({ board }: Props) => {
         disabled={board.status === 'ready' && !board.data}
         iconColor={colors.onSurface}
         size={24}
-        style={{ margin: 0, width: 44, height: 44 }}
+        variant='compact'
         icon={({ color, size }) => <VectorIcon name='dots-vertical' color={color} size={size} />}
         onPress={() => sheet.current?.present()}
       />
@@ -143,25 +154,30 @@ const BoardActionsButton = ({ board }: Props) => {
         board={board}
         onRename={openRename}
         onResign={chooseSide}
-        onPresentedChange={value => {
+        onPresentedChange={(value) => {
           presented.current = value
 
-          if (value && (pending.current || !focused.current)) sheet.current?.dismiss()
+          if (value && (pending.current || !focused.current)) {
+            sheet.current?.dismiss()
+          }
         }}
         onDismiss={() => {
           const action = pending.current
 
           pending.current = null
 
-          if (!action || !focused.current) return
+          if (!action || !focused.current) {
+            return
+          }
 
           const targetId = action.type === 'rename' ? action.boardId : action.input.boardId
 
           if (
             (board.data && board.data.id !== targetId) ||
             (board.status === 'ready' && !board.data)
-          )
+          ) {
             return
+          }
 
           if (action.type === 'rename') {
             setVisible(true)
@@ -172,116 +188,73 @@ const BoardActionsButton = ({ board }: Props) => {
       />
 
       <Portal>
-        <KeyboardAvoidingView
-          behavior='height'
-          enabled={visible}
-          pointerEvents='box-none'
-          style={{ flex: 1 }}
+        <Dialog
+          keyboardAvoiding
+          visible={visible}
+          onDismiss={() => setVisible(false)}
+          title='Board details'
+          testID='board-dialog'
+          cancelTestID='dialog-cancel'
+          confirm={{
+            label: 'Save details',
+            testID: 'confirm-board-name',
+            disabled: !canEdit || !name.trim(),
+            onPress: saveName,
+          }}
         >
-          <Dialog visible={visible} onDismiss={() => setVisible(false)} testID='board-dialog'>
-            <Dialog.Title>Board details</Dialog.Title>
+          {board.status === 'error' ? (
+            <ErrorView onRetry={board.retry} />
+          ) : board.status !== 'ready' ? (
+            <LoadingView />
+          ) : (
+            <>
+              {!board.data || (boardId !== null && board.data.id !== boardId) ? (
+                <Text>This board is no longer selected or available.</Text>
+              ) : null}
 
-            <Dialog.Content>
-              {board.status === 'error' ? (
-                <ErrorView onRetry={board.retry} />
-              ) : board.status !== 'ready' ? (
-                <LoadingView />
-              ) : (
-                <>
-                  {(!board.data || (boardId !== null && board.data.id !== boardId)) && (
-                    <Text>This board is no longer selected or available.</Text>
-                  )}
+              {boardId !== null ? (
+                <View style={{ gap: Dimens.margin.medium }}>
+                  <BoardDetailsFields
+                    mode='edit'
+                    disabled={!canEdit}
+                    name={name}
+                    whitePlayer={whitePlayer}
+                    blackPlayer={blackPlayer}
+                    onNameChange={setName}
+                    onWhitePlayerChange={setWhitePlayer}
+                    onBlackPlayerChange={setBlackPlayer}
+                  />
+                </View>
+              ) : null}
+            </>
+          )}
 
-                  {boardId !== null && (
-                    <View style={{ gap: Dimens.margin.medium }}>
-                      <TextInput
-                        mode='outlined'
-                        label='Board name'
-                        value={name}
-                        onChangeText={setName}
-                        disabled={!canEdit}
-                        autoFocus
-                        selectTextOnFocus
-                        testID='board-name'
-                      />
+          {databaseMutation.error ? <Text tone='error'>{databaseMutation.error}</Text> : null}
+        </Dialog>
 
-                      <TextInput
-                        mode='outlined'
-                        label='White player (optional)'
-                        value={whitePlayer}
-                        onChangeText={setWhitePlayer}
-                        disabled={!canEdit}
-                        autoCorrect={false}
-                      />
+        <Dialog
+          visible={confirmation !== null}
+          onDismiss={() => setConfirmation(null)}
+          title={confirmation ? `${formatLabel(confirmation.resignedSide)} resigns?` : 'Resign?'}
+          confirm={{
+            label: 'Confirm resignation',
+            disabled:
+              board.status !== 'ready' ||
+              !board.data ||
+              board.data.id !== confirmation?.boardId ||
+              board.data.cursor !== board.data.moves.length ||
+              board.data.gameStatus.finished,
+            onPress: confirmResignation,
+          }}
+        >
+          <Text>
+            {confirmation?.resignedSide === 'white' ? 'Black' : 'White'} wins. This ends the game
+            and keeps all saved moves. You cannot undo resignation.
+          </Text>
 
-                      <TextInput
-                        mode='outlined'
-                        label='Black player (optional)'
-                        value={blackPlayer}
-                        onChangeText={setBlackPlayer}
-                        disabled={!canEdit}
-                        autoCorrect={false}
-                      />
-                    </View>
-                  )}
-                </>
-              )}
+          {board.status === 'error' ? <ErrorView onRetry={board.retry} /> : null}
 
-              {databaseMutation.error && (
-                <Text style={{ color: colors.error }}>{databaseMutation.error}</Text>
-              )}
-            </Dialog.Content>
-
-            <Dialog.Actions>
-              <Button testID='dialog-cancel' onPress={() => setVisible(false)}>
-                Cancel
-              </Button>
-
-              <Button
-                testID='confirm-board-name'
-                disabled={!canEdit || !name.trim()}
-                onPress={saveName}
-              >
-                Save details
-              </Button>
-            </Dialog.Actions>
-          </Dialog>
-        </KeyboardAvoidingView>
-
-        <Dialog visible={confirmation !== null} onDismiss={() => setConfirmation(null)}>
-          <Dialog.Title>
-            {confirmation ? `${formatLabel(confirmation.resignedSide)} resigns?` : 'Resign?'}
-          </Dialog.Title>
-
-          <Dialog.Content>
-            <Text>
-              {confirmation?.resignedSide === 'white' ? 'Black' : 'White'} wins. This ends the game
-              and keeps all saved moves. You cannot undo resignation.
-            </Text>
-
-            {board.status === 'error' ? <ErrorView onRetry={board.retry} /> : null}
-
-            {databaseMutation.error && (
-              <Text style={{ color: colors.error }}>{databaseMutation.error}</Text>
-            )}
-          </Dialog.Content>
-
-          <Dialog.Actions>
-            <Button onPress={() => setConfirmation(null)}>Cancel</Button>
-
-            <Button
-              disabled={
-                board.status !== 'ready' ||
-                !board.data ||
-                board.data.id !== confirmation?.boardId ||
-                board.data.cursor !== board.data.moves.length ||
-                board.data.gameStatus.finished
-              }
-              onPress={confirmResignation}
-            >
-              Confirm resignation
-            </Button>
-          </Dialog.Actions>
+          {databaseMutation.error ? <Text tone='error'>{databaseMutation.error}</Text> : null}
         </Dialog>
       </Portal>
     </>

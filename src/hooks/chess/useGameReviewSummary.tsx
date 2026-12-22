@@ -2,8 +2,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
-import IconButton from '@/components/common/IconButton'
-import VectorIcon from '@/components/common/VectorIcon'
+import { IconButton, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import type { ReviewDisplayProgress } from '@/types/games'
 import type { GameReviewScreenProps } from '@/types/navigation'
@@ -19,10 +18,10 @@ const useGameReviewSummary = ({
   summaryOpen: boolean
   pause: () => void
 }) => {
-  const { colors } = useAppTheme()
+  const navigation = useNavigation<GameReviewScreenProps['navigation']>()
   const focused = useIsFocused()
 
-  const navigation = useNavigation<GameReviewScreenProps['navigation']>()
+  const { colors } = useAppTheme()
 
   const sheet = useRef<BottomSheetModal>(null)
   const presented = useRef<string | null>(null)
@@ -46,7 +45,7 @@ const useGameReviewSummary = ({
                 <VectorIcon name='format-list-bulleted' size={size} color={color} />
               )}
               iconColor={colors.onSurface}
-              style={{ width: 44, height: 44, margin: 0 }}
+              variant='compact'
               onPress={open}
             />
           )

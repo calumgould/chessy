@@ -1,11 +1,13 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { forwardRef } from 'react'
 
-import ActionListItem from '@/components/common/ActionListItem'
-import BottomSheetScrollModal from '@/components/common/bottom-sheet/BottomSheetScrollModal'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import {
+  ActionListItem,
+  BottomSheetScrollModal,
+  EmptyView,
+  ErrorView,
+  LoadingView,
+} from '@/components/ui'
 import type { ReviewGameSummary } from '@/types/games'
 
 const ReviewGamePickerModal = forwardRef<

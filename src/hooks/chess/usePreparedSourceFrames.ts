@@ -22,10 +22,10 @@ const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enab
   const moveContent = JSON.stringify(moves)
 
   useLayoutEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         cancelWork.current?.()
-        setAttempt(value => value + 1)
+        setAttempt((value) => value + 1)
       }
 
       setForeground(state === 'active')
@@ -35,7 +35,9 @@ const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enab
   }, [])
 
   useLayoutEffect(() => {
-    if (!enabled || !focused || !foreground || prepared?.key === key) return
+    if (!enabled || !focused || !foreground || prepared?.key === key) {
+      return
+    }
 
     let cancelled = false
     let cancelFrame: (() => void) | undefined
@@ -45,7 +47,9 @@ const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enab
     let ply = 0
 
     const chunk = () => {
-      if (cancelled) return
+      if (cancelled) {
+        return
+      }
 
       try {
         if (!nextFrame) {
@@ -63,12 +67,16 @@ const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enab
         }
 
         if (ply === line.length) {
-          if (!cancelled) setPrepared({ key, status: 'ready', frames })
+          if (!cancelled) {
+            setPrepared({ key, status: 'ready', frames })
+          }
         } else {
           cancelFrame = scheduleAfterPaint(chunk)
         }
       } catch {
-        if (!cancelled) setPrepared({ key, status: 'error', frames: null })
+        if (!cancelled) {
+          setPrepared({ key, status: 'error', frames: null })
+        }
       }
     }
 
@@ -86,7 +94,7 @@ const usePreparedSourceFrames = (boardId: string, moves: readonly string[], enab
 
   const retry = useCallback(() => {
     setPrepared(null)
-    setAttempt(value => value + 1)
+    setAttempt((value) => value + 1)
   }, [])
 
   return {

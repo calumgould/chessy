@@ -2,9 +2,7 @@ import { ScrollView } from 'react-native-gesture-handler'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import MoveHistory from '@/components/chess/history/MoveHistory'
-import EmptyView from '@/components/common/EmptyView'
-import ErrorView from '@/components/common/ErrorView'
-import LoadingView from '@/components/common/LoadingView'
+import { EmptyView, ErrorView, LoadingView } from '@/components/ui'
 import useMoveFeedback from '@/hooks/chess/useMoveFeedback'
 import useActiveBoard from '@/hooks/data/useActiveBoard'
 import useBoardCommands from '@/hooks/data/useBoardCommands'
@@ -15,14 +13,12 @@ import { cursorFeedback } from '@/utils/chess/history/moveFeedback'
 
 const HistoryScreen = () => {
   const active = useActiveBoard()
+  const settings = useSettings()
 
   const commands = useBoardCommands()
-
   const databaseMutation = useDatabaseMutation()
 
   const board = active.data
-
-  const settings = useSettings()
 
   const feedback = useMoveFeedback(
     JSON.stringify([board?.id, board?.moves]),

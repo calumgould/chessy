@@ -1,6 +1,7 @@
-import MoveFeedback from '@/components/chess/analysis/MoveFeedback'
 import type { LastMoveFeedbackState } from '@/hooks/chess/useBoardAnalysis'
 import { formatMoveLabel } from '@/utils/chess/history/formatMoveLabel'
+
+import MoveFeedback from './MoveFeedback'
 
 const LastMoveFeedback = ({
   feedback,

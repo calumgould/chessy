@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { NavigationContainer } from '@react-navigation/native'
 import { useFonts } from 'expo-font'
@@ -7,10 +6,9 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { PaperProvider } from 'react-native-paper'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
-import ErrorView from '@/components/common/ErrorView'
+import { ErrorView, iconFonts, PaperProvider } from '@/components/ui'
 import DatabaseProvider from '@/contexts/DatabaseProvider'
 import NotificationProvider from '@/contexts/NotificationProvider'
 import useDatabaseStartup from '@/hooks/data/useDatabaseStartup'
@@ -28,7 +26,7 @@ void (async () => {
 const App = () => {
   const startup = useDatabaseStartup()
 
-  const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font)
+  const [fontsLoaded, fontError] = useFonts(iconFonts)
 
   const [navigationReady, setNavigationReady] = useState(false)
 

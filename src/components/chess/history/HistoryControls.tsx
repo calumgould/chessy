@@ -1,8 +1,6 @@
 import { View } from 'react-native'
-import { Text } from 'react-native-paper'
 
-import IconButton from '@/components/common/IconButton'
-import VectorIcon from '@/components/common/VectorIcon'
+import { IconButton, Text, VectorIcon } from '@/components/ui'
 import useAppTheme from '@/hooks/theme/useAppTheme'
 import Dimens from '@/theme/dimens'
 import type { VectorIconName } from '@/types/icons'
@@ -95,11 +93,7 @@ const HistoryControls = ({
       }}
     >
       {status ? (
-        <Text
-          variant='labelMedium'
-          testID='position-status'
-          style={{ color: colors.onSurfaceVariant }}
-        >
+        <Text variant='labelMedium' testID='position-status' tone='muted'>
           {status}
         </Text>
       ) : null}
@@ -119,7 +113,7 @@ const HistoryControls = ({
               variant='raised'
               style={{
                 flex: 1,
-                height: 48,
+                height: Dimens.control.history,
                 margin: 0,
                 borderTopColor: 'transparent',
               }}
