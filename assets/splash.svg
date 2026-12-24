@@ -1,20 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="192 192 640 640">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="21 16 155 155">
   <defs>
-    <linearGradient id="ivory" x1="340" y1="280" x2="698" y2="706" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFDF5"/>
-      <stop offset="0.58" stop-color="#F1EEE5"/>
-      <stop offset="1" stop-color="#D9D5C9"/>
+    <linearGradient id="face" x1="60%" y1="0%" x2="35%" y2="100%">
+      <stop offset="0.0" stop-color="#fffef6"/>
+      <stop offset="0.5" stop-color="#f5f2e4"/>
+      <stop offset="1.0" stop-color="#d6d3bc"/>
     </linearGradient>
-    <linearGradient id="green" x1="320" y1="730" x2="712" y2="800" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#96C963"/>
-      <stop offset="0.55" stop-color="#81B64C"/>
-      <stop offset="1" stop-color="#6F9F3E"/>
+    <linearGradient id="mane" x1="26%" y1="0%" x2="68%" y2="100%">
+      <stop offset="0.0" stop-color="#e6e5d1"/>
+      <stop offset="0.5" stop-color="#c7c6ae"/>
+      <stop offset="1.0" stop-color="#969783"/>
+    </linearGradient>
+    <linearGradient id="base" x1="70%" y1="0%" x2="23%" y2="100%">
+      <stop offset="0.0" stop-color="#c7ea8e"/>
+      <stop offset="0.5" stop-color="#96c963"/>
+      <stop offset="1.0" stop-color="#649739"/>
     </linearGradient>
   </defs>
-  <path d="M320 763H704L735 810Q740 818 729 818H295Q284 818 289 810Z" fill="#1D1C19"/>
-  <path d="M334 699C361 626 423 568 483 509L442 477L370 513Q354 521 342 508L280 449Q265 434 280 418L400 298L420 220L480 260L543 226L555 310C682 367 731 500 689 643L672 699Z" fill="url(#ivory)"/>
-  <path d="M555 310C682 367 731 500 689 643L672 699H576C642 582 649 443 555 310Z" fill="#D0CCBF"/>
-  <path d="M414 369L453 354L436 391L411 391Z" fill="#302E2B"/>
-  <path d="M324 730H700L731 780Q737 790 725 790H299Q287 790 293 780Z" fill="url(#green)"/>
-  <path d="M324 730H700L710 746H314Z" fill="#A2CE77"/>
+  <path fill="url(#mane)" fill-rule="evenodd" d="M102 35C146 44 170 79 160 122Q152 146 128 151H82C104 119 130 89 102 35Z"/>
+  <path fill="url(#face)" fill-rule="evenodd" d="M38 85Q32 78 39 71L75 38L80 24Q81 19 86 22L105 34C146 59 147 99 122 122C105 137 76 141 59 162Q48 163 48 152C48 118 100 106 98 79L65 100Q57 105 51 99Z"/>
+  <path fill="url(#base)" fill-rule="evenodd" d="M48 152C54 132 90 128 117 133C137 137 150 133 160 122C156 149 136 166 104 166H62Q48 166 48 152Z"/>
+  <path fill="#2b2c24" fill-rule="evenodd" d="M73 60Q79 53 89 54Q86 66 73 65Z"/>
 </svg>
